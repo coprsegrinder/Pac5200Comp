@@ -33,3 +33,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | DLI / VBI / NMI / IRQ | Interrupts: DLI = display-list interrupt (at a chosen screen line), VBI = vertical-blank interrupt (once per frame), NMI = non-maskable interrupt (ANTIC raises DLI and VBI this way), IRQ = ordinary interrupt (POKEY keyboard, timers). |
 | WSYNC | Writing this ANTIC register pauses the CPU until the end of the current screen line; used for exact-timing effects. |
 | Player/missile graphics | Hardware sprites handled by GTIA. |
+| Zero page | The first 256 bytes of memory (`$0000-$00FF`). The 6502 has shorter, faster instructions for it. |
+| Page boundary | A multiple of 256 (`$xx00`). Crossing one costs the 6502 an extra cycle in some instructions. |
+| Easter egg | A hidden feature put in a game on purpose, here a hidden credit message. |
+| Padding / fill | Unused bytes filled with a constant value (00 or FF) to keep other data at fixed addresses. |
+| Long-branch idiom | A short conditional branch jumping over a 3-byte `JMP` because 6502 branches only reach about 128 bytes. |

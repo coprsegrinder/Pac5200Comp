@@ -33,5 +33,9 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-027 | 2026-11-26 | 11 | A | Hardware usage tool: every reached memory operand classified; no accesses outside RAM/cart/GTIA/ANTIC/POKEY/firmware | `none` outside | none outside | Pass | `python -I tools/hardware_usage.py` |
 | T-028 | 2026-11-26 | 11 | M/A | Start-up constants read by `da65` match the usage report (e.g. `NMIEN=$C0`, `IRQEN=$40`, `PMBASE=$20`, writes at `$839D/$83A2/$83A7/$83AC`) | consistent | consistent | Pass | compared by eye: `da65` listing of `$8386-$83F3` vs report |
 | T-029 | 2026-11-26 | 11 | A | ROM fingerprint, layout and cc65 self-test regression | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `selftest_cc65.py` |
+| T-030 | 2026-11-26 | 12 | A | Toolchain clue tool runs on the ROM and reports all six sections | report produced, exit 0 | produced, exit 0 | Pass | `python -I tools/toolchain_clues.py` |
+| T-031 | 2026-11-26 | 12 | A | Text search: screen-code and ASCII search for words (PRESS, START, PLAYER, GAME, LEVEL, HIGH, SCORE, ATARI, NAMCO, 1982, COPY ...) | hits located or absence shown | 9 words located in `0x3DB4-0x3F59`, PAC and MAN in the header; no ATARI/NAMCO/1982/COPY or any ASCII text | Pass | ad-hoc script, results in F-050, F-051 |
+| T-032 | 2026-11-26 | 12 | A | Credit text is referenced by reached code | at least one reference | `LDA $9E7B` at `$979D` and `LDA $9E8B` at `$97A3` | Pass | scan of absolute operands into the text block |
+| T-033 | 2026-11-26 | 12 | A | ROM fingerprint, layout, trace and cc65 regression | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `trace_opcodes.py --crosscheck --firmware`, `selftest_cc65.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

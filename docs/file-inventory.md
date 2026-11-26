@@ -21,10 +21,10 @@ Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` 
 | Group | Files | Purpose |
 |---|---|---|
 | Root | `README.md`, `.gitignore` | Overview, copyright exclusion rules |
-| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md`, `references.md`, `conventions.md`, `glossary.md`, `test-log.md`, `tooling-assessment.md`, `tooling.md`, `rom-layout.md`, `cpu-and-instruction-set.md`, `hardware-dependencies.md` | Plan, progress table, findings, this inventory |
+| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md`, `references.md`, `conventions.md`, `glossary.md`, `test-log.md`, `tooling-assessment.md`, `tooling.md`, `rom-layout.md`, `cpu-and-instruction-set.md`, `hardware-dependencies.md`, `toolchain-clues.md` | Plan, progress table, findings, this inventory |
 | `docs/decisions/` | `ADR-0001-copyright-policy.md`, `ADR-0002-project-decisions-baseline.md`, `ADR-0003-tooling-and-firmware.md` | Decision records |
-| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md`, `step-005.md`, `step-006.md`, `step-007.md`, `step-008.md`, `step-009.md`, `step-010.md`, `step-011.md` | One report per approved step |
-| `tools/` | `verify_rom.py`, `selftest_cc65.py`, `analyze_rom_layout.py`, `trace_opcodes.py`, `hardware_usage.py` | ROM fingerprint check, cc65 self-test, ROM layout analysis, code tracing and opcode census, hardware register usage report |
+| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md`, `step-005.md`, `step-006.md`, `step-007.md`, `step-008.md`, `step-009.md`, `step-010.md`, `step-011.md`, `step-012.md` | One report per approved step |
+| `tools/` | `verify_rom.py`, `selftest_cc65.py`, `analyze_rom_layout.py`, `trace_opcodes.py`, `hardware_usage.py`, `toolchain_clues.py` | ROM fingerprint check, cc65 self-test, ROM layout analysis, code tracing and opcode census, hardware register usage report, toolchain clue report |
 | `docs/templates/` | `step-report.md` | Report template |
 | Root (more) | `.gitattributes` | Line-ending and binary rules |
 | Placeholders | `.gitkeep` in `docs/decisions`, `docs/step-reports`, `release`, `src/port`, `src/platform-win`, `tests`, `tools` | Keep empty folders in git |

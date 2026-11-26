@@ -13,4 +13,5 @@
 | 8 | 10 (part 3) | Altirra 4.40 installed; game runs on replacement firmware; real firmware registered and verified | Approved | 2026-11-26 |
 | 9 | 11, 12 | File format, cartridge header, memory layout (`docs/rom-layout.md`, `tools/analyze_rom_layout.py`) | Approved | 2026-11-26 |
 | 10 | 13, 14 | CPU and instruction set (`docs/cpu-and-instruction-set.md`, `tools/trace_opcodes.py`) | Approved | 2026-11-26 |
-| 11 | 15, 16 | Operating environment and hardware dependencies (`docs/hardware-dependencies.md`, `tools/hardware_usage.py`) | Awaiting approval | 2026-11-26 |
+| 11 | 15, 16 | Operating environment and hardware dependencies (`docs/hardware-dependencies.md`, `tools/hardware_usage.py`) | Approved | 2026-11-26 |
+| 12 | 17 | Toolchain and development-style clues (`docs/toolchain-clues.md`, `tools/toolchain_clues.py`) | Awaiting approval | 2026-11-26 |

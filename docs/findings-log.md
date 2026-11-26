@@ -20,3 +20,5 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-014 | 2026-11-26 | Confirmed | No full public disassembly of this game was found; no supporting manuals or other revisions are in the project | web searches, `docs/file-inventory.md` |
 | F-015 | 2026-11-26 | Not verified | External sources mention revision differences and bugs of the 5200 version (e.g. 5th-key ghost flashing, key bug). Treat as test hints only | `docs/references.md` section 2 |
 | F-016 | 2026-11-26 | Not verified | The cartridge header format for the 5200 could not be confirmed from search results; sources describe the Atari 400/800 header | `docs/references.md` section 1 |
+| F-017 | 2026-11-26 | Not verified | Candidate tools (cc65, Altirra, MAME, atari800, Ghidra) and their reported properties are listed in `docs/tooling-assessment.md`; none verified or installed | web search results |
+| F-018 | 2026-11-26 | Confirmed | Machine has Java 15 only (too old for current Ghidra per search results), Python 3.14, WinLibs GCC/Clang/CMake/Ninja; no assembler, disassembler or emulator | Step 0 inspection |

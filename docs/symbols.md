@@ -69,6 +69,10 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PmPlayer2` | `$2600` (+$100) | RAM area, inferred | player 2 memory |
 | `PmPlayer3` | `$2700` (+$100) | RAM area, inferred | player 3 memory |
 | `RamFontB` | `$3000` (+$400) | RAM area, inferred | RAM character set, base $3000, unpacked by decoder B (F-084) |
+| `WaitFrame_7228` | `$7228` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
+| `WaitFrame_72A9` | `$72A9` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
+| `WaitFrame_73A6` | `$73A6` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
+| `WaitFrame_73B4` | `$73B4` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `DliPlayfieldColours` | `$751C` | code, inferred | Display-list interrupt handler: selects the ROM font (CHBASE=$7C) and loads four playfield colours from PlayfieldColours (F-087). |
 | `DlRamTemplate` | `$754E` | data, inferred | 29-byte display list copied to DlRam ($0480) (F-071). |
 | `SpriteIndexTable` | `$756B` | data, inferred | Index table read by the screen set-up routine ($7200) to choose sprite data (F-082). |
@@ -81,6 +85,8 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PackedStream2` | `$81E1` | data, inferred | Compressed stream, decoder A, 920 bytes out at TitleMaster (F-084). |
 | `Start` | `$8386` | code, inferred | Game start-up: sets vectors and video, unpacks the streams, builds the screens and runs the game (F-042, F-087). |
 | `DecoderA` | `$842A` | code, inferred | Decoder A loop: literal / run / packed-triple stream, input InPtr, output OutPtr, ends at $FF (F-084). |
+| `WaitFrame_84CF` | `$84CF` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
+| `MainLoop` | `$850B` | code, inferred | Main game loop (found in Step 21): waits for the frame flag, re-arms it, resets the stack pointer, selects the firmware font, then calls the game logic routines (F-089, F-123). |
 | `DliHandler_854F` | `$854F` | code, inferred | Display-list interrupt handler (purpose not yet analysed). |
 | `DliFontSwitch` | `$85A2` | code, inferred | Display-list interrupt handler: first call sets font $18 and the colours DliColour2/DliColour1, later calls take the font from ChBaseTable (F-087). |
 | `InterruptExit` | `$85CB` | code, inferred | Shared exit: pulls Y, X, A (pushed by the firmware or the handler) and returns from the interrupt. |

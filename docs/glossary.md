@@ -78,3 +78,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Irreducible flow | A loop that can be entered at more than one place: typical of hand-written assembly. |
 | Cyclomatic complexity | A number counting the independent paths through a routine (edges - blocks + 2). |
 | Dominator | A block that every path to another block must pass through. |
+| Function (here) | One block of code with a single entry that the analysis treats as a unit; every instruction belongs to exactly one. |
+| Tail call | Jumping (not calling) into another function so that its return goes straight back to our caller. |
+| Tail function | A part of the code that several routines jump into (a shared ending), treated as a function of its own. |
+| Main loop | The loop that runs once per picture frame and drives the whole game. |
+| Polling loop | A loop that keeps reading a value until it changes (e.g. waiting for the next frame). |

@@ -72,3 +72,9 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Annotation | Adding names and comments to the disassembly without changing the code. |
 | Equate | A name defined for a fixed number (an address or a constant) in the assembler source. |
 | Inferred name | A name chosen by the analysis, not found in the original program; it can be wrong and is revised when evidence improves. |
+| Basic block | A straight run of instructions with one way in (the first) and one way out (the last). |
+| Control-flow graph (CFG) | Basic blocks as boxes and arrows for every possible jump between them. |
+| Back edge / natural loop | An arrow that jumps back to an earlier block that it can only reach through; it makes a loop. |
+| Irreducible flow | A loop that can be entered at more than one place: typical of hand-written assembly. |
+| Cyclomatic complexity | A number counting the independent paths through a routine (edges - blocks + 2). |
+| Dominator | A block that every path to another block must pass through. |

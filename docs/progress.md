@@ -21,4 +21,5 @@
 | 16 | 24, 25 | Data region identification (compressed streams found), code entry points and call graph (`docs/data-classification.md`, `docs/code-entry-points.md`) | Approved | 2026-11-26 |
 | 17 | 26, 27 | Disassembler configuration and initial disassembly; **first bit-exact rebuild** (`docs/disassembly.md`, `tools/gen_disasm.py`, `tools/build_reconstruction.py`, ADR-0004) | Approved | 2026-11-26 |
 | 18 | 28, 29 | Instruction boundary verification; code/data separation refinement (`docs/code-data-separation.md`, `tools/verify_boundaries.py`, `tools/table_extents.py`) | Approved | 2026-11-26 |
-| 19 | 30 | Disassembly annotation (`docs/annotation.md`, `docs/symbols.md`, `tools/annotations.py`, ADR-0005); completes Phase III | Awaiting approval | 2026-11-26 |
+| 19 | 30 | Disassembly annotation (`docs/annotation.md`, `docs/symbols.md`, `tools/annotations.py`, ADR-0005); completes Phase III | Approved | 2026-11-26 |
+| 20 | 31, 32, 33 | Branch identification, jump destination resolution, control-flow graph (`docs/control-flow.md`, `tools/build_cfg.py`) | Awaiting approval | 2026-11-26 |

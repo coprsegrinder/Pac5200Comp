@@ -83,3 +83,10 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Tail function | A part of the code that several routines jump into (a shared ending), treated as a function of its own. |
 | Main loop | The loop that runs once per picture frame and drives the whole game. |
 | Polling loop | A loop that keeps reading a value until it changes (e.g. waiting for the next frame). |
+| Parameter | A value a routine needs from its caller, here a register, a flag or a memory location. |
+| Return value | A result a routine leaves for its caller, here in a register or a flag. |
+| Liveness | A value is "live" at a point if some later instruction will still read it. |
+| Calling convention | The agreement between a routine and its callers about where arguments and results are. |
+| Re-entrancy | A routine being entered again (for example by an interrupt) while it is already running. |
+| Soundness (of an analysis) | The analysis never misses a real dependency (it may report extra ones). |
+| Simulator | A small program that executes the 6502 instructions so that individual routines can be tested. |

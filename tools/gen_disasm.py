@@ -23,6 +23,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import annotations as A  # noqa: E402
 import build_regions as B  # noqa: E402
+import calling as K  # noqa: E402
 import memory_map as M  # noqa: E402
 import trace_opcodes as T  # noqa: E402
 
@@ -57,6 +58,7 @@ def generate(rom):
     db, insns = B.build(rom)
     regions = db["regions"]
     # ---- decode code regions
+    sigs = K.analyse(rom)[7]  # static signatures of the functions (docs/calling.md)
     decoded, inst_start = {}, set()
     for r in regions:
         if r["class"] != "code":
@@ -235,6 +237,8 @@ def generate(rom):
                     if pc in names:
                         lines.append("; %s" % names[pc][1])
                         named_used += 1
+                    if pc in sigs:
+                        lines.append("; signature (static analysis, docs/calling.md): %s" % K.signature_line(sigs[pc]))
                     lines.append("%s:" % lname(pc))
                     nlab += 1
                 ops = imm_operand(o, name, arg) if (mode == T.IMM and name in ("LDA", "LDX", "LDY")) else operand(name, mode, arg, pc)

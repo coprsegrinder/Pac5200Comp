@@ -23,4 +23,5 @@
 | 18 | 28, 29 | Instruction boundary verification; code/data separation refinement (`docs/code-data-separation.md`, `tools/verify_boundaries.py`, `tools/table_extents.py`) | Approved | 2026-11-26 |
 | 19 | 30 | Disassembly annotation (`docs/annotation.md`, `docs/symbols.md`, `tools/annotations.py`, ADR-0005); completes Phase III | Approved | 2026-11-26 |
 | 20 | 31, 32, 33 | Branch identification, jump destination resolution, control-flow graph (`docs/control-flow.md`, `tools/build_cfg.py`) | Approved | 2026-11-26 |
-| 21 | 34, 35 | Loop identification, function boundary identification (`docs/functions-and-loops.md`, `tools/functions.py`, `tools/loops.py`); main loop found | Awaiting approval | 2026-11-26 |
+| 21 | 34, 35 | Loop identification, function boundary identification (`docs/functions-and-loops.md`, `tools/functions.py`, `tools/loops.py`); main loop found | Approved | 2026-11-26 |
+| 22 | 36, 37, 38 | Function calls, parameters, return values (`docs/calling.md`, `tools/calling.py`, `tools/effects.py`, `tools/sim6502.py`) | Awaiting approval | 2026-11-26 |

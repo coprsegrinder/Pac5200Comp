@@ -22,3 +22,9 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Entry vector | A 2-byte address stored in the cartridge telling the console where to start running the game. |
 | Screen code | The numbering ANTIC (the graphics chip) uses for characters on a text screen; it differs from ASCII. |
 | ANTIC / GTIA / POKEY | The platform's custom chips: ANTIC runs the display list, GTIA does colour and sprites, POKEY does sound and input. |
+| Opcode | The number in a program that selects an instruction (e.g. `A9` = load a constant into register A). |
+| NMOS 6502 / 65C02 | Two generations of the same processor family. The older NMOS 6502 has some quirks and unofficial instructions that the newer 65C02 changed. |
+| Undocumented opcode | An instruction number the manufacturer did not list but that the chip still executes. Some games use them. |
+| Decimal mode (SED/CLD) | A processor mode where addition works on decimal digits (BCD); often used for scores. |
+| Tracing (recursive descent) | Finding code by starting at the entry point and following every jump, call and branch, so data is not mistaken for code. |
+| Interrupt handler | Code the console runs automatically at fixed moments (e.g. each screen refresh), not called by the game's main code. |

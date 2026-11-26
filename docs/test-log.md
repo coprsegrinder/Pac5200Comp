@@ -24,5 +24,10 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-018 | 2026-11-26 | 9 | M/A | Altirra memory at `$8386`, `$A386`, `$9386`, `$5386`, `$7386`, `$BFE8-$BFFF` equals file bytes at offsets 0x2386, 0x2386, 0x3386, 0x1386, 0x1386, 0x3FE8-0x3FFF; `$4000`, `$6000` are FF | equal | equal | Pass | debugger `db`; compared by eye against file bytes, not automated |
 | T-019 | 2026-11-26 | 9 | A | Firmware code references header addresses `$BFE8`, `$BFFC`, `$BFFD`, `$BFFE` | references found | 6 references found at `$FD28`, `$FD2F`, `$FE6B`, `$FE74`, `$FE7A`, `$FE92` | Pass | byte scan of `5200.rom` plus `da65` |
 | T-020 | 2026-11-26 | 9 | A | ROM fingerprint regression; cc65 self-test | PASS | PASS | Pass | `verify_rom.py`, `selftest_cc65.py` |
+| T-021 | 2026-11-26 | 10 | A | Tracer on the ROM: no undocumented/65C02-only/BRK/overlap in reached code | none found, exit 0 | none found, exit 0 (3,360 instructions) | Pass | `python -I tools/trace_opcodes.py --crosscheck --firmware 5200.rom` |
+| T-022 | 2026-11-26 | 10 | A | Tracer detects planted opcodes (test copies of the ROM with `1A` or `87` at the entry point) | flagged, exit 1 | both flagged, exit 1 | Pass | temporary files, deleted |
+| T-023 | 2026-11-26 | 10 | A | Independent decoder `da65` agrees with tracer on instruction counts for every reached span | 0 mismatches | 13 spans, 0 mismatches | Pass | `--crosscheck` (an earlier run showed 12 mismatches caused by my line-counting; fixed in the tool, decoding was never at fault) |
+| T-024 | 2026-11-26 | 10 | A | Handler-install rule finds addresses | known pairs found | `$751C`, `$854F`, `$85A2`, `$85E5` found (first version missed two because a later store overwrote the earlier value; fixed) | Pass | tool output compared with manual listing of `STA $02xx` sites |
+| T-025 | 2026-11-26 | 10 | A | ROM fingerprint, layout analysis, cc65 self-test regression | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `selftest_cc65.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

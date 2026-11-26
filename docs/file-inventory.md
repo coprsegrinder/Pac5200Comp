@@ -31,7 +31,7 @@ Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` 
 
 ## C. Folders that exist but are empty and ignored by git (local only)
 
-`analysis/`, `src/reconstruction/`, `build/`, `original/`, plus `tools/external/` (cc65 and Altirra, see `docs/tooling.md`) and `analysis/evidence/` (two local screen captures from Step 8) (unused for now; the ROM stays in the project root).
+`analysis/`, `src/reconstruction/`, `build/`, `original/`, plus `tools/external/` (cc65 and Altirra, see `docs/tooling.md`) and `analysis/evidence/` (four local screen captures from Step 8) (unused for now; the ROM stays in the project root).
 
 ## D. Not present
 

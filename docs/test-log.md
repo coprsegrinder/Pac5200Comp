@@ -17,5 +17,7 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-011 | 2026-11-26 | 8 | A | Altirra debugger starts from command line and executes `/debugcmd` commands | memory dump shown | dump shown in Console | Pass | `/debug /debugcmd:"db bffa l6"` |
 | T-012 | 2026-11-26 | 8 | A | `5200.rom` loads via `Kernel path` in profile | firmware active | NOT loaded (`$F800` all FF, black screen) | **Fail (method rejected)** | debugger; documented as F-023; real firmware must be added through the Firmware dialog |
 | T-013 | 2026-11-26 | 8 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
+| T-014 | 2026-11-26 | 8 | M+A | After the user registered `5200.rom`: emulated memory `$F800-$F80F` and `$FFF0-$FFFF` equal the bytes of `5200.rom` (offsets 0x00 and 0x7F0) | identical bytes | identical (32 bytes read; not quoted here) | Pass | debugger `db f800 l20`, `db fff0 l10`; file bytes read separately |
+| T-015 | 2026-11-26 | 8 | A | Game starts to the title screen with the real firmware active | title screen | title screen identical to the replacement-firmware run | Pass | window capture; user visual check not yet done |
 
 **Regression rule:** T-001 is re-run at the end of every step.

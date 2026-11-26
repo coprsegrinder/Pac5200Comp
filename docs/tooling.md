@@ -29,11 +29,14 @@ check its SHA-256, and extract it to the stated folder.
 | Licence | GNU GPL v2 (`Copying` file in the zip; (C) 2008-2025 Avery Lee) |
 | Run mode | Always with `/portable` so settings stay in `tools/external/altirra/Altirra.ini` (not the registry) |
 | Launch for this project | `Altirra64.exe /portable /defprofile:5200 /cart "<path>\Pac-Man.a52"`; add `/debug` for the debugger and `/debugcmd:"<cmd>"` (repeatable) to run debugger commands at start |
-| Firmware status | Runs with Altirra's built-in replacement firmware ("5200 ATOS"). **The user-supplied `5200.rom` is NOT yet registered** (see below) |
+| Firmware status | **Real firmware active**: the user registered `5200.rom` in Altirra's Firmware Images dialog (type `kernel5200`, shown by Altirra as "Atari 5200 OS (4-port)"). Title bar reads `5200` (not `5200 ATOS`) |
 | Notes | Closing the window asks "About to exit"; scripts must confirm it. `/hardware:5200` and `/kernel:<path>` are not valid switches in 4.40 (tested: ignored / no effect) |
 
-Registering real firmware: writing `"Kernel path"` into the profile section of `Altirra.ini` does NOT load it (tested: `$F800` memory stayed `FF`, black screen). Firmware must be added through Altirra's Firmware Images dialog
-(it recognises known images by hash). Not yet done; see step-008 report.
+Registering real firmware: writing `"Kernel path"` into the profile section of `Altirra.ini` does NOT load it (tested: `$F800` stayed `FF`, black screen).
+Firmware must be added through Altirra's Firmware Images dialog. Done by the user at Step 8 with numbered instructions
+(System > Configure System > Firmware > Firmware images > Add `5200.rom`, then select it). Altirra stored it in `Altirra.ini` as
+`[...\Firmware\Available\8BAA4316D991AEA8]` with a path relative to the Altirra folder and type `kernel5200`.
+`tools/external/altirra/Altirra.ini` is local and git-ignored: if lost, repeat this registration.
 
 Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang/CMake/Ninja (Step 0).
 

@@ -1,0 +1,42 @@
+# File inventory (Stage 6)
+
+Snapshot: 2026-11-26, after Step 2 (commit `32824a6`). Volatile project documents are listed by group without
+hashes, since their content changes as work proceeds (git history is their record). The two **original
+materials** are fixed and have full hashes.
+
+## A. Original materials (must never change)
+
+| File | Format | Size (bytes) | SHA-256 | Role | In git? |
+|---|---|---|---|---|---|
+| `Pac-Man.a52` | Raw binary data, no readable container header (F-005, to be confirmed in Stage 11) | 16,384 | `5097B4763EEFD8650781698E36B68BC0C9AE0863916312E6FA4364E4DA104080` | The original ROM; subject of the project. Fingerprint check: `python -I tools/verify_rom.py` | No (ignored) |
+| `Decompilation steps.txt` | ASCII text, LF line endings, 349 lines | 16,051 | see full hash below | Master methodology: 100 stages, 10 phases | Yes |
+
+Full SHA-256 of `Decompilation steps.txt`: `1afa7d69b5463a2379aeb1197dc66e918346a7b56a22a2fc6f09c421bfae2090`.
+
+Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` (F-002, F-006).
+
+## B. Project files created by this project (tracked in git)
+
+| Group | Files | Purpose |
+|---|---|---|
+| Root | `README.md`, `.gitignore` | Overview, copyright exclusion rules |
+| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md` | Plan, progress table, findings, this inventory |
+| `docs/decisions/` | `ADR-0001-copyright-policy.md`, `ADR-0002-project-decisions-baseline.md` | Decision records |
+| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md` | One report per approved step |
+| `tools/` | `verify_rom.py` | ROM fingerprint check |
+| Placeholders | `.gitkeep` in `docs/decisions`, `docs/step-reports`, `release`, `src/port`, `src/platform-win`, `tests`, `tools` | Keep empty folders in git |
+
+## C. Folders that exist but are empty and ignored by git (local only)
+
+`analysis/`, `src/reconstruction/`, `build/`, `original/` (unused for now; the ROM stays in the project root).
+
+## D. Not present
+
+No supporting materials (manuals, documentation, source, symbols, other ROM revisions) exist in the project
+folder. No duplicates were found: the two original files are unrelated (ROM vs. text), and no second ROM
+revision is present. No external dependencies are recorded in the ROM file itself (to be examined in
+Stage 18). The ROM's exact revision is unknown (F-012).
+
+## E. Verification of this inventory
+
+Checked by script: every file under the project folder (excluding `.git`) appears above. See `step-003.md`.

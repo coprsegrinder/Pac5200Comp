@@ -90,3 +90,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Re-entrancy | A routine being entered again (for example by an interrupt) while it is already running. |
 | Soundness (of an analysis) | The analysis never misses a real dependency (it may report extra ones). |
 | Simulator | A small program that executes the 6502 instructions so that individual routines can be tested. |
+| State machine | A program part whose behaviour depends on a state variable that changes with events (here: keys). |
+| Frame pipeline | The sequence of routines the game runs once per picture. |
+| Call cone | Everything a routine can reach by calls. |
+| Debounce | Ignoring a key press that follows the previous one too quickly. |
+| Mutation test | Deliberately breaking something to check that the tests notice. |

@@ -92,12 +92,17 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `InterruptExit` | `$85CB` | code, inferred | Shared exit: pulls Y, X, A (pushed by the firmware or the handler) and returns from the interrupt. |
 | `VBlankHandler` | `$85D1` | code, inferred | Deferred vertical-blank handler installed in VVBLKD: clears DliStep and FrameWait, selects the firmware font, counts frames in VblCount (F-087). |
 | `KeyboardHandler` | `$85E5` | code, inferred | Keyboard continuation handler installed in VKEYPD: debounces with VblCount, stores the key in KeyCode, dispatches on key codes $0A-$0E (F-087). |
+| `SetDisplayListBlank` | `$8650` | code, inferred | Points the display-list registers and their shadows at DisplayListBlank (screen off) (F-071). |
 | `DisplayListBlank` | `$865F` | data, inferred | Blank display list (screen off) (F-071). |
 | `DecoderB` | `$86CC` | code, inferred | Decoder B: dictionary and run-length stream, ends at $FF (F-084). |
 | `StreamReadAdvance` | `$8700` | code, inferred | Decoder primitive: A = next input byte, then advance InPtr. |
 | `StreamAdvance` | `$8702` | code, inferred | Decoder primitive: advance InPtr. |
 | `StreamStore` | `$8709` | code, inferred | Decoder primitive: store A through OutPtr and advance OutPtr. |
 | `StreamHighNibble` | `$8712` | code, inferred | Decoder primitive: A = high nibble of the next input byte. |
+| `SilenceSound` | `$90F2` | code, inferred | Writes 0 to the eight POKEY audio registers AUDF1..AUDC4 (found in Step 23); the main loop calls it every frame while the game is paused (F-143). |
+| `CopyMasterToScreen` | `$9122` | code, inferred | Copies the 1 KB TitleMaster to ScreenBuf; confirmed by running it in the simulator (F-143). |
+| `SaveScreenToBackupA` | `$9140` | code, inferred | Copies ScreenBuf to BackupA (1 KB); confirmed by the simulator (F-143). |
+| `SaveScreenToBackupB` | `$915E` | code, inferred | Copies ScreenBuf to BackupB (1 KB); confirmed by the simulator (F-143). |
 | `PointerTable_9BA8` | `$9BA8` | data, inferred | Five pointers to data blocks (F-102). |
 | `PaletteInit` | `$9C11` | data, inferred | 8 bytes copied to the colour shadows PCOLR0.. (F-101). |
 | `PaletteFour` | `$9C19` | data, inferred | 4 bytes copied to COLOR0-3 (F-101). |

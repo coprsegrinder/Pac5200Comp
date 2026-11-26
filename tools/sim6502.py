@@ -22,6 +22,7 @@ class Result:
         self.hw_access = False
         self.steps = 0
         self.ok = True
+        self.stopped_at = None
 
 
 def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
@@ -122,7 +123,8 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
     pc = entry
     depth = 0
     while res.steps < max_steps:
-        if stop_at is not None and pc == stop_at:
+        if stop_at is not None and (pc == stop_at if isinstance(stop_at, int) else pc in stop_at):
+            res.stopped_at = pc
             break
         res.steps += 1
         op = rd(pc)

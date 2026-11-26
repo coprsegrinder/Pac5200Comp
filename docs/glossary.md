@@ -1,0 +1,19 @@
+# Glossary (plain language)
+
+Terms are added as they first appear. Plain-language meaning first, technical detail second.
+
+| Term | Meaning |
+|---|---|
+| ROM | A file holding the game exactly as it was stored on the cartridge chip. It can be read but not changed by the game. |
+| Checksum / hash (CRC32, MD5, SHA-1, SHA-256) | A short fingerprint computed from a file. If even one byte changes, the fingerprint changes. Used to prove a file is the one we expect. |
+| Disassembly | Turning the ROM's machine code back into readable instructions (assembly language), one line per instruction. |
+| Decompilation / reconstruction | Rebuilding readable source code that does what the original does. |
+| Bit-exact rebuild | Re-creating the ROM from our source and getting a file with the identical fingerprint. The strongest proof our source is correct. |
+| Emulator | A program that imitates the original machine so the ROM can run on a PC. Used for observation and comparison only; the final Windows program will not need one. |
+| Differential testing | Running the original (in an emulator) and our version with the same inputs and comparing results. |
+| Address | A numbered position in the machine's memory, written in hexadecimal with `$` (e.g. `$8000`). |
+| Hexadecimal | Base-16 numbers using 0-9 and A-F; the usual way to write memory addresses and bytes. |
+| Header | A small block of information at a fixed place that describes the rest (e.g. title, start address). |
+| ADR | "Architecture decision record": a short document recording a decision and why it was made. |
+| Finding | A recorded fact or hypothesis about the ROM, with a status and evidence. |
+| Stage / Step | A *stage* is one of the 100 items in the methodology. A *step* is one small approved unit of work; one stage may need several steps. |

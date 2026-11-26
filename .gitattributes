@@ -1,0 +1,9 @@
+# Normalise text to LF in the repo and working tree (removes CRLF warnings on Windows)
+* text=auto eol=lf
+
+# Never treat ROM-like files as text
+*.a52 binary
+*.bin binary
+*.rom binary
+*.wav binary
+*.png binary

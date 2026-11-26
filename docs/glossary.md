@@ -38,3 +38,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Easter egg | A hidden feature put in a game on purpose, here a hidden credit message. |
 | Padding / fill | Unused bytes filled with a constant value (00 or FF) to keep other data at fixed addresses. |
 | Long-branch idiom | A short conditional branch jumping over a 3-byte `JMP` because 6502 branches only reach about 128 bytes. |
+| RAM vector | A 2-byte address stored in RAM that the firmware's interrupt code jumps through; the game changes it to run its own code. |
+| Dispatch | The firmware code that decides which handler to run when an interrupt happens. |
+| Attract mode | Slowly cycling screen colours the console starts after a long time without input, to protect old TVs. |
+| Potentiometer (POT) | The analog input of the 5200's joystick: its position is measured as a number. |
+| Clean-room | Re-implementing behaviour from a description without copying the original code. |

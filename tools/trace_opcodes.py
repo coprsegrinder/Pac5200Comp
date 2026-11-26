@@ -171,7 +171,7 @@ def trace(rom, seeds, mapper=None, canonf=None):
     return insns, problems, notes
 
 
-def auto_seeds(rom, insns, lo=0x0200, hi=0x021F):
+def auto_seeds(rom, insns, lo=0x0200, hi=0x021F, with_vectors=False):
     """Interrupt/handler addresses installed by reached code.
 
     Rule (evidence-based, no guessing): inside reached code, `LDA/LDX/LDY #imm` immediately followed by the matching `STA/STX/STY abs`
@@ -189,13 +189,18 @@ def auto_seeds(rom, insns, lo=0x0200, hi=0x021F):
             if lo <= a <= hi:
                 sites.append((i, a, rom[o_prev + 1]))
     found = []
+    pairs = []
     for k, (i, a, v) in enumerate(sites):
         for (i2, a2, v2) in sites[k + 1:k + 3]:          # the partner store follows within the next two such stores
             if a2 == a + 1 and i2 - i <= 6:
                 addr = v | (v2 << 8)
                 if addr not in found:
                     found.append(addr)
+                if (a, addr) not in pairs:
+                    pairs.append((a, addr))
                 break
+    if with_vectors:
+        return pairs
     return found
 
 

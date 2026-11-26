@@ -37,5 +37,10 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-031 | 2026-11-26 | 12 | A | Text search: screen-code and ASCII search for words (PRESS, START, PLAYER, GAME, LEVEL, HIGH, SCORE, ATARI, NAMCO, 1982, COPY ...) | hits located or absence shown | 9 words located in `0x3DB4-0x3F59`, PAC and MAN in the header; no ATARI/NAMCO/1982/COPY or any ASCII text | Pass | ad-hoc script, results in F-050, F-051 |
 | T-032 | 2026-11-26 | 12 | A | Credit text is referenced by reached code | at least one reference | `LDA $9E7B` at `$979D` and `LDA $9E8B` at `$97A3` | Pass | scan of absolute operands into the text block |
 | T-033 | 2026-11-26 | 12 | A | ROM fingerprint, layout, trace and cc65 regression | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `trace_opcodes.py --crosscheck --firmware`, `selftest_cc65.py` |
+| T-034 | 2026-11-26 | 13 | A | Entry-point catalogue tool: entry vector, game-installed vectors, firmware vectors, default vector table found by code pattern | consistent, exit 0 | consistent, exit 0 | Pass | `python -I tools/entry_points.py --firmware 5200.rom` |
+| T-035 | 2026-11-26 | 13 | A | Entry-point tool rejects a non-cartridge file | exit 1, no crash | exit 1, message | Pass | `python -I tools/entry_points.py 5200.rom` (first version crashed with an IndexError; fixed) |
+| T-036 | 2026-11-26 | 13 | M/A | Altirra at game's first VBI: RAM vectors equal static prediction | `03 FC B8 FC D1 85 A1 FE 02 FD E5 85` | identical | Pass | breakpoint with command, `analysis/evidence/step13-altirra-first-vbi-state.png` |
+| T-037 | 2026-11-26 | 13 | M/A | Altirra: breakpoint at game entry `$8386` triggers | triggers | did NOT trigger (also `$8650`), while `$85D1` triggered | Inconclusive | see F-069; entry state not observed |
+| T-038 | 2026-11-26 | 13 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace with `da65` cross-check (12 spans, 0 mismatches) | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `selftest_cc65.py`, `trace_opcodes.py --crosscheck --firmware` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

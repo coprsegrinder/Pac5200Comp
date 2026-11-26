@@ -3,7 +3,7 @@
 - **Status:** Accepted (user decision, 2026-11-26)
 - **Context:** The ROM is copyrighted. A disassembly and extracted graphics/sound are derived from it.
 - **Decision:**
-  1. The ROM is never committed. Git-ignored (`original/`, `*.a52`, ...).
+  1. The ROM is never committed. Git-ignored (`original/`, `*.a52`, `*.rom`, ...).
   2. Disassembly source, analysis output, and extracted assets are **not** committed. They exist locally only
      (`analysis/`, `src/reconstruction/`, `assets/`).
   3. After a release exists, the repository will provide a **tool that builds the disassembly/assets from a

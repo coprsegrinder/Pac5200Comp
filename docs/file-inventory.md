@@ -10,6 +10,7 @@ materials** are fixed and have full hashes.
 |---|---|---|---|---|---|
 | `Pac-Man.a52` | Raw binary data, no readable container header (F-005, to be confirmed in Stage 11) | 16,384 | `5097B4763EEFD8650781698E36B68BC0C9AE0863916312E6FA4364E4DA104080` | The original ROM; subject of the project. Fingerprint check: `python -I tools/verify_rom.py` | No (ignored) |
 | `Decompilation steps.txt` | ASCII text, LF line endings, 349 lines | 16,051 | see full hash below | Master methodology: 100 stages, 10 phases | Yes |
+| `5200.rom` | Raw binary, no container header evident | 2,048 | `06B250F18983D058C0F156CE7EE88AE48B6EAF11E6F10F21DCCF6AC7FFB6A6AF` | Console firmware (BIOS) supplied by the user at Step 6; used for emulation. CRC32 `4248D3E3`, MD5 `281F20EA4320404EC820FB7EC0693B38`, SHA-1 `6AD7A1E8C9FAD486FBEC9498CB48BF5BC3ADC530` | No (ignored by `*.rom`) |
 
 Full SHA-256 of `Decompilation steps.txt`: `1afa7d69b5463a2379aeb1197dc66e918346a7b56a22a2fc6f09c421bfae2090`.
 
@@ -20,17 +21,17 @@ Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` 
 | Group | Files | Purpose |
 |---|---|---|
 | Root | `README.md`, `.gitignore` | Overview, copyright exclusion rules |
-| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md`, `references.md`, `conventions.md`, `glossary.md`, `test-log.md`, `tooling-assessment.md` | Plan, progress table, findings, this inventory |
-| `docs/decisions/` | `ADR-0001-copyright-policy.md`, `ADR-0002-project-decisions-baseline.md` | Decision records |
-| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md`, `step-005.md`, `step-006.md` | One report per approved step |
-| `tools/` | `verify_rom.py` | ROM fingerprint check |
+| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md`, `references.md`, `conventions.md`, `glossary.md`, `test-log.md`, `tooling-assessment.md`, `tooling.md` | Plan, progress table, findings, this inventory |
+| `docs/decisions/` | `ADR-0001-copyright-policy.md`, `ADR-0002-project-decisions-baseline.md`, `ADR-0003-tooling-and-firmware.md` | Decision records |
+| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md`, `step-005.md`, `step-006.md`, `step-007.md` | One report per approved step |
+| `tools/` | `verify_rom.py`, `selftest_cc65.py` | ROM fingerprint check |
 | `docs/templates/` | `step-report.md` | Report template |
 | Root (more) | `.gitattributes` | Line-ending and binary rules |
 | Placeholders | `.gitkeep` in `docs/decisions`, `docs/step-reports`, `release`, `src/port`, `src/platform-win`, `tests`, `tools` | Keep empty folders in git |
 
 ## C. Folders that exist but are empty and ignored by git (local only)
 
-`analysis/`, `src/reconstruction/`, `build/`, `original/` (unused for now; the ROM stays in the project root).
+`analysis/`, `src/reconstruction/`, `build/`, `original/`, plus `tools/external/` (installed third-party tools, see `docs/tooling.md`) (unused for now; the ROM stays in the project root).
 
 ## D. Not present
 

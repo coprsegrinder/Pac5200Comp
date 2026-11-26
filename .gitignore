@@ -26,3 +26,6 @@ __pycache__/
 *.pyc
 *.tmp
 Thumbs.db
+
+# Third-party tools (versions/URLs/hashes recorded in docs/tooling.md)
+tools/external/

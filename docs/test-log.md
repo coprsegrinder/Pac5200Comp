@@ -10,5 +10,8 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-004 | 2026-11-26 | 1 | A | ROM and derived-material folders are git-ignored; no `.a52` in the git index | ignored; count 0 | ignored; count 0 | Pass | `git check-ignore`, `git ls-files` |
 | T-005 | 2026-11-26 | 5 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
 | T-006 | 2026-11-26 | 6 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
+| T-007 | 2026-11-26 | 7 | A | Firmware `5200.rom` is git-ignored and not tracked | ignored; count 0 | ignored by `*.rom`; count 0 | Pass | `git check-ignore -v`, `git ls-files` |
+| T-008 | 2026-11-26 | 7 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
+| T-009 | 2026-11-26 | 7 | A | cc65 self-test: assemble, link (16 KB), disassemble, reassemble gives identical bytes | PASS, exit 0 | PASS, exit 0 | Pass | `python -I tools/selftest_cc65.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

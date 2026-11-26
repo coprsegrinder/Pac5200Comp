@@ -1,0 +1,349 @@
+COMPREHENSIVE REVERSE ENGINEERING AND SOFTWARE RECONSTRUCTION PROCESS
+100 stages across 10 phases
+
+PHASE I - PROJECT DEFINITION AND INITIAL PREPARATION
+
+1. Project scope definition
+   Establish the objectives, boundaries, intended outcome, and overall scope of the reconstruction project.
+
+2. Reconstruction methodology selection
+   Determine whether the project will involve source-level decompilation, clean-room reimplementation, binary translation, behavioural recreation, or a combination.
+
+3. Requirements specification
+   Define the functional, technical, compatibility, and preservation requirements of the reconstructed software.
+
+4. Original software acquisition
+   Obtain the original executable, installation files, libraries, supporting files, and other relevant resources.
+
+5. Supporting material acquisition
+   Collect available documentation, manuals, configuration files, development materials, and technical references.
+
+6. File inventory creation
+   Catalogue all acquired files and record their names, formats, sizes, and locations.
+
+7. File integrity verification
+   Calculate checksums and verify that the acquired files are complete and unmodified.
+
+8. Duplicate and dependency identification
+   Identify duplicate files, shared components, external dependencies, and files that may belong to different software versions.
+
+9. Project workspace preparation
+   Establish a structured workspace for the original files, analysis results, extracted resources, source code, and documentation.
+
+10. Analysis environment preparation
+    Configure the required operating system, virtual machines, emulators, debuggers, disassemblers, decompilers, and other analysis tools.
+
+
+PHASE II - FILE, BINARY, AND PLATFORM ANALYSIS
+
+11. File format identification
+    Determine the formats of the executable and supporting files, including proprietary or undocumented formats.
+
+12. Executable format analysis
+    Examine executable headers, sections, segments, metadata, and format-specific structures.
+
+13. CPU architecture identification
+    Determine the processor architecture, instruction set, word size, and supported operations.
+
+14. Instruction set identification
+    Establish the exact instruction set and any relevant extensions or processor-specific variations.
+
+15. Operating environment identification
+    Determine the original operating system, runtime environment, execution model, and system requirements.
+
+16. Hardware dependency identification
+    Identify required hardware components, peripherals, interfaces, and platform-specific functionality.
+
+17. Compiler and toolchain identification
+    Investigate the compiler, linker, assembler, build tools, and development environment potentially used to produce the software.
+
+18. Library and dependency analysis
+    Identify statically linked libraries, dynamically linked libraries, runtime dependencies, and external components.
+
+19. Entry point and execution metadata analysis
+    Identify the executable entry point, initialization metadata, exported symbols, imported symbols, and relevant execution information.
+
+20. Memory layout reconstruction
+    Map memory regions, address ranges, code sections, data sections, stacks, heaps, and other relevant memory areas.
+
+
+PHASE III - STATIC ANALYSIS AND DISASSEMBLY
+
+21. Binary loading
+    Import the executable and relevant binary files into suitable analysis software.
+
+22. Binary structure examination
+    Inspect the internal organization of the executable and identify its major components.
+
+23. Initial code region identification
+    Identify potential executable regions and distinguish them from non-executable sections.
+
+24. Initial data region identification
+    Identify potential data regions containing constants, variables, resources, and other stored information.
+
+25. Code entry point identification
+    Locate the initial execution address and identify the instructions responsible for starting the program.
+
+26. Disassembly configuration
+    Configure the disassembler with the correct architecture, processor mode, address ranges, and executable characteristics.
+
+27. Initial disassembly
+    Convert machine code into assembly instructions.
+
+28. Instruction boundary verification
+    Verify instruction boundaries, sizes, addressing modes, and possible decoding errors.
+
+29. Code and data separation
+    Distinguish executable instructions from embedded data, tables, strings, resources, and other non-code content.
+
+30. Disassembly annotation
+    Add labels, comments, addresses, references, and preliminary descriptions to the disassembled code.
+
+
+PHASE IV - CONTROL FLOW AND FUNCTION RECONSTRUCTION
+
+31. Branch identification
+    Locate conditional and unconditional branches, jumps, and other control transfer instructions.
+
+32. Jump destination resolution
+    Determine the destinations of jumps and resolve references to other code locations.
+
+33. Control flow graph generation
+    Reconstruct the relationships between basic blocks and establish the program's possible execution paths.
+
+34. Loop identification
+    Identify loops, iteration conditions, exit conditions, and repeated execution patterns.
+
+35. Function boundary identification
+    Determine where individual functions and subroutines begin and end.
+
+36. Function call identification
+    Identify direct and indirect function calls and their destinations.
+
+37. Function parameter analysis
+    Determine how arguments are passed to functions through registers, stacks, memory, or other calling conventions.
+
+38. Return value analysis
+    Determine how functions return results and communicate information to their callers.
+
+39. Calling convention reconstruction
+    Identify register usage, stack management, parameter ordering, preserved registers, and function call conventions.
+
+40. Function relationship mapping
+    Establish the relationships, dependencies, and execution order between identified functions.
+
+
+PHASE V - DATA STRUCTURES AND SEMANTIC RECONSTRUCTION
+
+41. Global variable identification
+    Identify variables that are accessible across multiple functions or throughout the program.
+
+42. Local variable identification
+    Identify temporary values and variables associated with individual function executions.
+
+43. Register usage analysis
+    Determine how processor registers are used to store, manipulate, and transfer information.
+
+44. Stack reconstruction
+    Identify stack frames, local storage, saved registers, return addresses, and temporary stack allocations.
+
+45. Heap and dynamic memory analysis
+    Determine how memory is allocated, managed, accessed, and released during execution.
+
+46. Pointer and reference reconstruction
+    Identify pointers, indirect references, address calculations, and relationships between memory locations.
+
+47. Array reconstruction
+    Identify arrays, indexing mechanisms, element sizes, and memory access patterns.
+
+48. Structure and object reconstruction
+    Reconstruct compound data structures, object layouts, member offsets, and relationships between fields.
+
+49. Lookup table reconstruction
+    Identify tables, mappings, indexes, conversion tables, and other precomputed data.
+
+50. Constant and algorithm identification
+    Determine hardcoded values, mathematical operations, calculations, algorithms, and the purpose of important constants.
+
+
+PHASE VI - DYNAMIC ANALYSIS AND BEHAVIOURAL INVESTIGATION
+
+51. Execution environment replication
+    Establish an environment in which the original software can execute under controlled conditions.
+
+52. Baseline execution testing
+    Run the original software and observe its normal startup and execution behaviour.
+
+53. Execution trace collection
+    Record executed instructions, function calls, memory accesses, and other relevant runtime events.
+
+54. Breakpoint configuration
+    Establish breakpoints at important functions, instructions, and execution locations.
+
+55. Runtime memory inspection
+    Examine memory contents during execution to identify changing variables, structures, and resources.
+
+56. Runtime register inspection
+    Monitor register values before and after relevant instructions and function calls.
+
+57. Input and output observation
+    Investigate how the software receives information and produces observable results.
+
+58. State transition observation
+    Monitor how internal program states change in response to inputs, events, and execution conditions.
+
+59. System call and API tracing
+    Identify interactions with the operating system, system libraries, and external interfaces.
+
+60. Runtime behaviour correlation
+    Compare dynamic observations with static analysis to confirm function purposes, data structures, execution paths, and dependencies.
+
+
+PHASE VII - SYSTEM, INTERFACE, AND RESOURCE RECONSTRUCTION
+
+61. Initialization and startup reconstruction
+    Determine how the software initializes its variables, memory, resources, and subsystems.
+
+62. Main execution loop reconstruction
+    Reconstruct the primary execution sequence and determine how the program repeatedly processes its work.
+
+63. Input processing reconstruction
+    Determine how external input is collected, interpreted, validated, and processed.
+
+64. Output processing reconstruction
+    Determine how the software produces output and communicates its results to other components or users.
+
+65. Internal state management reconstruction
+    Reconstruct state storage, state transitions, event handling, and internal coordination.
+
+66. Core algorithm reconstruction
+    Investigate and document the algorithms responsible for the software's primary functionality.
+
+67. External interface reconstruction
+    Identify and reconstruct interactions with operating systems, hardware, peripherals, APIs, and external services.
+
+68. Communication and data exchange reconstruction
+    Identify communication protocols, message formats, serialization methods, and data exchange mechanisms where applicable.
+
+69. Resource identification and extraction
+    Locate and extract embedded or externally stored resources, including images, audio, text, configuration data, and other files.
+
+70. Resource decoding and reconstruction
+    Determine resource encoding and formats, decode proprietary data, and reconstruct resources that cannot be extracted directly.
+
+
+PHASE VIII - HIGH-LEVEL IMPLEMENTATION AND RECONSTRUCTION
+
+71. Target architecture selection
+    Determine the architecture and overall design of the reconstructed software.
+
+72. Programming language selection
+    Select the programming language and relevant language standards for the implementation.
+
+73. Development environment configuration
+    Configure the compiler, development tools, libraries, frameworks, and build environment.
+
+74. Project structure creation
+    Establish source directories, modules, files, configuration systems, and project organization.
+
+75. Data structure implementation
+    Implement the reconstructed variables, structures, objects, arrays, and data representations.
+
+76. Low-level operation implementation
+    Recreate the original low-level operations, arithmetic, memory behaviour, and processor-specific functionality where necessary.
+
+77. Function implementation
+    Translate reconstructed routines into readable, maintainable high-level source code.
+
+78. Subsystem implementation
+    Implement individual functional components and independent systems.
+
+79. Resource integration
+    Incorporate extracted, decoded, and reconstructed resources into the new implementation.
+
+80. System integration
+    Connect the individual components, establish communication between them, and implement their dependencies.
+
+
+PHASE IX - TESTING, VERIFICATION, AND REFINEMENT
+
+81. Initial compilation
+    Compile the reconstructed source code and identify compilation errors.
+
+82. Build error correction
+    Resolve compiler errors, missing dependencies, incompatible declarations, and other build-related problems.
+
+83. Initial execution verification
+    Verify that the reconstructed software launches, initializes, and executes without immediate failure.
+
+84. Unit testing
+    Test individual functions, algorithms, and components independently.
+
+85. Integration testing
+    Verify that connected components communicate and operate correctly together.
+
+86. Functional equivalence testing
+    Compare the functionality of the reconstructed software against the original implementation.
+
+87. Behavioural equivalence testing
+    Compare execution paths, state transitions, outputs, and responses to identical inputs.
+
+88. Performance and compatibility testing
+    Compare performance characteristics and verify compatibility with intended operating systems, hardware, and environments.
+
+89. Regression and edge case testing
+    Test unusual conditions and verify that subsequent modifications have not broken previously working functionality.
+
+90. Discrepancy analysis and correction
+    Identify differences between the original and reconstructed software, investigate their causes, and implement corrections.
+
+
+PHASE X - DOCUMENTATION, REPRODUCIBILITY, AND PRESERVATION
+
+91. Source code documentation
+    Document functions, variables, structures, algorithms, modules, and implementation decisions.
+
+92. Original software architecture documentation
+    Record the original program structure, memory layout, execution flow, and architectural characteristics.
+
+93. Binary analysis documentation
+    Document file formats, disassembly findings, instruction references, function boundaries, and other reverse engineering discoveries.
+
+94. Data structure documentation
+    Document reconstructed variables, memory structures, data relationships, lookup tables, and important constants.
+
+95. Behavioural documentation
+    Record the original software's functionality, execution behaviour, interfaces, and known behavioural differences.
+
+96. Resource documentation
+    Catalogue extracted and reconstructed resources, their formats, origins, locations, and relationships.
+
+97. Build and dependency documentation
+    Document the compiler, libraries, frameworks, external dependencies, configuration, and build instructions.
+
+98. Testing and verification documentation
+    Record testing procedures, results, compatibility information, known issues, and unresolved discrepancies.
+
+99. Reproducible build and release preparation
+    Establish a repeatable build process, organize release files, prepare necessary metadata, and verify the resulting deliverables.
+
+100. Long-term preservation and archival
+     Preserve the original software, analysis materials, reconstructed source code, resources, dependencies, documentation, and reproducible build instructions.
+
+
+IMPLEMENTATION NOTES
+
+- The 100 stages are organized into 10 phases, but the process is not strictly linear. New discoveries may require revisiting earlier stages.
+- Static analysis investigates the program without executing it. Dynamic analysis examines its behaviour while running. Both provide information that the other cannot reliably establish alone.
+- Technical reconstruction is different from functional reconstruction. Understanding machine code and memory organization does not automatically explain the software's purpose or behaviour.
+- Resource extraction is different from resource interpretation. Extracted data may still need decoding, conversion, or reconstruction before its purpose is clear.
+- Reimplementation does not automatically guarantee equivalence. The reconstructed software may differ in behaviour, timing, output, performance, or compatibility.
+- Documentation is different from preservation. Long-term preservation also requires retaining the materials and instructions needed to examine, build, and execute the software.
+
+RECOMMENDED PROJECT HIERARCHY
+
+1. Phases - Major divisions of the entire project.
+2. Stages - The 100 individual work packages listed above.
+3. Tasks - Small, actionable activities required to complete each stage.
+
+Use the 100 stages as a master checklist, then create smaller tasks under each stage when planning the actual work.

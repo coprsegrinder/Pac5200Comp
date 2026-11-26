@@ -1,0 +1,28 @@
+# ---- Copyright policy (see docs/decisions/ADR-0001-copyright-policy.md) ----
+# The original ROM and ALL material derived from it stay local only.
+# The repository will contain tools that REBUILD derived material from a user-supplied ROM.
+
+# Original ROM and any ROM-like files
+original/
+*.a52
+*.bin
+*.rom
+*.car
+*.atr
+*.xex
+
+# Derived material: disassembly, analysis output, extracted assets, traces
+analysis/
+src/reconstruction/
+assets/
+extracted/
+traces/
+
+# Build outputs (a release is published only with explicit approval)
+build/
+
+# Misc
+__pycache__/
+*.pyc
+*.tmp
+Thumbs.db

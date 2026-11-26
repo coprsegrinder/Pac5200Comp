@@ -1,0 +1,15 @@
+# ADR-0001: Copyright and repository content policy
+
+- **Status:** Accepted (user decision, 2026-11-26)
+- **Context:** The ROM is copyrighted. A disassembly and extracted graphics/sound are derived from it.
+- **Decision:**
+  1. The ROM is never committed. Git-ignored (`original/`, `*.a52`, ...).
+  2. Disassembly source, analysis output, and extracted assets are **not** committed. They exist locally only
+     (`analysis/`, `src/reconstruction/`, `assets/`).
+  3. After a release exists, the repository will provide a **tool that builds the disassembly/assets from a
+     user-supplied ROM**. The ROM is not distributed.
+  4. The repository stays private; no visibility change or release without explicit approval.
+- **Consequences:** Reproducibility depends on tools + docs + ROM checksum, not on committed derived files.
+  Tools must be deterministic, and verified by hash of their output.
+- **Open point (to raise later):** The portable reimplementation (`src/port/`) is tracked for now. If it embeds
+  tables copied from the ROM, those must be generated from the ROM by the tool instead. To be decided at Stage 71.

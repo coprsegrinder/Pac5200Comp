@@ -20,9 +20,9 @@ Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` 
 | Group | Files | Purpose |
 |---|---|---|
 | Root | `README.md`, `.gitignore` | Overview, copyright exclusion rules |
-| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md` | Plan, progress table, findings, this inventory |
+| `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md`, `references.md` | Plan, progress table, findings, this inventory |
 | `docs/decisions/` | `ADR-0001-copyright-policy.md`, `ADR-0002-project-decisions-baseline.md` | Decision records |
-| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md` | One report per approved step |
+| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md` | One report per approved step |
 | `tools/` | `verify_rom.py` | ROM fingerprint check |
 | Placeholders | `.gitkeep` in `docs/decisions`, `docs/step-reports`, `release`, `src/port`, `src/platform-win`, `tests`, `tools` | Keep empty folders in git |
 

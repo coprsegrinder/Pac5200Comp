@@ -28,3 +28,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Decimal mode (SED/CLD) | A processor mode where addition works on decimal digits (BCD); often used for scores. |
 | Tracing (recursive descent) | Finding code by starting at the entry point and following every jump, call and branch, so data is not mistaken for code. |
 | Interrupt handler | Code the console runs automatically at fixed moments (e.g. each screen refresh), not called by the game's main code. |
+| Shadow register | A copy of a hardware register kept in ordinary RAM; the firmware copies it to the real register at a safe moment (usually each screen refresh). |
+| Display list | A small program for ANTIC that says what kind of graphics to draw on each band of the screen. |
+| DLI / VBI / NMI / IRQ | Interrupts: DLI = display-list interrupt (at a chosen screen line), VBI = vertical-blank interrupt (once per frame), NMI = non-maskable interrupt (ANTIC raises DLI and VBI this way), IRQ = ordinary interrupt (POKEY keyboard, timers). |
+| WSYNC | Writing this ANTIC register pauses the CPU until the end of the current screen line; used for exact-timing effects. |
+| Player/missile graphics | Hardware sprites handled by GTIA. |

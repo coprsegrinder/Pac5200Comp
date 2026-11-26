@@ -174,7 +174,7 @@ def trace(rom, seeds, mapper=None, canonf=None):
 def auto_seeds(rom, insns, lo=0x0200, hi=0x021F):
     """Interrupt/handler addresses installed by reached code.
 
-    Rule (evidence-based, no guessing): inside reached code, `LDA #imm` immediately followed by `STA abs`
+    Rule (evidence-based, no guessing): inside reached code, `LDA/LDX/LDY #imm` immediately followed by the matching `STA/STX/STY abs`
     to the console's RAM vector area $0200-$021F gives one byte; a low/high byte pair stored to adjacent
     addresses (a, a+1) is taken as a 16-bit code address and used as an extra trace seed.
     """
@@ -184,7 +184,7 @@ def auto_seeds(rom, insns, lo=0x0200, hi=0x021F):
         o_prev, o = offs[i - 1], offs[i]
         _, op, ln = insns[o]
         _, pop, pln = insns[o_prev]
-        if op in OPS and OPS[op][0] == "STA" and ln == 3 and pop in OPS and OPS[pop] == ("LDA", IMM) and o_prev + pln == o:
+        if op in OPS and ln == 3 and pop in OPS and OPS[pop][1] == IMM and o_prev + pln == o                 and (OPS[pop][0], OPS[op][0]) in (("LDA", "STA"), ("LDX", "STX"), ("LDY", "STY")):
             a = int.from_bytes(rom[o + 1:o + 3], "little")
             if lo <= a <= hi:
                 sites.append((i, a, rom[o_prev + 1]))
@@ -197,6 +197,21 @@ def auto_seeds(rom, insns, lo=0x0200, hi=0x021F):
                     found.append(addr)
                 break
     return found
+
+
+def full_trace(rom, extra_seeds=()):
+    """Trace from the entry vector, the extra seeds and every handler address found by auto_seeds().
+    Returns (instructions, problems, notes, seeds)."""
+    entry = rom[cpu_to_offset(0xBFFE)] | (rom[cpu_to_offset(0xBFFF)] << 8)
+    seeds = [entry] + list(extra_seeds)
+    insns, problems, notes = trace(rom, seeds)
+    while True:
+        new_seeds = [s for s in auto_seeds(rom, insns) if s not in seeds]
+        if not new_seeds:
+            break
+        seeds += new_seeds
+        insns, problems, notes = trace(rom, seeds)
+    return insns, problems, notes, seeds
 
 
 def spans(insns):
@@ -284,14 +299,7 @@ def main(argv):
         print("unresolved indirect jumps:", ["$%04X: JMP ($%04X)" % x for x in fnotes["indirect"]] or "none")
         print("--- cartridge trace ---")
     entry = rom[cpu_to_offset(0xBFFE)] | (rom[cpu_to_offset(0xBFFF)] << 8)
-    seeds = [entry] + seeds_extra
-    insns, problems, notes = trace(rom, seeds)
-    while True:
-        new_seeds = [s for s in auto_seeds(rom, insns) if s not in seeds]
-        if not new_seeds:
-            break
-        seeds += new_seeds
-        insns, problems, notes = trace(rom, seeds)
+    insns, problems, notes, seeds = full_trace(rom, seeds_extra)
     census = Counter(OPS[op][0] for (_, op, _) in insns.values() if op in OPS)
     nbytes = sum(v[2] for v in insns.values())
     print("entry vector: $%04X; extra seeds found by the handler-install rule or given on the command line:" % entry, ", ".join("$%04X" % s for s in seeds[1:]) or "none")

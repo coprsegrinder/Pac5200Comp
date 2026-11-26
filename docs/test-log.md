@@ -29,5 +29,9 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-023 | 2026-11-26 | 10 | A | Independent decoder `da65` agrees with tracer on instruction counts for every reached span | 0 mismatches | 13 spans, 0 mismatches | Pass | `--crosscheck` (an earlier run showed 12 mismatches caused by my line-counting; fixed in the tool, decoding was never at fault) |
 | T-024 | 2026-11-26 | 10 | A | Handler-install rule finds addresses | known pairs found | `$751C`, `$854F`, `$85A2`, `$85E5` found (first version missed two because a later store overwrote the earlier value; fixed) | Pass | tool output compared with manual listing of `STA $02xx` sites |
 | T-025 | 2026-11-26 | 10 | A | ROM fingerprint, layout analysis, cc65 self-test regression | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `selftest_cc65.py` |
+| T-026 | 2026-11-26 | 11 | A | Extended handler rule (`LDX/LDY` forms) finds `$85D1`; trace and `da65` cross-check still clean | `$85D1` found; 0 problems; 0 mismatches | found; 3,369 instructions, 0 problems, 0 mismatches | Pass | `python -I tools/trace_opcodes.py --crosscheck --firmware 5200.rom` |
+| T-027 | 2026-11-26 | 11 | A | Hardware usage tool: every reached memory operand classified; no accesses outside RAM/cart/GTIA/ANTIC/POKEY/firmware | `none` outside | none outside | Pass | `python -I tools/hardware_usage.py` |
+| T-028 | 2026-11-26 | 11 | M/A | Start-up constants read by `da65` match the usage report (e.g. `NMIEN=$C0`, `IRQEN=$40`, `PMBASE=$20`, writes at `$839D/$83A2/$83A7/$83AC`) | consistent | consistent | Pass | compared by eye: `da65` listing of `$8386-$83F3` vs report |
+| T-029 | 2026-11-26 | 11 | A | ROM fingerprint, layout and cc65 self-test regression | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `selftest_cc65.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

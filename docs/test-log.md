@@ -13,5 +13,9 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-007 | 2026-11-26 | 7 | A | Firmware `5200.rom` is git-ignored and not tracked | ignored; count 0 | ignored by `*.rom`; count 0 | Pass | `git check-ignore -v`, `git ls-files` |
 | T-008 | 2026-11-26 | 7 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
 | T-009 | 2026-11-26 | 7 | A | cc65 self-test: assemble, link (16 KB), disassemble, reassemble gives identical bytes | PASS, exit 0 | PASS, exit 0 | Pass | `python -I tools/selftest_cc65.py` |
+| T-010 | 2026-11-26 | 8 | M/A | Game ROM starts in Altirra 4.40 (profile 5200, replacement firmware) | title screen appears | title screen appeared (captured) | Pass | window capture; user visual check not yet done |
+| T-011 | 2026-11-26 | 8 | A | Altirra debugger starts from command line and executes `/debugcmd` commands | memory dump shown | dump shown in Console | Pass | `/debug /debugcmd:"db bffa l6"` |
+| T-012 | 2026-11-26 | 8 | A | `5200.rom` loads via `Kernel path` in profile | firmware active | NOT loaded (`$F800` all FF, black screen) | **Fail (method rejected)** | debugger; documented as F-023; real firmware must be added through the Firmware dialog |
+| T-013 | 2026-11-26 | 8 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

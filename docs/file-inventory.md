@@ -23,7 +23,7 @@ Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` 
 | Root | `README.md`, `.gitignore` | Overview, copyright exclusion rules |
 | `docs/` | `00-project-plan.md`, `progress.md`, `findings-log.md`, `file-inventory.md`, `references.md`, `conventions.md`, `glossary.md`, `test-log.md`, `tooling-assessment.md`, `tooling.md` | Plan, progress table, findings, this inventory |
 | `docs/decisions/` | `ADR-0001-copyright-policy.md`, `ADR-0002-project-decisions-baseline.md`, `ADR-0003-tooling-and-firmware.md` | Decision records |
-| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md`, `step-005.md`, `step-006.md`, `step-007.md` | One report per approved step |
+| `docs/step-reports/` | `step-001.md`, `step-002.md`, `step-003.md`, `step-004.md`, `step-005.md`, `step-006.md`, `step-007.md`, `step-008.md` | One report per approved step |
 | `tools/` | `verify_rom.py`, `selftest_cc65.py` | ROM fingerprint check |
 | `docs/templates/` | `step-report.md` | Report template |
 | Root (more) | `.gitattributes` | Line-ending and binary rules |
@@ -31,7 +31,7 @@ Other fingerprints of the ROM (CRC32, MD5, SHA-1) are in `docs/findings-log.md` 
 
 ## C. Folders that exist but are empty and ignored by git (local only)
 
-`analysis/`, `src/reconstruction/`, `build/`, `original/`, plus `tools/external/` (installed third-party tools, see `docs/tooling.md`) (unused for now; the ROM stays in the project root).
+`analysis/`, `src/reconstruction/`, `build/`, `original/`, plus `tools/external/` (cc65 and Altirra, see `docs/tooling.md`) and `analysis/evidence/` (two local screen captures from Step 8) (unused for now; the ROM stays in the project root).
 
 ## D. Not present
 

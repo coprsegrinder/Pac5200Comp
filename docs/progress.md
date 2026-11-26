@@ -9,4 +9,5 @@
 | 4 | 5, 8 | Supporting material survey, duplicate/dependency record (`docs/references.md`) | Approved | 2026-11-26 |
 | 5 | 9 | Conventions, templates, test log, glossary, .gitattributes | Approved | 2026-11-26 |
 | 6 | 10 (part 1) | Tooling assessment and proposal (`docs/tooling-assessment.md`); nothing installed | Approved | 2026-11-26 |
-| 7 | 10 (part 2) | Firmware recorded, ADR-0003, cc65 installed and verified (`docs/tooling.md`) | Awaiting approval | 2026-11-26 |
+| 7 | 10 (part 2) | Firmware recorded, ADR-0003, cc65 installed and verified (`docs/tooling.md`) | Approved | 2026-11-26 |
+| 8 | 10 (part 3) | Altirra 4.40 installed; game runs on replacement firmware; real firmware registration pending | Partially complete, awaiting approval | 2026-11-26 |

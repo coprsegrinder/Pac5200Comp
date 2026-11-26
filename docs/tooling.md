@@ -17,8 +17,25 @@ check its SHA-256, and extract it to the stated folder.
 | Verification | `python -I tools/selftest_cc65.py`: assemble, link to a 16 KB image, disassemble, reassemble: identical (T-009) |
 | Caveat | Snapshot builds change over time: always compare against the SHA-256 above. Not an official release |
 
-## Not yet installed
-Altirra (emulator): next installation step. Python 3.14, git, GitHub CLI, GCC/Clang/CMake/Ninja pre-existed (Step 0).
+## Altirra (emulator and debugger)
+| Item | Value |
+|---|---|
+| Version | 4.40 (file version 4.40.200.17000), x86/x64 build; the 64-bit `Altirra64.exe` is used |
+| Download page | https://virtualdub.org/altirra.html |
+| File | `Altirra-4.40.zip`, 7,677,138 bytes (downloaded 2026-11-26) from https://virtualdub.org/downloads/Altirra-4.40.zip |
+| SHA-256 (zip) | `8b0be7d81211a97d4633d6c8fdb85f446aa874ebd1e2d82f3aa6b7e41eb42c87` |
+| SHA-256 (`Altirra64.exe`) | `11ae8baaf8d6965e63b99573b435398e4dd2c160f1c37fa45dae91bbb70e657c` |
+| Extracted to | `tools/external/altirra/` (6 files: `Altirra.exe`, `Altirra64.exe`, `Altirra.chm`, `Copying`, `extras.zip`, `Additions.atr`) |
+| Licence | GNU GPL v2 (`Copying` file in the zip; (C) 2008-2025 Avery Lee) |
+| Run mode | Always with `/portable` so settings stay in `tools/external/altirra/Altirra.ini` (not the registry) |
+| Launch for this project | `Altirra64.exe /portable /defprofile:5200 /cart "<path>\Pac-Man.a52"`; add `/debug` for the debugger and `/debugcmd:"<cmd>"` (repeatable) to run debugger commands at start |
+| Firmware status | Runs with Altirra's built-in replacement firmware ("5200 ATOS"). **The user-supplied `5200.rom` is NOT yet registered** (see below) |
+| Notes | Closing the window asks "About to exit"; scripts must confirm it. `/hardware:5200` and `/kernel:<path>` are not valid switches in 4.40 (tested: ignored / no effect) |
+
+Registering real firmware: writing `"Kernel path"` into the profile section of `Altirra.ini` does NOT load it (tested: `$F800` memory stayed `FF`, black screen). Firmware must be added through Altirra's Firmware Images dialog
+(it recognises known images by hash). Not yet done; see step-008 report.
+
+Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang/CMake/Ninja (Step 0).
 
 ## Console firmware (not a tool, local only)
 `5200.rom` in the project root. See `docs/file-inventory.md`, findings F-019/F-020 and ADR-0003.

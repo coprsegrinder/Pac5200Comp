@@ -52,3 +52,9 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Mirror (cartridge) | See "Mirroring"; the database always uses the first (canonical) address of each byte. |
 | Unclassified | A ROM region whose purpose is not yet understood; not the same as unused. |
 | Straight-line decode | Reading bytes as consecutive instructions without following jumps, used to judge whether data could be code. |
+| Compression / decompressor | Storing data in fewer bytes (here with repeat counts and a dictionary of common patterns) and a small program that expands it again when the game starts. |
+| Dictionary (here) | A table of 63 common byte patterns; the compressed data refers to patterns by number. |
+| Run-length encoding | A compression method that stores "this value, N times" instead of N copies. |
+| Glyph | The 8-byte picture of one character in a character set. |
+| Leaf routine | A subroutine that calls no other subroutine. |
+| Call graph | Which routine calls which. |

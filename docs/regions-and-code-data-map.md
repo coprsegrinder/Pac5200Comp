@@ -30,6 +30,8 @@ Layout in file order: chip A starts with 4 KB unused, then code (`0x1000-0x11A2`
   Conclusion (Hypothesis, supported): essentially all executable code has been reached; the remaining ~2.9 KB are data. This will be confirmed or corrected by the full disassembly and by execution traces (Stage 53).
 - **Correction (F-080):** the 19-byte run of `$04` at `0x3F0A-0x3F1C`, which `docs/toolchain-clues.md` called a "data table", is part of the title-screen display list at `$9F01` (23 mode-4 line entries).
 
+> **Update (Step 16):** the database now has 46 regions: compressed streams, a dictionary and a sound table were identified, and unclassified data fell from 2,853 to 1,891 bytes. The tables below show the Step 15 state; the current state is in `docs/data-classification.md` section 4.
+
 ## 4. Unclassified data regions (the work list for Stages 24-29 and 49)
 | File range | CPU | Bytes | Referenced read addresses inside | Remark |
 |---|---|---|---|---|

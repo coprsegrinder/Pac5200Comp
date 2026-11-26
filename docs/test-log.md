@@ -54,5 +54,11 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-048 | 2026-11-26 | 15 | A | `tools/memory_map.py` output unchanged after refactoring (new helper `find_display_list_pairs`) | identical to Step 14 output | identical | Pass | diff against `analysis/step14/memory_map.txt` |
 | T-049 | 2026-11-26 | 15 | A | Unreached-code scans (straight-line decode; pointer words) | results recorded, no false claim of code | 54 weak offsets; 25 pointer-word groups (noise) | Pass | ad-hoc scripts, F-079 |
 | T-050 | 2026-11-26 | 15 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace + `da65` cross-check, entry-point catalogue, memory map | all PASS | all PASS | Pass | the tool commands |
+| T-051 | 2026-11-26 | 16 | A | Data-usage tool runs; groups and classes reported; pointer-table detection (first version missed `$9BA8`, `$9D03`, `$9EC5` because the store came before the second load; fixed) | 3 pointer tables found | 3 found | Pass | `python -I tools/data_usage.py` |
+| T-052 | 2026-11-26 | 16 | A | Subroutine catalogue: 6 roots, 80 subroutines, no mirror duplicates; sums consistent (49 leaf, depth 7) | consistent | consistent | Pass | `python -I tools/subroutines.py` |
+| T-053 | 2026-11-26 | 16 | M/A | Handler descriptions checked against `da65` listings of `$85A2-$85E5`, `$85E5-$8610`, `$5200-$5260` | consistent | consistent (incl. `$4A` wait loop and `$85CB` exit) | Pass | disassembly reading by eye |
+| T-054 | 2026-11-26 | 16 | A | Stream decoders A and B decode all three streams to their `$FF` terminator; sizes 920/808/160 bytes; stream 1 end + 1 = stream 2 start (`0x21E0`/`0x21E1`); dictionary max index `$3E` = 63 entries all used | all true | all true | Pass | `python -I tools/decode_streams.py` |
+| T-055 | 2026-11-26 | 16 | A | Region database rebuilt with new classes; `--check` passes; sound region length divisible by 4 | verified | 46 regions verified; 236 = 4 x 59 | Pass | `python -I tools/build_regions.py` and `--check` |
+| T-056 | 2026-11-26 | 16 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace + cross-check, entry points, memory map output identical to Step 14 | all PASS | all PASS | Pass | tool commands |
 
 **Regression rule:** T-001 is re-run at the end of every step.

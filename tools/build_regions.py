@@ -10,7 +10,7 @@ Usage:
 Exit code 0 = built/verified, 1 = failure.
 
 Region classes (priority order when evidence overlaps):
-  header, code, display_list, charset, text, fill_zero, fill_ff, unused_ff, data_unclassified
+  header, code, display_list, compressed_data, dictionary, charset, sound_data, text, fill_zero, fill_ff, unused_ff, data_unclassified
 """
 import hashlib
 import json
@@ -19,6 +19,8 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import data_usage as DU  # noqa: E402
+import decode_streams as DS  # noqa: E402
 import memory_map as M  # noqa: E402
 import trace_opcodes as T  # noqa: E402
 
@@ -33,7 +35,7 @@ MEMORY_MODEL = {
     "evidence": "findings F-027, F-029, docs/rom-layout.md",
 }
 
-CLASS_ORDER = ["header", "code", "display_list", "charset", "text", "fill_zero", "fill_ff", "unused_ff", "data_unclassified"]
+CLASS_ORDER = ["header", "code", "display_list", "compressed_data", "dictionary", "charset", "sound_data", "text", "fill_zero", "fill_ff", "unused_ff", "data_unclassified"]
 
 
 def straight_candidates(rom, covered, minlen=6):
@@ -109,8 +111,38 @@ def build(rom):
                     for k in range(o2, o2 + n):
                         mark(k, "display_list", "template for RAM display list $%04X, copied by loop at $%04X (F-071)" % (addr, copies[(s, d)][0]), "confirmed")
     # character set used through CHBASE=$7C (immediate store seen in reached code)
-    for k in range(0x1C00, 0x2000):
-        mark(k, "charset", "1 KB character set, CHBASE=$7C stored at $5521 (F-070)", "confirmed")
+    # compressed data streams unpacked by the start-up code, and the dictionary of decoder B (F-084)
+    dictionary = bytes(DS.byte(rom, DS.DICT_ADDR + i) for i in range(64))
+    max_index = 0
+    for kind, start, dest, note in DS.STREAMS:
+        out, end = DS.decode_a(rom, start) if kind == "A" else DS.decode_b(rom, start, dictionary)
+        so, eo = T.cpu_to_offset(start), T.cpu_to_offset(end)
+        for k in range(so, eo + 1):
+            mark(k, "compressed_data", "stream $%04X unpacked by decoder %s into %d bytes at RAM $%04X (%s) (F-084)" % (start, kind, len(out), dest, note), "confirmed")
+        if kind == "B":
+            p = start
+            while DS.byte(rom, p) != 0xFF:
+                max_index = max(max_index, DS.byte(rom, p) & 0x3F)
+                p += 1
+    d0 = T.cpu_to_offset(DS.DICT_ADDR)
+    for k in range(d0, d0 + max_index + 1):
+        mark(k, "dictionary", "%d-entry dictionary for decoder B, all entries used by the two B streams (F-084)" % (max_index + 1), "confirmed")
+    # POKEY sound records referenced inside the 1 KB font area split it: glyph data first, sound data after (F-083)
+    refs_u, _ = DU.collect(rom)
+    font_end = 0x2000
+    sound_start = None
+    for bases, step in DU.groups(refs_u):
+        for b in bases:
+            top = refs_u[b]["classes"].most_common(1)[0][0]
+            if top.startswith("sound") and 0x1C00 <= b < 0x2000:
+                sound_start = b if sound_start is None else min(sound_start, b)
+    if sound_start is not None:
+        font_end = sound_start
+        last = max(k for k in range(sound_start, 0x2000) if rom[k] != 0)
+        for k in range(sound_start, last + 1):
+            mark(k, "sound_data", "records of 4 bytes (AUDF1, AUDC1, AUDF2, AUDC2) written to POKEY by code at $53EF-$5401 (F-083)", "confirmed (start, usage); end inferred from the following zero fill")
+    for k in range(0x1C00, font_end):
+        mark(k, "charset", "character set, CHBASE=$7C stored at $5521 (F-070); ends where the sound table begins (F-083)", "confirmed (use); end inferred")
     for k in range(0x3DB4, 0x3F59):
         mark(k, "text", "message block: screen-code text and parameter bytes copied to screens (F-050, F-073)", "confirmed")
     for k in range(0x0000, 0x1000):
@@ -150,6 +182,14 @@ def build(rom):
                    "cpu_start": T.canon(a), "cpu_end": T.canon(k - 1)}
             if c == "data_unclassified":
                 reg["referenced_read_addresses"] = sorted(o for o in refs if a <= o < k)
+            if c in ("data_unclassified", "text"):
+                usage = []
+                for bases, step in DU.groups(refs_u):
+                    for b in bases:
+                        if a <= b < k:
+                            usage.append({"base": b, "class": refs_u[b]["classes"].most_common(1)[0][0], "sites": sorted(set(refs_u[b]["sites"]))[:4]})
+                if usage:
+                    reg["usage"] = usage
             regions.append(reg)
             a = k
     cands = straight_candidates(rom, covered)

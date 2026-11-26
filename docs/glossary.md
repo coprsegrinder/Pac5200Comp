@@ -69,3 +69,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Pointer table | A table of addresses; each entry says where a block of data begins. |
 | Shape record | A block of bytes describing the picture of a sprite frame. |
 | Fall-through | Execution running on from one instruction into the next; into data it would be a bug. |
+| Annotation | Adding names and comments to the disassembly without changing the code. |
+| Equate | A name defined for a fixed number (an address or a constant) in the assembler source. |
+| Inferred name | A name chosen by the analysis, not found in the original program; it can be wrong and is revised when evidence improves. |

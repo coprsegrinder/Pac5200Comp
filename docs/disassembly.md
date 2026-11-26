@@ -21,7 +21,7 @@ The two independent decoders (`da65` and the project's own) agree on the instruc
 - **Mirrors:** the program never uses the aliases; the generator would write alias references as `Lxxxx-$2000` / `+$2000` (none exist).
 - **Zero-page forms:** six `,Y` instructions with zero-page operands are written `a:$00xx,y` (`$868F`, `$9375`, `$9923`, `$9928`, `$992C`, `$99D6`); they have no zero-page form, so this is not a quirk of the original.
 - **Data:** written byte by byte with region comments; no data labels beyond those referenced from code; pointer tables, sound records, glyphs etc. are not yet structured (Stages 29-30, 49).
-- **No names yet:** the source contains only address-based labels (`L7200`); annotation is Stage 30.
+- **Names:** the initial source had only address-based labels (`L7200`); Stage 30 (Step 19) added inferred names and comments, see `docs/annotation.md` and `docs/symbols.md`. The source statistics above describe the initial Step 17 source (the annotated source has 5,010 lines).
 
 ## 3. How the bit-exact gate works and what it proves
 `tools/build_reconstruction.py`: generate the source, run `ca65` and `ld65`, compare the result with the ROM (size, SHA-256, first differing offset). Exit code 0 only if identical.

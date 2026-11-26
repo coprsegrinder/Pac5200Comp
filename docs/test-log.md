@@ -42,5 +42,10 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-036 | 2026-11-26 | 13 | M/A | Altirra at game's first VBI: RAM vectors equal static prediction | `03 FC B8 FC D1 85 A1 FE 02 FD E5 85` | identical | Pass | breakpoint with command, `analysis/evidence/step13-altirra-first-vbi-state.png` |
 | T-037 | 2026-11-26 | 13 | M/A | Altirra: breakpoint at game entry `$8386` triggers | triggers | did NOT trigger (also `$8650`), while `$85D1` triggered | Inconclusive | see F-069; entry state not observed |
 | T-038 | 2026-11-26 | 13 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace with `da65` cross-check (12 spans, 0 mismatches) | all PASS | all PASS | Pass | `verify_rom.py`, `analyze_rom_layout.py`, `selftest_cc65.py`, `trace_opcodes.py --crosscheck --firmware` |
+| T-039 | 2026-11-26 | 14 | A | Memory-map tool runs; rejects wrong-size file | report, exit 0; exit 1 for wrong size | report, exit 0; exit 1 for `5200.rom` and an empty file | Pass | `python -I tools/memory_map.py` |
+| T-040 | 2026-11-26 | 14 | A | Display-list decoder: decoded lists end with JVB back to their own start and consume exactly the bytes up to it; sizes 6, 35, 34, 29 | consistent | consistent for all four lists | Pass | decoder output; compared with the byte dumps |
+| T-041 | 2026-11-26 | 14 | A | The RAM display-list template at ROM `$754E` decoded correctly (29 bytes copied by `LDX #$1C` loop; list ends with JVB to `$0480`) | JVB -> `$0480` | JVB -> `$0480` | Pass | byte dump and decoder; the first version of the tool decoded a wrong address (`$7580`, assumed page-aligned) and produced nonsense, which exposed the bug; fixed to use the exact base address |
+| T-042 | 2026-11-26 | 14 | A | Class totals add up to 16,384 bytes | sum = 16384 | sum = 16384 | Pass | arithmetic on the tool's class table |
+| T-043 | 2026-11-26 | 14 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace + `da65` cross-check, entry-point catalogue | all PASS | all PASS | Pass | the five tool commands |
 
 **Regression rule:** T-001 is re-run at the end of every step.

@@ -15,4 +15,5 @@
 | 10 | 13, 14 | CPU and instruction set (`docs/cpu-and-instruction-set.md`, `tools/trace_opcodes.py`) | Approved | 2026-11-26 |
 | 11 | 15, 16 | Operating environment and hardware dependencies (`docs/hardware-dependencies.md`, `tools/hardware_usage.py`) | Approved | 2026-11-26 |
 | 12 | 17 | Toolchain and development-style clues (`docs/toolchain-clues.md`, `tools/toolchain_clues.py`) | Approved | 2026-11-26 |
-| 13 | 18, 19 | Libraries/dependencies; entry points, vectors and firmware services (`docs/entry-points-and-dependencies.md`, `tools/entry_points.py`) | Awaiting approval | 2026-11-26 |
+| 13 | 18, 19 | Libraries/dependencies; entry points, vectors and firmware services (`docs/entry-points-and-dependencies.md`, `tools/entry_points.py`) | Approved | 2026-11-26 |
+| 14 | 20 | Memory layout reconstruction (`docs/memory-map.md`, `tools/memory_map.py`): completes Phase II | Awaiting approval | 2026-11-26 |

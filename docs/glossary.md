@@ -43,3 +43,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Attract mode | Slowly cycling screen colours the console starts after a long time without input, to protect old TVs. |
 | Potentiometer (POT) | The analog input of the 5200's joystick: its position is measured as a number. |
 | Clean-room | Re-implementing behaviour from a description without copying the original code. |
+| Screen memory | RAM holding the character codes that ANTIC turns into the picture, one byte per character. |
+| LMS | "Load Memory Scan": a display-list instruction giving the address of the screen memory for the next line. |
+| Character set (font) | The 8-byte shapes of every character; changing it changes how the same screen codes look. |
+| Player/missile (P/M) memory | RAM where the shapes of the hardware sprites are stored. |
+| Double buffer / backup buffer | A second copy of data kept to save and restore it. |

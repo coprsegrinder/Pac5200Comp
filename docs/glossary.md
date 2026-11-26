@@ -48,3 +48,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Character set (font) | The 8-byte shapes of every character; changing it changes how the same screen codes look. |
 | Player/missile (P/M) memory | RAM where the shapes of the hardware sprites are stored. |
 | Double buffer / backup buffer | A second copy of data kept to save and restore it. |
+| Region database | A local file listing every part of the ROM with its class (code, data, fill ...) and the evidence for it. |
+| Mirror (cartridge) | See "Mirroring"; the database always uses the first (canonical) address of each byte. |
+| Unclassified | A ROM region whose purpose is not yet understood; not the same as unused. |
+| Straight-line decode | Reading bytes as consecutive instructions without following jumps, used to judge whether data could be code. |

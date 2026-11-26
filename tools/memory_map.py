@@ -72,6 +72,22 @@ def find_copies(rom, insns, offs):
     return copies
 
 
+def find_display_list_pairs(rom, insns, offs):
+    """(site, address) for every `LDA #lo / STA $05 ... LDA #hi / STA $06` pair (shadow display-list pointer) in reached code."""
+    pairs = []
+    for i, off in enumerate(offs):
+        pc, op, ln = insns[off]
+        name, mode = T.OPS[op]
+        if name == "STA" and ln == 2 and rom[off + 1] == 0x05 and i > 0 and T.OPS[insns[offs[i - 1]][1]][1] == T.IMM:
+            lo = rom[offs[i - 1] + 1]
+            for j in range(i + 1, min(i + 6, len(offs))):
+                o2 = offs[j]
+                if T.OPS[insns[o2][1]][0] == "STA" and insns[o2][2] == 2 and rom[o2 + 1] == 0x06 and T.OPS[insns[offs[j - 1]][1]][1] == T.IMM:
+                    pairs.append((T.canon(off), lo | rom[offs[j - 1] + 1] << 8))
+                    break
+    return pairs
+
+
 def main(path):
     rom = open(path, "rb").read()
     if len(rom) != 16384:
@@ -136,17 +152,7 @@ def main(path):
 
     # ---------------------------------------------------------------- display lists in ROM
     print("\n== Display lists referenced (immediate low/high byte pairs stored to $05/$06 or ANTIC DLISTL/H) ==")
-    pairs = []
-    for i, off in enumerate(offs):
-        pc, op, ln = insns[off]
-        name, mode = T.OPS[op]
-        if name == "STA" and ln == 2 and rom[off + 1] == 0x05 and i > 0 and T.OPS[insns[offs[i - 1]][1]][1] == T.IMM:
-            lo = rom[offs[i - 1] + 1]
-            for j in range(i + 1, min(i + 6, len(offs))):
-                o2 = offs[j]
-                if T.OPS[insns[o2][1]][0] == "STA" and insns[o2][2] == 2 and rom[o2 + 1] == 0x06 and T.OPS[insns[offs[j - 1]][1]][1] == T.IMM:
-                    pairs.append((T.canon(off), lo | rom[offs[j - 1] + 1] << 8))
-                    break
+    pairs = find_display_list_pairs(rom, insns, offs)
     dl_ranges = []
     for site, addr in pairs:
         off = T.cpu_to_offset(addr)

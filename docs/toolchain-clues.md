@@ -18,7 +18,7 @@ This document interprets them. **Conclusion up front: the ROM contains no signat
 | `0x17A7-0x17C9` | `$57A7-$57C9` | `FF` | 35 bytes of FF inside the area (not a block boundary) |
 | `0x193A-0x1C0E` | `$593A-$5C0E` | `00` | 725 bytes (possibly an uninitialised table or a reserved area) |
 | `0x1FCC-0x1FFF` | `$5FCC-$5FFF` | `00` | zero fill to the end of the first chip |
-| `0x3F0A-0x3F1C` | `$9F0A-$9F1C` | `04` | 19 identical bytes: data table, not padding |
+| `0x3F0A-0x3F1C` | `$9F0A-$9F1C` | `04` | 19 identical bytes: part of the title display list at `$9F01` (mode-4 line entries); corrected in Step 15 (F-080), not a data table |
 | `0x3F58-0x3FE7` | `$9F58-$9FE7` | `00` | 144 bytes before the header at `$9FE8` |
 
 **Addressing habits (F-053):** in the reached code, 828 instructions use zero-page forms and **none** uses an absolute-mode instruction with a zero-page operand. So either the assembler chose the short form automatically or the programmer always did.

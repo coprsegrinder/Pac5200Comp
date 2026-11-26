@@ -47,5 +47,12 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-041 | 2026-11-26 | 14 | A | The RAM display-list template at ROM `$754E` decoded correctly (29 bytes copied by `LDX #$1C` loop; list ends with JVB to `$0480`) | JVB -> `$0480` | JVB -> `$0480` | Pass | byte dump and decoder; the first version of the tool decoded a wrong address (`$7580`, assumed page-aligned) and produced nonsense, which exposed the bug; fixed to use the exact base address |
 | T-042 | 2026-11-26 | 14 | A | Class totals add up to 16,384 bytes | sum = 16384 | sum = 16384 | Pass | arithmetic on the tool's class table |
 | T-043 | 2026-11-26 | 14 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace + `da65` cross-check, entry-point catalogue | all PASS | all PASS | Pass | the five tool commands |
+| T-044 | 2026-11-26 | 15 | A | Region database builds: every ROM byte in exactly one region, class totals sum to 16,384, self-check passes | built and self-checked | 39 regions, built and self-checked | Pass | `python -I tools/build_regions.py` |
+| T-045 | 2026-11-26 | 15 | A | `--check` detects a mislabelled region (a code region relabelled fill_zero) | INVALID, exit 1 | `fill_zero not zero at 0x1000`, INVALID, exit 1 | Pass | temporary modified database |
+| T-046 | 2026-11-26 | 15 | A | `--check` detects a missing region | INVALID, exit 1 | `gap or overlap at 0x16EA`, INVALID, exit 1 | Pass | temporary modified database |
+| T-047 | 2026-11-26 | 15 | A | `--check` detects a modified ROM (1 byte changed) | INVALID, exit 1 | `built from a different ROM`, INVALID, exit 1 | Pass | temporary ROM copy |
+| T-048 | 2026-11-26 | 15 | A | `tools/memory_map.py` output unchanged after refactoring (new helper `find_display_list_pairs`) | identical to Step 14 output | identical | Pass | diff against `analysis/step14/memory_map.txt` |
+| T-049 | 2026-11-26 | 15 | A | Unreached-code scans (straight-line decode; pointer words) | results recorded, no false claim of code | 54 weak offsets; 25 pointer-word groups (noise) | Pass | ad-hoc scripts, F-079 |
+| T-050 | 2026-11-26 | 15 | A | Regression: ROM fingerprint, layout, cc65 self-test, trace + `da65` cross-check, entry-point catalogue, memory map | all PASS | all PASS | Pass | the tool commands |
 
 **Regression rule:** T-001 is re-run at the end of every step.

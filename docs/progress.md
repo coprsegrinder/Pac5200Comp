@@ -16,4 +16,5 @@
 | 11 | 15, 16 | Operating environment and hardware dependencies (`docs/hardware-dependencies.md`, `tools/hardware_usage.py`) | Approved | 2026-11-26 |
 | 12 | 17 | Toolchain and development-style clues (`docs/toolchain-clues.md`, `tools/toolchain_clues.py`) | Approved | 2026-11-26 |
 | 13 | 18, 19 | Libraries/dependencies; entry points, vectors and firmware services (`docs/entry-points-and-dependencies.md`, `tools/entry_points.py`) | Approved | 2026-11-26 |
-| 14 | 20 | Memory layout reconstruction (`docs/memory-map.md`, `tools/memory_map.py`): completes Phase II | Awaiting approval | 2026-11-26 |
+| 14 | 20 | Memory layout reconstruction (`docs/memory-map.md`, `tools/memory_map.py`): completes Phase II | Approved | 2026-11-26 |
+| 15 | 21, 22, 23 | Binary loading, structure, initial code/data map (`docs/regions-and-code-data-map.md`, `tools/build_regions.py`) | Awaiting approval | 2026-11-26 |

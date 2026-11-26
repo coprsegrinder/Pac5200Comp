@@ -8,6 +8,6 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-002 | 2026-11-26 | 2 | A | Verifier detects a modified ROM (1 byte changed in a temp copy) | FAIL on hashes, exit 1 | FAIL on crc32/md5/sha1/sha256, exit 1 | Pass | negative test, temp copy deleted |
 | T-003 | 2026-11-26 | 3 | A | Every file on disk appears in the file inventory; originals match recorded size/SHA-256 | none missing | none missing, both match | Pass | script, see step-003 |
 | T-004 | 2026-11-26 | 1 | A | ROM and derived-material folders are git-ignored; no `.a52` in the git index | ignored; count 0 | ignored; count 0 | Pass | `git check-ignore`, `git ls-files` |
+| T-005 | 2026-11-26 | 5 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.
-| T-005 | 2026-11-26 | 5 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |

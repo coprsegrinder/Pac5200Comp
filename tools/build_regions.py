@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data_usage as DU  # noqa: E402
 import decode_streams as DS  # noqa: E402
 import memory_map as M  # noqa: E402
+import table_extents as TE  # noqa: E402
 import trace_opcodes as T  # noqa: E402
 
 MEMORY_MODEL = {
@@ -35,7 +36,8 @@ MEMORY_MODEL = {
     "evidence": "findings F-027, F-029, docs/rom-layout.md",
 }
 
-CLASS_ORDER = ["header", "code", "display_list", "compressed_data", "dictionary", "charset", "sound_data", "text", "fill_zero", "fill_ff", "unused_ff", "data_unclassified"]
+CLASS_ORDER = ["header", "code", "display_list", "compressed_data", "dictionary", "charset", "sound_data", "string", "glyph_data",
+               "sprite_data", "palette", "shape_block", "param_block", "compare_table", "table", "pointer_table", "pointed_block", "text", "fill_zero", "fill_ff", "unused_ff", "data_unclassified"]
 
 
 def straight_candidates(rom, covered, minlen=6):
@@ -143,6 +145,41 @@ def build(rom):
             mark(k, "sound_data", "records of 4 bytes (AUDF1, AUDC1, AUDF2, AUDC2) written to POKEY by code at $53EF-$5401 (F-083)", "confirmed (start, usage); end inferred from the following zero fill")
     for k in range(0x1C00, font_end):
         mark(k, "charset", "character set, CHBASE=$7C stored at $5521 (F-070); ends where the sound table begins (F-083)", "confirmed (use); end inferred")
+    # tables with exact extents from loop bounds, and pointer tables with their blocks (F-098)
+    ext, ptr_tables, _ = TE.collect(rom)
+    for ro, e in sorted(ext.items()):
+        if e["kind"] == "display_list":
+            continue
+        for k in range(ro, ro + e["size"]):
+            mark(k, e["kind"], "%d-byte %s read by the loop at $%04X (loop bound, F-098)" % (e["size"], e["kind"].replace("_", " "), e["sites"][0]), "confirmed (extent from loop bound)")
+    for k in range(0x3DBE, 0x3DC3):
+        mark(k, "table", "5 character-set base values (CHBASE: 18 F8 30 F8 30) read by the display-list handler at $85C0 (F-085)", "confirmed (use); extent inferred (5 = values selected by the interrupt counter $20)")
+    known_starts = sorted(set(ext) | {w - 0x6000 for _, ws in ptr_tables for _, w in ws})
+    longrun = set()  # bytes inside runs of >= 16 identical 00/FF bytes: a pointed block never extends into them
+    q = 0
+    while q < len(rom):
+        z = q
+        while z < len(rom) and rom[z] == rom[q]:
+            z += 1
+        if rom[q] in (0x00, 0xFF) and z - q >= 16:
+            longrun.update(range(q, z))
+        q = z
+    for ro, words in ptr_tables:
+        for k in range(ro, ro + 2 * len(words)):
+            mark(k, "pointer_table", "table of %d pointers into the program window at $%04X (F-098)" % (len(words), 0x6000 + ro), "confirmed (extent: consecutive pointers)")
+        tg = sorted(w - 0x6000 for _, w in words)
+        prev = None
+        for j, tstart in enumerate(tg):
+            nxt = next((s for s in known_starts if s > tstart), None)
+            size = (nxt - tstart) if nxt else 12
+            if j == len(tg) - 1 and prev is not None:
+                size = min(size, prev)
+            for k in range(tstart, tstart + size):
+                if k in longrun:
+                    size = k - tstart
+                    break
+                mark(k, "pointed_block", "block pointed to by the table at $%04X, %d bytes by spacing (F-098)" % (0x6000 + ro, size), "inferred (size from spacing)" if j == len(tg) - 1 else "confirmed (pointer; size by spacing)")
+            prev = size
     for k in range(0x3DB4, 0x3F59):
         mark(k, "text", "message block: screen-code text and parameter bytes copied to screens (F-050, F-073)", "confirmed")
     for k in range(0x0000, 0x1000):
@@ -187,7 +224,10 @@ def build(rom):
                 for bases, step in DU.groups(refs_u):
                     for b in bases:
                         if a <= b < k:
-                            usage.append({"base": b, "class": refs_u[b]["classes"].most_common(1)[0][0], "sites": sorted(set(refs_u[b]["sites"]))[:4]})
+                            higher = [x for bases2, st in DU.groups(refs_u) for x in bases2 if b < x < k]
+                            ub = (min(higher) if higher else k) - b
+                            usage.append({"base": b, "class": refs_u[b]["classes"].most_common(1)[0][0], "sites": sorted(set(refs_u[b]["sites"]))[:4],
+                                          "upper_bound_size": ub})
                 if usage:
                     reg["usage"] = usage
             regions.append(reg)

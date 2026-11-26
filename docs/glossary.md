@@ -64,3 +64,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Program address | The address at which the game itself refers to a byte (here: file offset + `$6000`). |
 | Alias (address) | Another address that shows the same chip content (here `$4000-$5FFF` and `$A000-$BFFF`). |
 | Gate | A check that must pass before a step counts as complete. |
+| Verification (independent) | Checking a result with a different method or tool than the one that produced it. |
+| Loop bound | The number a counting loop starts from; it tells how many table entries the loop reads. |
+| Pointer table | A table of addresses; each entry says where a block of data begins. |
+| Shape record | A block of bytes describing the picture of a sprite frame. |
+| Fall-through | Execution running on from one instruction into the next; into data it would be a bug. |

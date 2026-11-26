@@ -41,6 +41,8 @@ Both decoders reproduce all three streams to their terminator with sane sizes (T
 - **CHBASE table:** `0x3DBE-0x3DC2` = `18 F8 30 F8 30`: the character-set bases `$1800`, `$F800` (firmware font), `$3000`, `$F800`, `$3000` selected one after another by the display-list interrupt handler `$85A2` (index in `$20`), so different bands of the screen use different fonts (the RAM font at `$1800`, the firmware font and the `$3000` font).
 - **Message block** (now `0x3DB4-0x3DF8`, `0x3E5B-0x3EDE`, `0x3F24-0x3F58`, 254 bytes): screen-code text, the CHBASE table above, offsets used with the credit and other parameter bytes.
 
+> **Update (Step 18):** exact table extents from loop bounds and pointer tables reduced the unclassified data further (to 1,234 bytes in 18 regions); the current state is in `docs/code-data-separation.md` section 3.
+
 ## 4. Region database after this step (46 regions; F-086)
 | Class | Bytes | Regions | Change from Step 15 |
 |---|---|---|---|

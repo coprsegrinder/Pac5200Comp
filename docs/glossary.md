@@ -58,3 +58,9 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Glyph | The 8-byte picture of one character in a character set. |
 | Leaf routine | A subroutine that calls no other subroutine. |
 | Call graph | Which routine calls which. |
+| Bit-exact | Identical byte for byte. Our rebuilt ROM must have exactly the same bytes (and checksum) as the original. |
+| Assembler / linker (ca65, ld65) | Programs that turn assembly text into machine code and place it at the right addresses. |
+| Label | A name for an address in the source, such as `L7200`. |
+| Program address | The address at which the game itself refers to a byte (here: file offset + `$6000`). |
+| Alias (address) | Another address that shows the same chip content (here `$4000-$5FFF` and `$A000-$BFFF`). |
+| Gate | A check that must pass before a step counts as complete. |

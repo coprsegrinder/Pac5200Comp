@@ -27,6 +27,12 @@ Never commit the ROM or anything derived from it (disassembly, extracted assets,
 folders `analysis/`, `src/reconstruction/`, `assets/`, `extracted/`, `traces/`. Before every commit, check
 `git status` and the staged file list.
 
+## Addresses
+The program sees the ROM at `$6000-$9FFF` (file offset + `$6000`). Documents written before Step 17 give the first 8 KB as `$4000-$5FFF` (a hardware alias): add `$2000` to get the program address (second 8 KB identical). New documents and the reconstruction use program addresses. See ADR-0004 and F-097.
+
+## The bit-exact gate
+After every step: `python -I tools/build_reconstruction.py` must print `RESULT: PASS (byte-identical)`.
+
 ## Code and tools
 - Tools in `tools/`, Python 3, run with `python -I` (isolated mode). Deterministic output; exit code 0 = pass.
 - Tools must take ROM paths as arguments and default to the project-root ROM; they never modify the ROM.

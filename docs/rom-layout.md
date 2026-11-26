@@ -36,6 +36,9 @@ How this was established independently of the file itself: the firmware reads ex
 
 The entry point holds plausible code that writes `$D40E`, the ANTIC NMI-enable register of the platform's graphics chip. That supports both the mapping and the platform hypothesis (F-013).
 
+## 3a. Refinement in Step 17 (F-097)
+The program addresses the image only through `$6000-$9FFF`, i.e. as one linear 16 KB block (file offset + `$6000`); the table in section 2 describes the hardware aliases. `$4000-$5FFF` (first 8 KB) and `$A000-$BFFF` (last 8 KB) are never used by the program itself. For documents written before Step 17, add `$2000` to a first-8-KB address in `$4000-$5FFF` to get the program address (ADR-0004).
+
 ## 4. Updates to earlier findings
 - F-004 (header hypothesis): **resolved, confirmed** by F-028.
 - F-005 (raw image hypothesis): **resolved, confirmed** by F-027.

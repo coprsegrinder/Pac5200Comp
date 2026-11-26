@@ -18,4 +18,5 @@
 | 13 | 18, 19 | Libraries/dependencies; entry points, vectors and firmware services (`docs/entry-points-and-dependencies.md`, `tools/entry_points.py`) | Approved | 2026-11-26 |
 | 14 | 20 | Memory layout reconstruction (`docs/memory-map.md`, `tools/memory_map.py`): completes Phase II | Approved | 2026-11-26 |
 | 15 | 21, 22, 23 | Binary loading, structure, initial code/data map (`docs/regions-and-code-data-map.md`, `tools/build_regions.py`) | Approved | 2026-11-26 |
-| 16 | 24, 25 | Data region identification (compressed streams found), code entry points and call graph (`docs/data-classification.md`, `docs/code-entry-points.md`) | Awaiting approval | 2026-11-26 |
+| 16 | 24, 25 | Data region identification (compressed streams found), code entry points and call graph (`docs/data-classification.md`, `docs/code-entry-points.md`) | Approved | 2026-11-26 |
+| 17 | 26, 27 | Disassembler configuration and initial disassembly; **first bit-exact rebuild** (`docs/disassembly.md`, `tools/gen_disasm.py`, `tools/build_reconstruction.py`, ADR-0004) | Awaiting approval | 2026-11-26 |

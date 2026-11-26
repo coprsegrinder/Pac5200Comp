@@ -9,4 +9,10 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-003 | 2026-11-26 | Confirmed | First 4,096 bytes are all `FF` | byte dump |
 | F-004 | 2026-11-26 | Hypothesis | The last bytes form a cartridge header (zeros, then `pacman` padded with `@`, then `58 52 86 83`) | tail dump; unverified against platform documentation |
 | F-005 | 2026-11-26 | Hypothesis | The file has no container header (raw 16 KB image) | size is exactly 16 KB; to be verified in Stage 11 |
-| F-006 | 2026-11-26 | Not yet checked | Checksums not yet compared with any public known-good database | planned for Stage 7 |
+| F-006 | 2026-11-26 | Confirmed | CRC32 of the ROM is `8873EF51` (also computed independently in Python with `zlib`) | `tools/verify_rom.py` |
+| F-007 | 2026-11-26 | Confirmed | Hash values are stable: PowerShell `Get-FileHash` and Python `hashlib` give identical MD5/SHA-1/SHA-256 | Step 2 |
+| F-008 | 2026-11-26 | Confirmed | CRC32 `8873EF51` is listed as "Pacman (Atari) (U)", year 1982, Atari, note `A13MIRRORING` in MAME's `a5200.hsi` hash list (MAME 0.228 source as packaged by Debian, CC0 licence) | https://sources.debian.org/src/mame/0.228%2Bdfsg.1-1/hash/a5200.hsi (line 282) |
+| F-009 | 2026-11-26 | Confirmed | The same list has a separate, different-CRC entry "Pacman (Atari) (U) [a1] [o1]" (`e7952627`, marked `bad address line 0x2000`). Our ROM is not that variant | same file, line ~671 |
+| F-010 | 2026-11-26 | Not verified | SHA-1 and SHA-256 were NOT matched to any external database. The MAME list holds CRC32 only; no No-Intro DAT was obtained. A CRC32 match is moderate evidence only (32-bit, accidental collisions possible) | web searches returned no SHA-1 listing |
+| F-011 | 2026-11-26 | Hypothesis | The `A13MIRRORING` note suggests the 16 KB image is handled with address-line mirroring in MAME. This may relate to the 4 KB `FF` block at the start. To be examined in Stages 15-20 | MAME note only; not analysed |
+| F-012 | 2026-11-26 | Not verified | Other listings mention several Atari revisions (10/5/82 demo, 6/23/83 final). Which revision this ROM is has not been established | atariprotos.com listing; not confirmed against ROM contents |

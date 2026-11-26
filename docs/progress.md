@@ -10,4 +10,5 @@
 | 5 | 9 | Conventions, templates, test log, glossary, .gitattributes | Approved | 2026-11-26 |
 | 6 | 10 (part 1) | Tooling assessment and proposal (`docs/tooling-assessment.md`); nothing installed | Approved | 2026-11-26 |
 | 7 | 10 (part 2) | Firmware recorded, ADR-0003, cc65 installed and verified (`docs/tooling.md`) | Approved | 2026-11-26 |
-| 8 | 10 (part 3) | Altirra 4.40 installed; game runs on replacement firmware; real firmware registered and verified | Awaiting approval | 2026-11-26 |
+| 8 | 10 (part 3) | Altirra 4.40 installed; game runs on replacement firmware; real firmware registered and verified | Approved | 2026-11-26 |
+| 9 | 11, 12 | File format, cartridge header, memory layout (`docs/rom-layout.md`, `tools/analyze_rom_layout.py`) | Awaiting approval | 2026-11-26 |

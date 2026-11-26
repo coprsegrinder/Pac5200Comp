@@ -19,5 +19,10 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-013 | 2026-11-26 | 8 | A | ROM fingerprint regression check | all PASS | all PASS | Pass | `python -I tools/verify_rom.py` |
 | T-014 | 2026-11-26 | 8 | M+A | After the user registered `5200.rom`: emulated memory `$F800-$F80F` and `$FFF0-$FFFF` equal the bytes of `5200.rom` (offsets 0x00 and 0x7F0) | identical bytes | identical (32 bytes read; not quoted here) | Pass | debugger `db f800 l20`, `db fff0 l10`; file bytes read separately |
 | T-015 | 2026-11-26 | 8 | A | Game starts to the title screen with the real firmware active | title screen | title screen identical to the replacement-firmware run | Pass | window capture; user visual check not yet done |
+| T-016 | 2026-11-26 | 9 | A | ROM layout analysis: size, no CART magic, FF/00 runs, header equals last 24 bytes, `$BFFD != $FF`, entry in ROM, entry not erased, linear-mapping contrast | all PASS | all PASS | Pass | `python -I tools/analyze_rom_layout.py` |
+| T-017 | 2026-11-26 | 9 | A | Layout tool rejects a wrong file (the 2 KB firmware) | exit 1 | exit 1 (size check FAIL, header skipped) | Pass | `python -I tools/analyze_rom_layout.py 5200.rom` |
+| T-018 | 2026-11-26 | 9 | M/A | Altirra memory at `$8386`, `$A386`, `$9386`, `$5386`, `$7386`, `$BFE8-$BFFF` equals file bytes at offsets 0x2386, 0x2386, 0x3386, 0x1386, 0x1386, 0x3FE8-0x3FFF; `$4000`, `$6000` are FF | equal | equal | Pass | debugger `db`; compared by eye against file bytes, not automated |
+| T-019 | 2026-11-26 | 9 | A | Firmware code references header addresses `$BFE8`, `$BFFC`, `$BFFD`, `$BFFE` | references found | 6 references found at `$FD28`, `$FD2F`, `$FE6B`, `$FE74`, `$FE7A`, `$FE92` | Pass | byte scan of `5200.rom` plus `da65` |
+| T-020 | 2026-11-26 | 9 | A | ROM fingerprint regression; cc65 self-test | PASS | PASS | Pass | `verify_rom.py`, `selftest_cc65.py` |
 
 **Regression rule:** T-001 is re-run at the end of every step.

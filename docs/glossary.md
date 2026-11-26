@@ -17,3 +17,8 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | ADR | "Architecture decision record": a short document recording a decision and why it was made. |
 | Finding | A recorded fact or hypothesis about the ROM, with a status and evidence. |
 | Stage / Step | A *stage* is one of the 100 items in the methodology. A *step* is one small approved unit of work; one stage may need several steps. |
+| Raw image | A file that is just the bytes of the chip, with no extra descriptive header around it. |
+| Mirroring | The same memory chip appearing at more than one address range. Reading `$A000` gives the same byte as `$8000` when the chip is mirrored. |
+| Entry vector | A 2-byte address stored in the cartridge telling the console where to start running the game. |
+| Screen code | The numbering ANTIC (the graphics chip) uses for characters on a text screen; it differs from ASCII. |
+| ANTIC / GTIA / POKEY | The platform's custom chips: ANTIC runs the display list, GTIA does colour and sprites, POKEY does sound and input. |

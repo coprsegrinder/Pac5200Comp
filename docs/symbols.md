@@ -46,13 +46,20 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `VTIMR2` | `$0218` | console RAM vector | interrupt vector the firmware jumps through |
 | `VTIMR4` | `$021A` | console RAM vector | interrupt vector the firmware jumps through |
 | `DliStep` | `$20` | game zero page, inferred | display-list interrupt counter within a frame; cleared by the VBI handler (F-087, $85A2) |
+| `TitleState` | `$21` | game zero page, inferred | 0 = game running, non-zero = title/menu; start-up sets 1, the menu advances it to 2, START clears it (F-150, F-157) |
+| `TwoPlayerFlag` | `$22` | game zero page, inferred | 0/1, toggled only by the 1-2 player key in the menu; read where the game chooses one- or two-player set-up (F-151, F-157) |
+| `GameLevel` | `$23` | game zero page, inferred | game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157) |
+| `PlayerSwitchDelay` | `$2D` | game zero page, inferred | countdown loaded with $30 when a player switch starts; the switch routine waits for it to reach 0 (F-158) |
 | `DecodeTemp` | `$32` | game zero page, inferred | temporary of the stream decoders (run count / flag byte), $842A and $86CC |
+| `CurrentPlayer` | `$33` | game zero page, inferred | 0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158) |
 | `InPtr` | `$44` | game zero page, inferred | stream decoder input pointer (low, high); set from immediates before each stream (F-084) |
 | `OutPtr` | `$46` | game zero page, inferred | stream decoder output pointer |
 | `FrameWait` | `$4A` | game zero page, inferred | main code sets it to $FF and waits for the VBI handler to clear it: frame pacing (F-089) |
 | `VblCount` | `$4B` | game zero page, inferred | saturating counter incremented by the VBI handler; the keyboard handler needs 10 (F-087) |
 | `DliColour2` | `$53` | game zero page, inferred | value the display-list handler stores in COLPF2 ($85A2) |
 | `DliColour1` | `$54` | game zero page, inferred | value the display-list handler stores in COLPF1 ($85A2) |
+| `PauseFlag` | `$79` | game zero page, inferred | toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157) |
+| `PassCounter` | `$DE` | game zero page, inferred | counts main-loop passes ($8536) and sound ticks ($740E); tested with masks $03/$07/$0F for periodic actions (F-159) |
 | `KeyCode` | `$F1` | game zero page, inferred | last key code, stored by the keyboard handler (F-087) |
 | `KeyEvents` | `$F3` | game zero page, inferred | incremented on every accepted key event |
 | `DlRam` | `$0480` (+$40) | RAM area, inferred | RAM display list, filled from the ROM template (F-071) |

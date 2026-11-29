@@ -95,3 +95,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Call cone | Everything a routine can reach by calls. |
 | Debounce | Ignoring a key press that follows the previous one too quickly. |
 | Mutation test | Deliberately breaking something to check that the tests notice. |
+| Persistent variable | A variable whose value is kept from one main-loop pass to the next (or shared with an interrupt handler). |
+| Scratch variable | A memory byte used only as a temporary inside one function: written before it is read and not needed after the function returns. |
+| Zero-page table | A zero-page address used as the base of indexed accesses (`LDA $34,X`): an array whose elements are separate bytes. |
+| Carry chain | A multi-byte addition or subtraction in which the carry from one byte is added into the next (`ADC` without `CLC`). |

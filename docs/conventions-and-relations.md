@@ -16,7 +16,7 @@ There is **no single calling convention**: the code is hand-written assembly wit
 | Decimal mode | `SED` at `$9360` and `CLD` at `$93A1` in one function (`$935C`, which also saves A): decimal arithmetic is confined to that routine (a score or BCD addition); `CLD` also at `$8397` in start-up |
 | Handlers | display-list handlers push and pull the registers themselves and end in `InterruptExit` (`$85CB`); the vertical-blank handler and the keyboard handler rely on the firmware having pushed A, X and Y and also leave through `InterruptExit` |
 | Zero-page pointers | `(zp),Y` is used with `$40`, `$42`, `$44` (`InPtr`), `$46` (`OutPtr`), `$4C` and `$5E`; `$44-$47` are reused as scratch pointers by several routines |
-| Zero-page variables | 144 variables used directly; 67 are touched by a single function (scratch candidates); `$0033` (16 functions), `$0044/$0045` (11), `$00DE` (11), `$0046/$0047` (9) and `$0032` (8) are the most shared |
+| Zero-page variables | 144 variables used directly (refined in Step 24, `docs/variables.md`: most single-function variables are state, only 10 bytes are scratch); 67 are touched by a single function; `$0033` (16 functions), `$0044/$0045` (11), `$00DE` (11), `$0046/$0047` (9) and `$0032` (8) are the most shared |
 The conventions are descriptive. A reimplementation must reproduce the original **behaviour** (including which state each routine changes), not copy the conventions.
 
 ## 2. The frame schedule (Stage 40)

@@ -89,6 +89,13 @@ GAME_ZP = {0x20: ("DliStep", 1, "display-list interrupt counter within a frame; 
            0x4B: ("VblCount", 1, "saturating counter incremented by the VBI handler; the keyboard handler needs 10 (F-087)"),
            0x53: ("DliColour2", 1, "value the display-list handler stores in COLPF2 ($85A2)"),
            0x54: ("DliColour1", 1, "value the display-list handler stores in COLPF1 ($85A2)"),
+           0x21: ("TitleState", 1, "0 = game running, non-zero = title/menu; start-up sets 1, the menu advances it to 2, START clears it (F-150, F-157)"),
+           0x22: ("TwoPlayerFlag", 1, "0/1, toggled only by the 1-2 player key in the menu; read where the game chooses one- or two-player set-up (F-151, F-157)"),
+           0x23: ("GameLevel", 1, "game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157)"),
+           0x2D: ("PlayerSwitchDelay", 1, "countdown loaded with $30 when a player switch starts; the switch routine waits for it to reach 0 (F-158)"),
+           0x33: ("CurrentPlayer", 1, "0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158)"),
+           0x79: ("PauseFlag", 1, "toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157)"),
+           0xDE: ("PassCounter", 1, "counts main-loop passes ($8536) and sound ticks ($740E); tested with masks $03/$07/$0F for periodic actions (F-159)"),
            0xF1: ("KeyCode", 1, "last key code, stored by the keyboard handler (F-087)"),
            0xF3: ("KeyEvents", 1, "incremented on every accepted key event")}
 

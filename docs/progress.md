@@ -25,4 +25,5 @@
 | 20 | 31, 32, 33 | Branch identification, jump destination resolution, control-flow graph (`docs/control-flow.md`, `tools/build_cfg.py`) | Approved | 2026-11-26 |
 | 21 | 34, 35 | Loop identification, function boundary identification (`docs/functions-and-loops.md`, `tools/functions.py`, `tools/loops.py`); main loop found | Approved | 2026-11-26 |
 | 22 | 36, 37, 38 | Function calls, parameters, return values (`docs/calling.md`, `tools/calling.py`, `tools/effects.py`, `tools/sim6502.py`) | Approved | 2026-11-26 |
-| 23 | 39, 40 | Calling conventions and function relationship map (`docs/conventions-and-relations.md`, `tools/relations.py`); completes Phase IV | Awaiting approval | 2026-11-26 |
+| 23 | 39, 40 | Calling conventions and function relationship map (`docs/conventions-and-relations.md`, `tools/relations.py`); completes Phase IV | Approved | 2026-11-26 |
+| 24 | 41, 42, 43 | Global variables, local (scratch) variables, register usage (`docs/variables.md`, `tools/variables.py`); seven names added | Awaiting approval | 2026-11-29 |

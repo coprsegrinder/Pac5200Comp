@@ -25,6 +25,7 @@ class Result:
         self.stopped_at = None
         self.indirect = []    # (zero-page pointer, effective address, base address of the pointer value) for every (zp),Y / (zp,X) access
         self.indexed = []     # (pc, base address, index value) for every zp,X / zp,Y / abs,X / abs,Y access
+        self.hw_writes = []   # (address, value) of every store to a hardware register ($C000 and above), in order
         self.max_stack = 0    # deepest stack use in bytes below the starting stack pointer
 
 
@@ -59,6 +60,7 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
                 res.writes[addr] = v
         elif addr >= 0xC000:
             res.hw_access = True
+            res.hw_writes.append((addr, v))
 
     def push(v):
         nonlocal sp

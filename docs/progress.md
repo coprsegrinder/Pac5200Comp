@@ -28,4 +28,5 @@
 | 23 | 39, 40 | Calling conventions and function relationship map (`docs/conventions-and-relations.md`, `tools/relations.py`); completes Phase IV | Approved | 2026-11-26 |
 | 24 | 41, 42, 43 | Global variables, local (scratch) variables, register usage (`docs/variables.md`, `tools/variables.py`); seven names added | Approved | 2026-11-29 |
 | 25 | 44, 45, 46 | Stack reconstruction, heap and dynamic memory analysis, pointers and references (`docs/stack-and-memory.md`, `docs/pointers.md`, `tools/stack_heap.py`, `tools/pointers.py`); two names added | Approved | 2026-11-29 |
-| 26 | 47, 48 | Array reconstruction and structure/object reconstruction (`docs/arrays-and-structures.md`, `tools/arrays.py`); two names added | Awaiting approval | 2026-11-29 |
+| 26 | 47, 48 | Array reconstruction and structure/object reconstruction (`docs/arrays-and-structures.md`, `tools/arrays.py`); two names added | Approved | 2026-11-29 |
+| 27 | 49, 50 | Lookup table reconstruction, constants and algorithm identification (`docs/lookup-tables.md`, `docs/constants-and-algorithms.md`, `tools/tables.py`, `tools/algorithms.py`); 21 names added; **completes Phase V** | Awaiting approval | 2026-11-29 |

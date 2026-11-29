@@ -107,3 +107,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Value-set analysis | A static analysis that computes the set of values a register or variable can have at each instruction. |
 | Index domain | The set of values an index register can have at one indexed access; it bounds the array. |
 | Sprite object | One of the five moving things on the screen; here object i is hardware player i. |
+| Junction grid | The maze reduced to a 10 x 10 grid of points with the directions allowed at each. |
+| Scatter / chase | Two ghost behaviours: go to a home corner, or go after the player. |
+| Leading-zero suppression | Showing a blank instead of a zero digit at the left end of a number. |
+| Equivalent mutant | A deliberately broken copy of the code that behaves exactly like the original, so no test can detect it. |

@@ -52,6 +52,8 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PlayerSwitchDelay` | `$2D` | game zero page, inferred | countdown loaded with $30 when a player switch starts; the switch routine waits for it to reach 0 (F-158) |
 | `DecodeTemp` | `$32` | game zero page, inferred | temporary of the stream decoders (run count / flag byte), $842A and $86CC |
 | `CurrentPlayer` | `$33` | game zero page, inferred | 0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158) |
+| `PlayerLives` | `$34` | game zero page, inferred | lives of each player: set to 3 at the start of a game ($8E07), incremented by the extra-life rule of AddScore (F-196) |
+| `ExtraLifeAwarded` | `$36` | game zero page, inferred | per-player flag set by AddScore when the 10,000-point extra life is given (F-196) |
 | `InPtr` | `$44` | game zero page, inferred | stream decoder input pointer (low, high); set from immediates before each stream (F-084) |
 | `OutPtr` | `$46` | game zero page, inferred | stream decoder output pointer |
 | `FrameWait` | `$4A` | game zero page, inferred | main code sets it to $FF and waits for the VBI handler to clear it: frame pacing (F-089) |
@@ -60,7 +62,12 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `DliColour1` | `$54` | game zero page, inferred | value the display-list handler stores in COLPF1 ($85A2) |
 | `ActorY` | `$63` | game zero page, inferred | vertical position of the five sprite objects (index 0-4): the low byte of the pointer into player memory page $24+i where the object's image is copied ($9767-$9771) (F-185) |
 | `ActorX` | `$68` | game zero page, inferred | horizontal position of the five sprite objects: stored to HPOSP0+i ($9767) (F-185) |
+| `ActorDir` | `$6D` | game zero page, inferred | direction bits of each sprite object: bit 0 up, 1 down, 2 left, 3 right (the ghost-target routine offsets the player's position by $18 according to these bits) (F-197) |
+| `ScoreAdd` | `$72` | game zero page, inferred | six digits (0-9) to be added to the current player's score by AddScore, cleared afterwards (F-196) |
 | `PauseFlag` | `$79` | game zero page, inferred | toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157) |
+| `GhostTargetX` | `$A0` | game zero page, inferred | horizontal target position of each ghost, set by UpdateGhostTargets (F-197) |
+| `GhostTargetY` | `$A4` | game zero page, inferred | vertical target position of each ghost, set by UpdateGhostTargets (F-197) |
+| `GhostMode` | `$AC` | game zero page, inferred | mode of each ghost: $82 = go to the player's position, $02 = normal (home corner or personality target) (F-197) |
 | `PassCounter` | `$DE` | game zero page, inferred | counts main-loop passes ($8536) and sound ticks ($740E); tested with masks $03/$07/$0F for periodic actions (F-159) |
 | `KeyCode` | `$F1` | game zero page, inferred | last key code, stored by the keyboard handler (F-087) |
 | `KeyEvents` | `$F3` | game zero page, inferred | incremented on every accepted key event |
@@ -82,9 +89,11 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `WaitFrame_72A9` | `$72A9` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `WaitFrame_73A6` | `$73A6` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `WaitFrame_73B4` | `$73B4` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
+| `SoundSequencerStep` | `$73E3` | code, inferred | Counts calls in PassCounter; every fifth call writes the next SoundRecords entry to AUDF1/AUDC1/AUDF2/AUDC2 and advances the record index (F-198). |
 | `DliPlayfieldColours` | `$751C` | code, inferred | Display-list interrupt handler: selects the ROM font (CHBASE=$7C) and loads four playfield colours from PlayfieldColours (F-087). |
 | `DlRamTemplate` | `$754E` | data, inferred | 29-byte display list copied to DlRam ($0480) (F-071). |
 | `SpriteIndexTable` | `$756B` | data, inferred | Index table read by the screen set-up routine ($7200) to choose sprite data (F-082). |
+| `SetupRecords` | `$7571` | data, inferred | Six 22-byte screen set-up records copied to PmMissiles+0..$15 by $7200 (F-195). |
 | `SpriteData_75F5` | `$75F5` | data, inferred | 25 bytes copied to the player/missile area (F-101). |
 | `PointerTable_760E` | `$760E` | data, inferred | Ten word entries pointing to six bitmap-like blocks (F-102, F-105). |
 | `PlayfieldColours` | `$7922` | data, inferred | 24 bytes = 6 rows x 4 colours, column stride 6, read by DliPlayfieldColours (F-087). |
@@ -108,18 +117,29 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `StreamAdvance` | `$8702` | code, inferred | Decoder primitive: advance InPtr. |
 | `StreamStore` | `$8709` | code, inferred | Decoder primitive: store A through OutPtr and advance OutPtr. |
 | `StreamHighNibble` | `$8712` | code, inferred | Decoder primitive: A = high nibble of the next input byte. |
+| `UpdateHighScore` | `$8B23` | code, inferred | Compares the six-digit score at ScoreLine+X with the high score digit by digit and copies it over the high score if it is larger; verified in the simulator (F-196). |
 | `SilenceSound` | `$90F2` | code, inferred | Writes 0 to the eight POKEY audio registers AUDF1..AUDC4 (found in Step 23); the main loop calls it every frame while the game is paused (F-143). |
 | `ClearSpriteMemory` | `$90FD` | code, inferred | Clears all five player/missile pages $2300-$27FF and returns A = 0, X = 0; confirmed by running it in the simulator (found in Step 25); called first by the screen set-up $8DBB before it clears zero page $5E-$FF. |
 | `FillSpritePages` | `$9104` | code, inferred | Stores A into the five player/missile pages from index X up to the end of the page (A = fill value, X = start index) (found in Step 25). |
 | `CopyMasterToScreen` | `$9122` | code, inferred | Copies the 1 KB TitleMaster to ScreenBuf; confirmed by running it in the simulator (F-143). |
 | `SaveScreenToBackupA` | `$9140` | code, inferred | Copies ScreenBuf to BackupA (1 KB); confirmed by the simulator (F-143). |
 | `SaveScreenToBackupB` | `$915E` | code, inferred | Copies ScreenBuf to BackupB (1 KB); confirmed by the simulator (F-143). |
+| `RowAddrLo` | `$9290` | data, inferred | Low bytes of the 25 screen-row addresses $0C00 + 40 x row (F-176). |
+| `RowAddrHi` | `$92A9` | data, inferred | High bytes of the 25 screen-row addresses (F-176). |
+| `AddScore` | `$935C` | code, inferred | Adds the six digits ScoreAdd to the current player's score in the score line (decimal mode, leading zeros blanked) and gives an extra life (PlayerLives + 1, once) when the 10,000s digit appears; verified against a model in the simulator (F-196). |
+| `JunctionDirections` | `$93CF` | code, inferred | Looks up the direction mask of the maze junction grid at the position of sprite object X (rows from GridY, columns from GridX); returns 0 off the grid; ghosts in mode 2 are restricted by a bit-7 flag; verified in the simulator (F-199). |
+| `JunctionTable` | `$9416` | data, inferred | Maze junction grid: 10 rows of 16 bytes (10 used), direction masks (F-199). |
+| `UpdateGhostTargets` | `$9A06` | code, inferred | On every second pass computes the target position of one ghost (index = PassCounter / 2 mod 4): the player's position, a home corner, an offset ahead of the player, a reflection of the ghost's position, or a random position; verified in the simulator (F-197). |
+| `LevelParams` | `$9AD4` | data, inferred | Per-level parameters: 7 columns of 4 rows copied to $57-$5D by $8DBB (F-195). |
 | `PointerTable_9BA8` | `$9BA8` | data, inferred | Five pointers to data blocks (F-102). |
+| `GridY` | `$9BC6` | data, inferred | Ten vertical coordinates of the junction grid (F-199). |
+| `GridX` | `$9BD0` | data, inferred | Ten horizontal coordinates of the junction grid (F-199). |
 | `PaletteInit` | `$9C11` | data, inferred | 8 bytes copied to the colour shadows PCOLR0.. (F-101). |
 | `PaletteFour` | `$9C19` | data, inferred | 4 bytes copied to COLOR0-3 (F-101). |
 | `FrequencyTableA` | `$9C83` | data, inferred | Up to 64 POKEY frequency values for AUDF1 (F-082). |
 | `FrequencyTableB` | `$9CC3` | data, inferred | Up to 64 POKEY frequency values for AUDF2 (F-082). |
 | `PointerTable_9D03` | `$9D03` | data, inferred | Four pointers to 12-byte shape records (F-102, F-103). |
+| `GhostCornerTargets` | `$9D19` | data, inferred | Four (x, y) pairs: the corners of the junction grid, the home target of each ghost (F-197). |
 | `DecoderBDictionary` | `$9D75` | data, inferred | 63-entry dictionary of byte patterns used by decoder B (F-084). |
 | `Str_High_Score` | `$9DB4` | data, inferred | Screen-code text "HIGH SCORE" (10 bytes). |
 | `ChBaseTable` | `$9DBE` | data, inferred | Character-set base values selected by DliFontSwitch: $18, $F8, $30, $F8, $30 (F-106). |

@@ -11,12 +11,12 @@ Tool: `python -I tools/arrays.py` (report; writes `arrays.csv` locally), `--chec
 ## 2. Arrays in RAM (Stage 47; F-182, F-186)
 | Array | Elements | Used by | Meaning (evidence) |
 |---|---|---|---|
-| `$34`, `$36`, `$38`, `$3A`, `$3C`, `$3E` | 2 each | 5, 1, 9, 3, 4, 3 functions | six per-player fields, index = `CurrentPlayer` (a variable that only holds 0 and 1); `$34/$35` are set to 3 and `$38/$39` to `GameLevel` at the start of a game (`$8E07`, `$84AE`): lives and level of each player (Hypothesis) |
+| `$34`, `$36`, `$38`, `$3A`, `$3C`, `$3E` | 2 each | 5, 1, 9, 3, 4, 3 functions | six per-player fields, index = `CurrentPlayer` (a variable that only holds 0 and 1); `$34/$35` are set to 3 and `$38/$39` to `GameLevel` at the start of a game (`$8E07`, `$84AE`): `$34/$35` are the lives (confirmed by `AddScore`, F-196), `$36/$37` the extra-life flags, `$38/$39` the level (Hypothesis) |
 | `$48` | 2 | 2 | a further per-player byte |
 | `$63`, `$68`, `$6D` | 5 each | 12, 12, 10 | the five sprite objects, section 3 |
 | `$72` | 6 | `$935C` | six bytes cleared and filled by the decimal routine: a 6-digit number (Hypothesis: the score being added) |
-| `$A0`, `$A4` | 4 each | 5 and 5 | pairs of values per index 0-3, set to constants (`$70/$88`, `$64/$74`), compared and subtracted by `$97B4`, `$99B1`: probably lower and upper limits (Hypothesis) |
-| `$AC` | at least 4 | 14 | a state byte per index 0-3 (compared with `$82`, `$02` in `$9A06`; filled with `$02` by `$8F5F`): the largest user of any array |
+| `$A0`, `$A4` | 4 each | 5 and 5 | **ghost target positions** (x and y per ghost 0-3), set by `$9A06` (confirmed in Step 27, F-197; the Step 26 reading as limits is superseded) |
+| `$AC` | at least 4 | 14 | the ghost mode per index 0-3 (F-197) (compared with `$82`, `$02` in `$9A06`; filled with `$02` by `$8F5F`): the largest user of any array |
 | `$28` | 32 | start | the per-game clear block `$28-$47` (not an array of objects) |
 | `$5E` | 20 | `$8DBB` | the block copied from ROM `$9BB2`, section 3 |
 | `ScoreLine` runs | 6 digits | `$8B23`, `$935C` | three 6-digit score fields: `$202A` (via X = `$2A`), high score `$2039` (the table `ScoreLine+$39,Y`) and `$2047` (X = `$47`); the main loop calls `$8B23` once for X = `$2A` and once for X = `$47`, which compares the player's score with the high score digit by digit and copies it when it is larger. The clear routines `$8696`/`$86B2` clear 7 bytes at `$202A` and `$2047` |

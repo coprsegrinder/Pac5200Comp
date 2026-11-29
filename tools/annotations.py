@@ -134,6 +134,8 @@ CODE_NAMES = {
     0x9122: ("CopyMasterToScreen", "Copies the 1 KB TitleMaster to ScreenBuf; confirmed by running it in the simulator (F-143)."),
     0x9140: ("SaveScreenToBackupA", "Copies ScreenBuf to BackupA (1 KB); confirmed by the simulator (F-143)."),
     0x915E: ("SaveScreenToBackupB", "Copies ScreenBuf to BackupB (1 KB); confirmed by the simulator (F-143)."),
+    0x90FD: ("ClearSpriteMemory", "Clears all five player/missile pages $2300-$27FF and returns A = 0, X = 0; confirmed by running it in the simulator (found in Step 25); called first by the screen set-up $8DBB before it clears zero page $5E-$FF."),
+    0x9104: ("FillSpritePages", "Stores A into the five player/missile pages from index X up to the end of the page (A = fill value, X = start index) (found in Step 25)."),
     0x8650: ("SetDisplayListBlank", "Points the display-list registers and their shadows at DisplayListBlank (screen off) (F-071)."),
     0x8700: ("StreamReadAdvance", "Decoder primitive: A = next input byte, then advance InPtr."),
     0x8702: ("StreamAdvance", "Decoder primitive: advance InPtr."),

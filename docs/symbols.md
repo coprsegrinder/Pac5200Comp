@@ -107,6 +107,8 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `StreamStore` | `$8709` | code, inferred | Decoder primitive: store A through OutPtr and advance OutPtr. |
 | `StreamHighNibble` | `$8712` | code, inferred | Decoder primitive: A = high nibble of the next input byte. |
 | `SilenceSound` | `$90F2` | code, inferred | Writes 0 to the eight POKEY audio registers AUDF1..AUDC4 (found in Step 23); the main loop calls it every frame while the game is paused (F-143). |
+| `ClearSpriteMemory` | `$90FD` | code, inferred | Clears all five player/missile pages $2300-$27FF and returns A = 0, X = 0; confirmed by running it in the simulator (found in Step 25); called first by the screen set-up $8DBB before it clears zero page $5E-$FF. |
+| `FillSpritePages` | `$9104` | code, inferred | Stores A into the five player/missile pages from index X up to the end of the page (A = fill value, X = start index) (found in Step 25). |
 | `CopyMasterToScreen` | `$9122` | code, inferred | Copies the 1 KB TitleMaster to ScreenBuf; confirmed by running it in the simulator (F-143). |
 | `SaveScreenToBackupA` | `$9140` | code, inferred | Copies ScreenBuf to BackupA (1 KB); confirmed by the simulator (F-143). |
 | `SaveScreenToBackupB` | `$915E` | code, inferred | Copies ScreenBuf to BackupB (1 KB); confirmed by the simulator (F-143). |

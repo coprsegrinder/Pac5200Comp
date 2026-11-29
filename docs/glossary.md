@@ -99,3 +99,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Scratch variable | A memory byte used only as a temporary inside one function: written before it is read and not needed after the function returns. |
 | Zero-page table | A zero-page address used as the base of indexed accesses (`LDA $34,X`): an array whose elements are separate bytes. |
 | Carry chain | A multi-byte addition or subtraction in which the carry from one byte is added into the next (`ADC` without `CLC`). |
+| Interrupt frame | The bytes pushed on the stack when an interrupt is taken (return address and status by the CPU, plus registers saved by the firmware or the handler). |
+| Static allocation | Memory whose address and size are fixed in the program; nothing is claimed or freed at run time. |
+| Word table | A table of 16-bit addresses (low byte first), here used to find data blocks or sprite frames. |
+| Abandoned frame | A stack frame that is never returned from: the code jumps away and the stack pointer is reloaded. |

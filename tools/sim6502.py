@@ -23,6 +23,8 @@ class Result:
         self.steps = 0
         self.ok = True
         self.stopped_at = None
+        self.indirect = []    # (zero-page pointer, effective address, base address of the pointer value) for every (zp),Y / (zp,X) access
+        self.max_stack = 0    # deepest stack use in bytes below the starting stack pointer
 
 
 def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
@@ -61,6 +63,7 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
         nonlocal sp
         mem[0x100 + sp] = v & 0xFF
         sp = (sp - 1) & 0xFF
+        res.max_stack = max(res.max_stack, 0xF0 - sp)
 
     def pull():
         nonlocal sp
@@ -154,8 +157,11 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
         elif mode == T.IZX:
             p = (b1 + X) & 0xFF
             ea = rd(p) | (rd((p + 1) & 0xFF) << 8)
+            res.indirect.append((p, ea, ea))
         elif mode == T.IZY:
-            ea = ((rd(b1) | (rd((b1 + 1) & 0xFF) << 8)) + Y) & 0xFFFF
+            base = rd(b1) | (rd((b1 + 1) & 0xFF) << 8)
+            ea = (base + Y) & 0xFFFF
+            res.indirect.append((b1, ea, base))
         val = None
         if mode == T.IMM:
             val = b1

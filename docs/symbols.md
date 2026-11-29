@@ -58,6 +58,8 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `VblCount` | `$4B` | game zero page, inferred | saturating counter incremented by the VBI handler; the keyboard handler needs 10 (F-087) |
 | `DliColour2` | `$53` | game zero page, inferred | value the display-list handler stores in COLPF2 ($85A2) |
 | `DliColour1` | `$54` | game zero page, inferred | value the display-list handler stores in COLPF1 ($85A2) |
+| `ActorY` | `$63` | game zero page, inferred | vertical position of the five sprite objects (index 0-4): the low byte of the pointer into player memory page $24+i where the object's image is copied ($9767-$9771) (F-185) |
+| `ActorX` | `$68` | game zero page, inferred | horizontal position of the five sprite objects: stored to HPOSP0+i ($9767) (F-185) |
 | `PauseFlag` | `$79` | game zero page, inferred | toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157) |
 | `PassCounter` | `$DE` | game zero page, inferred | counts main-loop passes ($8536) and sound ticks ($740E); tested with masks $03/$07/$0F for periodic actions (F-159) |
 | `KeyCode` | `$F1` | game zero page, inferred | last key code, stored by the keyboard handler (F-087) |

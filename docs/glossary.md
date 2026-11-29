@@ -103,3 +103,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Static allocation | Memory whose address and size are fixed in the program; nothing is claimed or freed at run time. |
 | Word table | A table of 16-bit addresses (low byte first), here used to find data blocks or sprite frames. |
 | Abandoned frame | A stack frame that is never returned from: the code jumps away and the stack pointer is reloaded. |
+| Structure of arrays | One array per field of a record, all indexed by the object number (opposite of an array of records). |
+| Value-set analysis | A static analysis that computes the set of values a register or variable can have at each instruction. |
+| Index domain | The set of values an index register can have at one indexed access; it bounds the array. |
+| Sprite object | One of the five moving things on the screen; here object i is hardware player i. |

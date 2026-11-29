@@ -94,6 +94,8 @@ GAME_ZP = {0x20: ("DliStep", 1, "display-list interrupt counter within a frame; 
            0x23: ("GameLevel", 1, "game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157)"),
            0x2D: ("PlayerSwitchDelay", 1, "countdown loaded with $30 when a player switch starts; the switch routine waits for it to reach 0 (F-158)"),
            0x33: ("CurrentPlayer", 1, "0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158)"),
+           0x63: ("ActorY", 5, "vertical position of the five sprite objects (index 0-4): the low byte of the pointer into player memory page $24+i where the object's image is copied ($9767-$9771) (F-185)"),
+           0x68: ("ActorX", 5, "horizontal position of the five sprite objects: stored to HPOSP0+i ($9767) (F-185)"),
            0x79: ("PauseFlag", 1, "toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157)"),
            0xDE: ("PassCounter", 1, "counts main-loop passes ($8536) and sound ticks ($740E); tested with masks $03/$07/$0F for periodic actions (F-159)"),
            0xF1: ("KeyCode", 1, "last key code, stored by the keyboard handler (F-087)"),

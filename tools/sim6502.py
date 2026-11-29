@@ -24,6 +24,7 @@ class Result:
         self.ok = True
         self.stopped_at = None
         self.indirect = []    # (zero-page pointer, effective address, base address of the pointer value) for every (zp),Y / (zp,X) access
+        self.indexed = []     # (pc, base address, index value) for every zp,X / zp,Y / abs,X / abs,Y access
         self.max_stack = 0    # deepest stack use in bytes below the starting stack pointer
 
 
@@ -154,6 +155,10 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
             ea = (arg16 + X) & 0xFFFF
         elif mode == T.ABY:
             ea = (arg16 + Y) & 0xFFFF
+        if mode in (T.ZPX, T.ABX):
+            res.indexed.append((pc, arg16 if mode == T.ABX else b1, X))
+        elif mode in (T.ZPY, T.ABY):
+            res.indexed.append((pc, arg16 if mode == T.ABY else b1, Y))
         elif mode == T.IZX:
             p = (b1 + X) & 0xFF
             ea = rd(p) | (rd((p + 1) & 0xFF) << 8)

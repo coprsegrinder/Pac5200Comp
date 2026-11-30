@@ -250,6 +250,32 @@ if __name__ == "__main__":
               'bta -q w 231E L1 "Z %04X %02X %04X %d" address value pc @frame',
               'bt -q 73E3 "S %d"  @frame']
         print(scenario(2100, [(700, KEY_START)], [f1, f2] + hw, ["? @frame"], "seq", 900))
+    elif what in ("init1", "init2"):
+        # Stage 61: the machine state at the first arrival at the main loop `$850B` after the firmware hand-over (init1)
+        # or after START from the title screen (init2); all hardware writes by every instruction on the way
+        w = ar.WORK
+        fresh()
+        hw = ['bta -q w C000 L20 "H %04X %02X %04X %d %d" address value pc @frame @cclk',
+              'bta -q w D400 L10 "H %04X %02X %04X %d %d" address value pc @frame @cclk',
+              'bta -q w E800 L10 "H %04X %02X %04X %d %d" address value pc @frame @cclk']
+        stop = ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin"), ".antic", ".gtia", ".pokey", ".logclose", ar.finish(w)]
+        pre = []
+        cond = "pc=$850B and @frame>=255"
+        if what == "init2":
+            pre = [press(0, 700, KEY_START), REFWATCH]
+            cond = "pc=$850B and @frame>=701"
+        cmds = [".logopen " + ar.q(w + "/log.txt")] + pre + hw + ['bx "%s" "%s"' % (cond, "; ".join(stop)), "g"]
+        ok = ar.run(cmds, w, 200)
+        print(collect(what) if ok else None)
+    elif what == "cycles":
+        # Stage 62: where every main-loop pass starts and ends (frame and CPU cycle); START at 700, two scripted board clears
+        w = ar.WORK
+        f1 = 'bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"'
+        f2 = 'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"'
+        tp = ['bt -q 8511 "B %d %d" @frame @cclk']
+        for a in (0x8523, 0x853F, 0x8547, 0x854C):
+            tp.append('bt -q %X "E%X %%d %%d" @frame @cclk' % (a, a))
+        print(scenario(2200, [(700, KEY_START)], [f1, f2] + tp, ["? @frame"], "cycles", 1500))
     elif what == "fw":
         w = ar.WORK
         setup = ['bta -q w 0 L100 "Z %04X %02X %04X %d" address value pc @frame',

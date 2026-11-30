@@ -111,6 +111,12 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PackedStream1` | `$8003` | data, inferred | Compressed stream, decoder B, 808 bytes out at RamFontB (F-084). |
 | `PackedStream2` | `$81E1` | data, inferred | Compressed stream, decoder A, 920 bytes out at TitleMaster (F-084). |
 | `IntermissionSetup` | `$7200` | code, inferred | Builds the intermission screen in the board-cleared sequence of the second cleared board; followed by the sound sequencer and the animation routines (F-242). |
+| `TitleStep` | `$8719` | code, inferred | Main-loop step while TitleState is not 0: dispatches on the state 1-4 (start-up screen, menu, game-over display) (F-250). |
+| `GameStep` | `$87D3` | code, inferred | Main-loop step while TitleState is 0: jingle, movement, collisions, board-clear sequence (1,255 bytes; F-250, F-257). |
+| `RoundSetup` | `$8DBB` | code, inferred | Round start: clears the sprite memory and `$5E-$FF`, loads RoundParams, ghost modes (F-243, F-254). |
+| `NewGameSetup` | `$8E07` | code, inferred | New game: lives 3, LevelCount, redraws the maze, per-player counters (F-250). |
+| `InitPlayerBoard` | `$8E34` | code, inferred | Per-player board counters: `$3A` = 15, `$48` = 0, DotsEaten = 0 (F-250). |
+| `DeathAnimationStep` | `$8E56` | code, inferred | One step of the death sequence: sprites off screen, AUDF1/AUDC1 stepped (F-232, F-250). |
 | `Start` | `$8386` | code, inferred | Game start-up: sets vectors and video, unpacks the streams, builds the screens and runs the game (F-042, F-087). |
 | `DecoderA` | `$842A` | code, inferred | Decoder A loop: literal / run / packed-triple stream, input InPtr, output OutPtr, ends at $FF (F-084). |
 | `WaitFrame_84CF` | `$84CF` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |

@@ -133,6 +133,12 @@ RAM_AREAS = [(0x0480, 0x40, "DlRam", "RAM display list, filled from the ROM temp
 
 # ---------------------------------------------------------------- code names (program addresses; inferred)
 CODE_NAMES = {
+    0x8DBB: ("RoundSetup", "Round start: clears the sprite memory and `$5E-$FF`, loads RoundParams from LevelParams (row LevelClass) and the ghost modes (F-243, F-250)."),
+    0x8E07: ("NewGameSetup", "New game: lives 3 for both players, LevelCount from GameLevel, redraws the maze and sets the per-player counters (F-250)."),
+    0x8E34: ("InitPlayerBoard", "Per-player board counters for the player in X: `$3A` = 15, `$48` = 0, DotsEaten = 0, silence (F-250)."),
+    0x8E56: ("DeathAnimationStep", "One step of the death sequence (phases `$CB` 1-6): moves the four player sprites off screen, steps the sound registers AUDF1/AUDC1 up and down (F-232, F-250)."),
+    0x8719: ("TitleStep", "Main-loop step while TitleState is not 0: dispatches on the state 1-4 (start-up screen, title menu, game-over screens) (F-250)."),
+    0x87D3: ("GameStep", "Main-loop step while TitleState is 0: the start jingle, player and ghost movement, collisions and the board-clear sequence (the largest routine, 1,255 bytes; F-250)."),
     0x7200: ("IntermissionSetup", "Builds the intermission screen: runs in the board-cleared sequence of the second cleared board, followed by the sound sequencer and the animation routines (F-242)."),
     0x8386: ("Start", "Game start-up: sets vectors and video, unpacks the streams, builds the screens and runs the game (F-042, F-087)."),
     0x85D1: ("VBlankHandler", "Deferred vertical-blank handler installed in VVBLKD: clears DliStep and FrameWait, selects the firmware font, counts frames in VblCount (F-087)."),

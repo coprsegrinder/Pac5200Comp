@@ -121,3 +121,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Board | One maze with its 260 dots; clearing it starts the next board (and, after the second, an intermission). |
 | Intermission | The cut scene with music that plays after the second cleared board (phase 3 of the board-cleared sequence). |
 | Scripted poke | A debugger write that sets one game variable to reach a state, labelled as such in every result. |
+| Pass | One run of the main loop from the frame wait to the jump back (one per frame). |
+| Hand-over | The moment the firmware jumps to the cartridge's `Start` after its boot banner (frame 260). |
+| Replay | Running the ROM's own code in the simulator from an observed machine state and comparing the result with the emulator. |

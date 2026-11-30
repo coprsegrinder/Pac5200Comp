@@ -147,3 +147,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Register log | The ordered list of hardware register writes (address, value, scan line) that the core appends to `Output` instead of writing hardware; the platform layer replays it. |
 | Eyes | A ghost that was eaten (mode bit 6): it returns to the house as a pair of eyes. |
 | Player/missile memory | The RAM pages `$2300-$27FF` that GTIA reads the sprite images from: page `$23` the missiles (the player's collision sensors) and the player image, `$24-$27` the four ghosts. |
+| Round | One life's play through the maze: it starts with `RoundSetup` (`$8DBB`) and ends with the death sequence or the cleared board. |
+| House wait | The number of passes a ghost waits in the house before it leaves (`$A9-$AB`, from a table by level). |

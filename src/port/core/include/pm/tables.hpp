@@ -61,6 +61,19 @@ constexpr std::uint16_t kPlayerImagePointers = 0x9BA8;
 // the ghost images: 10 bytes each at offsets 0 (up), `$0A` (down), `$14` (left), `$1E` (right), `$28` (frightened),
 // `$32` (eyes)
 constexpr std::uint16_t kGhostImages = 0x9AF0;
+// 28 bytes: the round parameters, 7 columns of 4 (one per level class), copied to `round_params`
+constexpr std::uint16_t kRoundParams = 0x9AD4;
+// 20 bytes copied to `$5E-$71` at every round start
+constexpr std::uint16_t kRoundVariables = 0x9BB2;
+// 3 + 3 values: the waits of ghosts 1-3 in the house by level (copied to `$A9-$AB`)
+constexpr std::uint16_t kHouseWaits = 0x9C21;
+// 19 values by level: the number of flashing phases of the frightened ghosts
+constexpr std::uint16_t kFlashPhases = 0x9EA4;
+// the death animation: a 16-row image, 14 pixel bytes with the rows they go to, and the last image
+constexpr std::uint16_t kDeathImage = 0x9B88;
+constexpr std::uint16_t kDeathPixels = 0x9B9A;
+constexpr std::uint16_t kDeathRows = 0x9EB7;
+constexpr std::uint16_t kDeathLastImage = 0x9C3A;
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {
@@ -112,6 +125,12 @@ inline std::uint8_t mouth_offset(const Tables &t, unsigned i) { return t.at(tabl
 // A little-endian 16-bit program address at a table position (the ROM's pointer tables).
 inline std::uint16_t table_word(const Tables &t, std::uint16_t address) {
     return static_cast<std::uint16_t>(t.at(address) | t.at(static_cast<std::uint16_t>(address + 1)) << 8);
+}
+inline std::uint8_t round_param(const Tables &t, unsigned column, unsigned level_class) {
+    return t.at(table_address(table::kRoundParams, column * 4 + level_class));
+}
+inline std::uint8_t house_wait(const Tables &t, unsigned index) {
+    return t.at(table_address(table::kHouseWaits, index));
 }
 inline std::uint8_t junction_mask(const Tables &t, unsigned index) {
     return t.at(table_address(table::kJunction, index));

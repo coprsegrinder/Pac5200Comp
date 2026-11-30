@@ -17,6 +17,10 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   eating_sound $90C8, silence_sound $90F2. Step 43: clear_sprite_edges $920F, draw_player $917C, draw_ghosts $96FC, toggle_ghost_flash $8C28, clear_bonus_cells $8D6A,
   blink_player_label $8D75, show_player2_label $8D93, show_player1_label $8DAB, update_high_score $8B23,
   wrap_sprites_in_tunnel $8B45, extra_life_jingle $8BB9, bonus_sound $8BEC, ghost_eaten_sound $905C.
+  Step 44: copy_master_to_screen $9122, save_screen_to_backup_a $9140, save_screen_to_backup_b $915E, clear_sprite_memory $90FD, copy_palette $9117,
+  clear_below_sprite $9218, init_player_board $8E34, load_house_waits $8E44, set_level_class $98CD, new_game_setup $8E07, board_setup $8E18,
+  round_setup $8DBB, draw_level_marks $8CB1, show_start_sprites $8D2C, resume_game $8A33, siren_sound $94B0, draw_pellets $9502,
+  update_frightened $8F5F, death_animation_step $8E56, draw_death $8F06 (the nine with long lines make 110 vectors).
   The optional eighth field lists the hardware register writes (address:value).
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
@@ -567,13 +571,205 @@ def ghost_eaten_sound(rng):
     return run_case("ghost_eaten_sound", "", 0x905C, regs(rng), pokes)
 
 
+def sparse(rng, pokes, base, length, n):
+    """n random nonzero bytes in a stretch of memory (a whole-image comparison sees every copy and clear)."""
+    for _ in range(n):
+        pokes[base + rng.randrange(length)] = rng.randrange(1, 256)
+
+
+def simple(name, entry, make, x=None):
+    def case(rng):
+        pokes = make(rng)
+        return run_case(name, "", entry, regs(rng, x), pokes)
+    case.__name__ = name
+    return case
+
+
+def make_copy_master(rng):
+    p = {}
+    sparse(rng, p, 0x0800, 1024, 60)
+    sparse(rng, p, 0x0C00, 1024, 30)
+    return p
+
+
+def make_save(rng):
+    p = {}
+    sparse(rng, p, 0x0C00, 1024, 60)
+    sparse(rng, p, 0x1000, 2048, 30)
+    return p
+
+
+def make_clear_sprite_memory(rng):
+    p = {}
+    sparse(rng, p, 0x2300, 0x500, 80)
+    sparse(rng, p, 0x2200, 0x100, 5)
+    sparse(rng, p, 0x2800, 0x100, 5)
+    return p
+
+
+def make_palette(rng):
+    return {0x08 + i: rng.randrange(256) for i in range(8)}
+
+
+def make_clear_below(rng):
+    hi, lo = rng.randrange(0x23, 0x28), rng.randrange(256)
+    p = {0x46: lo, 0x47: hi}
+    for k in range(-3, 2):
+        p[(hi << 8) | ((lo + k) & 0xFF)] = rng.randrange(1, 256)
+    return p
+
+
+copy_master_to_screen = simple("copy_master_to_screen", 0x9122, make_copy_master)
+save_screen_to_backup_a = simple("save_screen_to_backup_a", 0x9140, make_save)
+save_screen_to_backup_b = simple("save_screen_to_backup_b", 0x915E, make_save)
+clear_sprite_memory = simple("clear_sprite_memory", 0x90FD, make_clear_sprite_memory)
+copy_palette = simple("copy_palette", 0x9117, make_palette)
+clear_below_sprite = simple("clear_below_sprite", 0x9218, make_clear_below)
+
+
+def init_player_board(rng):
+    p = rng.randrange(2)
+    pokes = {0x3A + p: rng.randrange(256), 0x48 + p: rng.randrange(256), 0x3C + p: rng.randrange(256), 0x3E + p: rng.randrange(256)}
+    return run_case("init_player_board", "", 0x8E34, regs(rng, p), pokes)
+
+
+def load_house_waits(rng):
+    y = rng.choice([0, 1, 2, 3, 4, 5, 0xFF, rng.randrange(256)])
+    pokes = {0xA9 + i: rng.randrange(256) for i in range(3)}
+    return run_case("load_house_waits", "", 0x8E44, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": y}, pokes)
+
+
+def set_level_class(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x38 + p: rng.choice([0, 1, 3, 4, 5, 19, 20, 21, 22, 0xFF, rng.randrange(256)]), 0xE6: rng.randrange(256)}
+    return run_case("set_level_class", "", 0x98CD, regs(rng), pokes)
+
+
+def board_pokes(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x34 + p: rng.choice([0, 1, 2, 3, 4]), 0x38 + p: rng.choice([0, 0, 1, 2, 3, 5, 0xFF, rng.randrange(256)]),
+             0xDE: rng.randrange(256), 0x23: rng.choice([0, 1, 2, 4, 6, 8, 10, 12]), 0xA9: rng.randrange(256), 0xAA: rng.randrange(256), 0xAB: rng.randrange(256)}
+    for i in range(2):
+        pokes[0x3A + i] = rng.randrange(256)
+        pokes[0x48 + i] = rng.randrange(256)
+        pokes[0x3C + i] = rng.randrange(256)
+        pokes[0x3E + i] = rng.randrange(256)
+    sparse(rng, pokes, 0x0800, 1024, 40)
+    sparse(rng, pokes, 0x0C00, 1024, 20)
+    return pokes
+
+
+def new_game_setup(rng):
+    return run_case("new_game_setup", "", 0x8E07, regs(rng), board_pokes(rng))
+
+
+def board_setup(rng):
+    return run_case("board_setup", "", 0x8E18, regs(rng), board_pokes(rng))
+
+
+def round_setup(rng):
+    pokes = board_pokes(rng)
+    sparse(rng, pokes, 0x2300, 0x500, 60)
+    sparse(rng, pokes, 0x5E, 0xA2, 60)
+    for i in range(8):
+        pokes[0x08 + i] = rng.randrange(256)
+    return run_case("round_setup", "", 0x8DBB, regs(rng), pokes)
+
+
+def draw_level_marks(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x38 + p: rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 17, 18, 19, 20, 30, 0xFF, rng.randrange(256)]),
+             0x46: rng.randrange(256), 0x47: rng.randrange(256), 0x44: rng.randrange(256), 0x45: rng.randrange(256), 0x32: rng.randrange(256), 0x7E: rng.randrange(256)}
+    sparse(rng, pokes, 0x0F00, 0x100, 20)
+    sparse(rng, pokes, 0x0DE0, 0x1C0, 20)
+    return run_case("draw_level_marks", "", 0x8CB1, regs(rng), pokes)
+
+
+def show_start_sprites(rng):
+    pokes = {0x33: rng.randrange(2), 0x89: rng.choice([0, 1, 2, 3]), 0xE3: rng.choice([0, 1]), 0x8D: rng.choice([0, 1])}
+    p = pokes[0x33]
+    pokes[0x34 + p] = rng.choice([0, 1, 2, 3, 4, 5])
+    for i in range(5):
+        y, x = rng.randrange(0x24, 0xCD), rng.randrange(256)
+        pokes[0x63 + i], pokes[0x68 + i] = y, x
+        pokes[0x6D + i] = rng.choice([0, 1, 2, 4, 8, 1, 2, 4, 8])
+        if i < 4:
+            pokes[0xAC + i] = rng.choice([0, 2, 0x82, 0x42, 0x44, 0x80])
+    sparse(rng, pokes, 0x2300, 0x500, 40)
+    sparse(rng, pokes, 0x0400, 32, 20)
+    return run_case("show_start_sprites", "", 0x8D2C, regs(rng), pokes)
+
+
+def resume_game(rng):
+    pokes = board_pokes(rng)
+    pokes.update({0x2B: rng.choice([0, 0, 1, 2, 3, 4]), 0x2D: rng.choice([0, 0, 1, 5]), 0x22: rng.randrange(2), 0x34: rng.choice([0, 1, 2, 3]), 0x35: rng.choice([0, 1, 2, 3]),
+                  0x26: rng.randrange(256), 0x2C: rng.randrange(256), 0x28: rng.randrange(256), 0x21: rng.randrange(256)})
+    sparse(rng, pokes, 0x1000, 2048, 50)
+    sparse(rng, pokes, 0x2300, 0x500, 30)
+    for i in range(5):
+        y, x = rng.randrange(0x24, 0xCD), rng.randrange(256)
+        pokes[0x63 + i], pokes[0x68 + i] = y, x
+        pokes[0x6D + i] = rng.choice([1, 2, 4, 8])
+    return run_case("resume_game", "", 0x8A33, regs(rng), pokes)
+
+
+def siren_sound(rng):
+    pokes = {0xBC: rng.choice([0x27, 0x28, 0x3F, 0x40, 0x41, 0xF8, rng.randrange(256)]), 0xBD: rng.choice([1, 2, 1, 2, rng.randrange(256)]),
+             0xBE: rng.choice([0, 1, 1, 1]), 0x7A: rng.choice([1, 2, 3, 4, 0x80, 0xC0, rng.randrange(256)]), 0xC2: rng.randrange(256)}
+    return run_case("siren_sound", "", 0x94B0, regs(rng), pokes)
+
+
+def draw_pellets(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x3A + p: rng.choice([0x0F, rng.randrange(16), rng.randrange(256)]), 0x32: rng.randrange(256)}
+    for k in (0x7B, 0x9C, 0x283, 0x2A4):
+        pokes[0x0C00 + k] = rng.choice([0, 1, 2])
+    return run_case("draw_pellets", "", 0x9502, regs(rng), pokes)
+
+
+def update_frightened(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x38 + p: rng.choice([0, 1, 5, 17, 18, 19, 20, rng.randrange(256)]), 0xDA: rng.choice([0, 0, 1, 2, 3, 5, 9, rng.randrange(256)]),
+             0xD0: rng.choice([0, 0, 1]), 0xDB: rng.choice([0, 0, 1, 5]), 0xDF: rng.choice([1, 2, 0x3C, rng.randrange(256)]), 0xD9: rng.choice([0, 1, 5, rng.randrange(256)]),
+             0xC2: rng.choice([0, 1]), 0x7A: rng.randrange(256), 0xBC: rng.randrange(256), 0xBD: rng.choice([1, 2]), 0xBE: rng.choice([0, 1]),
+             0xBF: rng.choice([0x40, 0x90, 0x50]), 0xC0: rng.choice([1, 2]), 0xC1: rng.choice([3, 4, 5])}
+    lvl = min(pokes[0x38 + p], 0x12) if pokes[0x38 + p] < 0x13 else 0x12
+    pokes[0xDA] = rng.choice([pokes[0xDA], rb(0x9EA4 + lvl), rb(0x9EA4 + lvl) - 1 if rb(0x9EA4 + lvl) else 1])
+    for i in range(4):
+        pokes[0xAC + i] = rng.choice([0x02, 0x82, 0x80, 0x00, 0x42, 0xC2, 0x84, 0x88, 0x8B, 0xBB, rng.randrange(256)])
+        pokes[0x08 + i] = rng.randrange(256)
+    return run_case("update_frightened", "", 0x8F5F, regs(rng), pokes)
+
+
+def death_animation_step(rng):
+    pokes = {0xCB: rng.choice([0, 1, 2, 3, 4, 5, 6, 7, rng.randrange(256)]), 0xCC: rng.choice([0, 0, 1, 0x60, rng.randrange(256)]),
+             0xCD: rng.choice([0x35, 0x69, 0x6D, 0x25, 0x2D, rng.randrange(256)]), 0xCE: rng.randrange(256), 0xCF: rng.choice([0, 1, 2, 3, 0x80, rng.randrange(256)]),
+             0xC8: rng.randrange(256), 0xC9: rng.randrange(256), 0xCA: rng.randrange(256), 0x2C: rng.randrange(256), 0xDE: rng.choice([0, 16, rng.randrange(256)]),
+             0x8D: rng.choice([0, 1])}
+    return run_case("death_animation_step", "", 0x8E56, regs(rng), pokes)
+
+
+def draw_death(rng):
+    y = rng.randrange(0x24, 0xCD)
+    pokes = {0x63 + 4: y, 0xC8: rng.choice([0, 1, 1, 1]), 0xC9: rng.choice([0, 0, 1, 2, 7, 13, 14, 15, rng.randrange(16)]),
+             0xCA: rng.choice([0, 1, 2, 7, 0x80, 0xFF, rng.randrange(256)]), 0x46: rng.randrange(256), 0x47: rng.randrange(256)}
+    sparse(rng, pokes, 0x2300 + y - 4 if y >= 4 else 0x2300, 0x28, 30)
+    return run_case("draw_death", "", 0x8F06, regs(rng), pokes)
+
+
+HEAVY = ['copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
+HEAVY_COUNT = 110
+
 CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score,
          move_ghost, move_ghost_to_target, update_phase, update_ghost_targets,
          draw_lives, add_score_full, eat_dot, move_player,
          house_exit, house_exit_right, house_exit_left, eyes_return, release_ghosts, update_ghost_states, blink_pellets, update_bonus,
          power_pellet_sound, eyes_sound, eating_sound, silence_sound,
          clear_sprite_edges, draw_player, draw_ghosts, toggle_ghost_flash, clear_bonus_cells, blink_player_label, show_player2_label,
-         show_player1_label, update_high_score, wrap_sprites_in_tunnel, extra_life_jingle, bonus_sound, ghost_eaten_sound]
+         show_player1_label, update_high_score, wrap_sprites_in_tunnel, extra_life_jingle, bonus_sound, ghost_eaten_sound,
+         copy_master_to_screen, save_screen_to_backup_a, save_screen_to_backup_b, clear_sprite_memory, copy_palette, clear_below_sprite, init_player_board,
+         load_house_waits, set_level_class, new_game_setup, board_setup, round_setup, draw_level_marks, show_start_sprites,
+         resume_game, siren_sound, draw_pellets, update_frightened, death_animation_step, draw_death]
 
 
 def main(argv):
@@ -583,9 +779,9 @@ def main(argv):
     counts = {}
     for case in CASES:
         rng = random.Random(seed * 1000 + len(counts))
-        for _ in range(n):
+        for _ in range(min(n, HEAVY_COUNT) if case.__name__ in HEAVY else n):
             lines.append(case(rng))
-        counts[case.__name__] = n
+        counts[case.__name__] = min(n, HEAVY_COUNT) if case.__name__ in HEAVY else n
     if "--write" in argv:
         os.makedirs(OUT, exist_ok=True)
         with open(os.path.join(OUT, "vectors.txt"), "w", newline="\n") as f:

@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of sixty-two deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-43)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of eighty-four deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-44)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -160,6 +160,28 @@ SOURCE_MUTATIONS = [
     ("the ghost-eaten sound restores colour 3 as $2B", "src/sound/sound.cpp", "ram.color3 = 0x2A;", "ram.color3 = 0x2B;", "test_session", "vectors"),
     ("the ghost-eaten sweep falls by 3", "src/sound/sound.cpp", "ram.var_00c5 = static_cast<std::uint8_t>(ram.var_00c5 - 4);", "ram.var_00c5 = static_cast<std::uint8_t>(ram.var_00c5 - 3);", "test_session", "vectors"),
     ("the sprite edge above the image is not cleared", "src/common/lowlevel.cpp", "at(0x10) = 0;", "at(0x10) = 1;", "test_session", "vectors"),
+    ("the level class 1 ends at level 5", "src/session/session.cpp", "level < 4 ? 1 : (level < 0x15 ? 2 : 3)", "level < 5 ? 1 : (level < 0x15 ? 2 : 3)", "test_game", "vectors"),
+    ("the level marks change colour up to level 10", "src/session/session.cpp", "(level >= 6 && level < 10) ? 0xDA : 0x44", "(level >= 6 && level < 11) ? 0xDA : 0x44", "test_game", "vectors"),
+    ("the first level mark is one cell off", "src/session/session.cpp", "std::uint8_t low = 0x92;", "std::uint8_t low = 0x93;", "test_game", "vectors"),
+    ("the level counter glyphs start one code late", "src/session/session.cpp", "static_cast<std::uint8_t>(0xA2 + x);", "static_cast<std::uint8_t>(0xA3 + x);", "test_game", "vectors"),
+    ("the wait at a player switch is $31", "src/session/session.cpp", "kSwitchWait = 0x30;", "kSwitchWait = 0x31;", "test_game", "vectors"),
+    ("the game over glyphs start one code late", "src/session/session.cpp", "static_cast<std::uint8_t>(0xAC + x);", "static_cast<std::uint8_t>(0xAD + x);", "test_game", "vectors"),
+    ("a new board starts with the pellet mask $0E", "src/session/session.cpp", "ram.pellet_mask[player] = 0x0F;", "ram.pellet_mask[player] = 0x0E;", "test_game", "vectors"),
+    ("the level marks of high levels read one byte early", "src/session/session.cpp", "static_cast<std::uint16_t>(0x9D39 - ram.decode_temp);", "static_cast<std::uint16_t>(0x9D3A - ram.decode_temp);", "test_game", "vectors"),
+    ("the board set-up tests bit 6 of the pass counter", "src/session/session.cpp", "(ram.pass_counter & 0x80) != 0) ? 0", "(ram.pass_counter & 0x40) != 0) ? 0", "test_game", "vectors"),
+    ("a round starts with ghost 0 in mode 0", "src/session/session.cpp", "ram.ghost_mode[0] = ghost_mode::kNormal;", "ram.ghost_mode[0] = 0;", "test_game", "vectors"),
+    ("the death tone starts at $36", "src/death/death.cpp", "ram.var_00ce = 0x35;", "ram.var_00ce = 0x36;", "test_game", "vectors"),
+    ("the death tone ends at $6E", "src/death/death.cpp", "if (ram.var_00cd == 0x6D) {", "if (ram.var_00cd == 0x6E) {", "test_game", "vectors"),
+    ("the low death tone ends at $26", "src/death/death.cpp", "if (ram.var_00cd != 0x25) {", "if (ram.var_00cd != 0x26) {", "test_game", "vectors"),
+    ("a death frame lasts 6 passes", "src/death/death.cpp", "ram.var_00ca = 7;", "ram.var_00ca = 6;", "test_game", "vectors"),
+    ("the last death frame is 14", "src/death/death.cpp", "kLastFrame = 0x0F;", "kLastFrame = 0x0E;", "test_game", "vectors"),
+    ("the frightened tick is 59 passes", "src/ghosts/ghosts.cpp", "ram.frightened_tick = 0x3C;", "ram.frightened_tick = 0x3B;", "test_game", "vectors"),
+    ("the flashing colours are swapped", "src/ghosts/ghosts.cpp", "(ram.var_00da & 1) != 0 ? 0x84 : 0x0C", "(ram.var_00da & 1) != 0 ? 0x0C : 0x84", "test_game", "vectors"),
+    ("a flashing phase lasts 25 passes", "src/ghosts/ghosts.cpp", "ram.var_00d9 = 0x18;", "ram.var_00d9 = 0x19;", "test_game", "vectors"),
+    ("the siren's low limit is $29", "src/sound/sound.cpp", "kLow = 0x28;", "kLow = 0x29;", "test_game", "vectors"),
+    ("the siren's volume is $A4", "src/sound/sound.cpp", "write_register(out, hw::kAudc2, 0xA3);", "write_register(out, hw::kAudc2, 0xA4);", "test_game", "vectors"),
+    ("the palette is copied one colour off", "src/common/lowlevel.cpp", "ram_at(ram, static_cast<std::uint16_t>(0x08 + i)) = palette_colour(t, i);", "ram_at(ram, static_cast<std::uint16_t>(0x09 + i)) = palette_colour(t, i);", "test_game", "vectors"),
+    ("the sprite memory clear stops one byte early", "src/common/lowlevel.cpp", "for (unsigned i = 0; i < 0x500; ++i) {", "for (unsigned i = 0; i < 0x4FF; ++i) {", "test_game", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

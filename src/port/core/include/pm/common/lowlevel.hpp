@@ -59,4 +59,22 @@ void add_score_full(Ram &ram);
 // decremented within its page, and left decremented by two).
 void clear_sprite_edges(Ram &ram);
 
+// `$9218`: only the lower half of `clear_sprite_edges`: the two bytes below the pointer `OutPtr`.
+void clear_below_sprite(Ram &ram);
+
+// `$9122` CopyMasterToScreen, `$9140` SaveScreenToBackupA, `$915E` SaveScreenToBackupB: the 1 KB copies between the
+// maze master (`$0800`), the screen buffer (`$0C00`) and the two backups (`$1000`, `$1400`). `restore_*` is the ROM's
+// copy inline in `$8A33`.
+void copy_master_to_screen(Ram &ram);
+void save_screen_to_backup_a(Ram &ram);
+void save_screen_to_backup_b(Ram &ram);
+void restore_screen_from_backup_a(Ram &ram);
+void restore_screen_from_backup_b(Ram &ram);
+
+// `$90FD` ClearSpriteMemory: zero to the five player/missile pages `$2300-$27FF`.
+void clear_sprite_memory(Ram &ram);
+
+// `$9117`: the eight start colours (`palette`) into the colour shadows `$08-$0F`.
+void copy_palette(Ram &ram, const Tables &t);
+
 } // namespace pm::common

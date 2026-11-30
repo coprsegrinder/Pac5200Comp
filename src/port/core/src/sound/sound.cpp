@@ -172,4 +172,37 @@ void ghost_eaten_sound(Ram &ram, Output &out) {
     }
 }
 
+void siren_sound(Ram &ram, Output &out) {
+    constexpr std::uint8_t kLow = 0x28;
+    constexpr std::uint8_t kHigh = 0x40;
+    ram.var_00c2 = 0;
+    if (ram.var_00be == 0) {
+        ram.var_00bc = kLow;
+        ram.var_00be = 1;
+        ram.var_00bd = 1;
+    }
+    bool rising = ram.var_00bd == 1;
+    if (rising) {
+        if (ram.var_00bc >= kHigh) {
+            ram.var_00bd = 2;
+            rising = false;
+        }
+    } else if (ram.var_00bc < kLow) {
+        ram.var_00bd = 1;
+        rising = true;
+    }
+    std::uint8_t frequency;
+    if (rising) {
+        frequency = static_cast<std::uint8_t>(ram.var_007a + ram.var_00bc);
+        if (frequency == 0) { // the ROM branches on a non-zero sum: a wrap to 0 falls into the subtraction
+            frequency = static_cast<std::uint8_t>(ram.var_00bc - ram.var_007a);
+        }
+    } else {
+        frequency = static_cast<std::uint8_t>(ram.var_00bc - ram.var_007a);
+    }
+    ram.var_00bc = frequency;
+    write_register(out, hw::kAudf2, frequency);
+    write_register(out, hw::kAudc2, 0xA3);
+}
+
 } // namespace pm::sound

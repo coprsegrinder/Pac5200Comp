@@ -111,7 +111,7 @@ inline std::vector<Counts> run_vectors(const char *rom_path, const char *vector_
     const pm::Tables tables = {rom.data()};
     static pm::Ram ram, expected;
     static pm::Output out;
-    char line[4096];
+    static char line[1 << 17];
     while (std::fgets(line, sizeof line, vf) != nullptr) {
         std::string text(line);
         while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {

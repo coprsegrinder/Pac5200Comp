@@ -37,4 +37,9 @@ void bonus_sound(Ram &ram, Output &out);
 // priority, and ends the pause (`var_00c3`).
 void ghost_eaten_sound(Ram &ram, Output &out);
 
+// `$94B0` the siren of the ordinary game: a tone AUDF2 that sweeps between `$28` and `$40` by `var_007a` per pass
+// (up to `$40`, then down to below `$28`), AUDC2 = `$A3`; it also clears `var_00c2`, the power-pellet siren's start
+// flag.
+void siren_sound(Ram &ram, Output &out);
+
 } // namespace pm::sound

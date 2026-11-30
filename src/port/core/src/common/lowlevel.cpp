@@ -235,10 +235,61 @@ void clear_sprite_edges(Ram &ram) {
     };
     at(0x11) = 0;
     at(0x10) = 0;
+    clear_below_sprite(ram);
+}
+
+void clear_below_sprite(Ram &ram) {
+    std::uint8_t &low = ram_at(ram, 0x46);
+    const std::uint8_t high = ram_at(ram, 0x47);
+    const auto at = [&]() -> std::uint8_t & {
+        return ram_at(ram, static_cast<std::uint16_t>(static_cast<unsigned>(high) << 8 | low));
+    };
     --low;
-    at(0) = 0;
+    at() = 0;
     --low;
-    at(0) = 0;
+    at() = 0;
+}
+
+void copy_master_to_screen(Ram &ram) {
+    for (unsigned i = 0; i < sizeof ram.screen_buf; ++i) {
+        ram.screen_buf[i] = ram.maze_master[i];
+    }
+}
+
+void save_screen_to_backup_a(Ram &ram) {
+    for (unsigned i = 0; i < sizeof ram.screen_buf; ++i) {
+        ram.backup_a[i] = ram.screen_buf[i];
+    }
+}
+
+void save_screen_to_backup_b(Ram &ram) {
+    for (unsigned i = 0; i < sizeof ram.screen_buf; ++i) {
+        ram.backup_b[i] = ram.screen_buf[i];
+    }
+}
+
+void restore_screen_from_backup_a(Ram &ram) {
+    for (unsigned i = 0; i < sizeof ram.screen_buf; ++i) {
+        ram.screen_buf[i] = ram.backup_a[i];
+    }
+}
+
+void restore_screen_from_backup_b(Ram &ram) {
+    for (unsigned i = 0; i < sizeof ram.screen_buf; ++i) {
+        ram.screen_buf[i] = ram.backup_b[i];
+    }
+}
+
+void clear_sprite_memory(Ram &ram) {
+    for (unsigned i = 0; i < 0x500; ++i) {
+        ram_at(ram, static_cast<std::uint16_t>(0x2300 + i)) = 0;
+    }
+}
+
+void copy_palette(Ram &ram, const Tables &t) {
+    for (unsigned i = 8; i-- > 0;) {
+        ram_at(ram, static_cast<std::uint16_t>(0x08 + i)) = palette_colour(t, i);
+    }
 }
 
 } // namespace pm::common

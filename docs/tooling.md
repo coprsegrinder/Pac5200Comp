@@ -75,3 +75,5 @@ Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang
 **Update (Step 42):** the oracle vectors have an optional eighth field, the ROM's hardware register writes (`address:value`, in order); `tests/oracle.hpp` compares them with the core's register log (`Output`); `tools/oracle_vectors.py` makes 16,200 vectors; `build_port.py --mutations` compiles 43 mutated copies of the core (about five minutes, run it in the background).
 
 **Update (Step 43):** `tools/oracle_vectors.py` makes 24,000 vectors (13 more generators); `tests/test_session.cpp`; `build_port.py --mutations` compiles 62 mutated copies (about ten minutes: start it in the background). Do not run `clang-format -i` on `pm/ram.hpp` (it is generated; `build_port.py` excludes it).
+
+**Update (Step 44):** `tools/oracle_vectors.py` makes 31,590 vectors (20 more generators; the nine routines with 1 KB images make 110 vectors each because their lines are long, the vector reader's line buffer is 128 KB); `tests/test_game.cpp`; `build_port.py --mutations` compiles 84 mutated copies (about fifteen minutes: run it in the background).

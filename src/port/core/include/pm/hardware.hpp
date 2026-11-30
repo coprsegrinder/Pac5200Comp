@@ -10,6 +10,7 @@ constexpr std::uint16_t kHposm0 =
 constexpr std::uint16_t kHposm1 = 0xC005;
 constexpr std::uint16_t kHposm2 = 0xC006;
 constexpr std::uint16_t kHposm3 = 0xC007;
+constexpr std::uint16_t kColpf3 = 0xC019;
 constexpr std::uint16_t kPrior = 0xC01B;
 constexpr std::uint16_t kHitclr = 0xC01E;
 constexpr std::uint16_t kAudf1 = 0xE800;

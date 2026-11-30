@@ -334,12 +334,7 @@ void blink_pellets(Ram &ram) {
     constexpr std::uint16_t kSpot[4] = {0x7B, 0x9C, 0x283, 0x2A4}; // `screen_buf` offsets of the four pellets
     const unsigned phase = ram.pass_counter & 0x0F;
     if (phase == 0) {
-        ram.decode_temp = ram.pellet_mask[ram.current_player];
-        for (unsigned i = 0; i < 4; ++i) {
-            if ((ram.decode_temp & (1u << i)) != 0) {
-                ram.screen_buf[kSpot[i]] = kGlyphPellet;
-            }
-        }
+        draw_pellets(ram);
     } else if (phase == 8) {
         for (const std::uint16_t spot : kSpot) {
             ram.screen_buf[spot] = kGlyphEmpty;
@@ -451,6 +446,83 @@ void toggle_ghost_flash(Ram &ram) {
     if ((ram.pass_counter & 0x0F) == 0) {
         ram.var_008d = ram.var_008d != 0 ? 0 : 1;
     }
+}
+
+void draw_pellets(Ram &ram) {
+    constexpr std::uint16_t kSpot[4] = {0x7B, 0x9C, 0x283, 0x2A4};
+    ram.decode_temp = ram.pellet_mask[ram.current_player];
+    for (unsigned i = 0; i < 4; ++i) {
+        if ((ram.decode_temp & (1u << i)) != 0) {
+            ram.screen_buf[kSpot[i]] = kGlyphPellet;
+        }
+    }
+}
+
+namespace {
+
+// `$8FD2`: the frightened ghosts (mode bit 7) show colour `$84` on odd and `$0C` on even phases.
+void flash_frightened(Ram &ram) {
+    const std::uint8_t colour = (ram.var_00da & 1) != 0 ? 0x84 : 0x0C;
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        if ((ram.ghost_mode[object] & ghost_mode::kFrightenedBit) != 0) {
+            ram_at(ram, static_cast<std::uint16_t>(kPaletteShadow + object)) = colour;
+        }
+    }
+}
+
+} // namespace
+
+void update_frightened(Ram &ram, const Tables &t, Output &out) {
+    constexpr unsigned kLastLevel = 0x12;
+    if (ram.var_00da == 0) { // no power pellet: the ordinary siren
+        if (ram.var_00d0 == 0) {
+            sound::siren_sound(ram, out);
+        }
+        return;
+    }
+    if (ram.var_00d0 == 0) {
+        sound::power_pellet_sound(ram, out);
+    }
+    if (ram.frightened_time != 0) {
+        --ram.frightened_tick;
+        if (ram.frightened_tick == 0) {
+            ram.frightened_tick = 0x3C;
+            --ram.frightened_time;
+        }
+        flash_frightened(ram);
+        return;
+    }
+    const unsigned level =
+        ram.level_count[ram.current_player] >= 0x13 ? kLastLevel : ram.level_count[ram.current_player];
+    if (t.at(static_cast<std::uint16_t>(table::kFlashPhases + level)) != ram.var_00da) {
+        if (ram.var_00d9 == 0) {
+            ++ram.var_00da;
+            ram.var_00d9 = 0x18;
+        }
+        --ram.var_00d9;
+        flash_frightened(ram);
+        return;
+    }
+    // the end of the frightened time: colours back, modes back
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        if ((ram.ghost_mode[object] & ghost_mode::kFrightenedBit) != 0) {
+            ram_at(ram, static_cast<std::uint16_t>(kPaletteShadow + object)) = palette_colour(t, object);
+        }
+    }
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        const std::uint8_t mode = ram.ghost_mode[object];
+        if ((mode & ghost_mode::kFrightenedBit) == 0) {
+            continue;
+        }
+        if (mode == 0x80) {
+            ram.ghost_mode[object] = 0;
+        } else if ((mode & 0xBB) != 0) {
+            ram.ghost_mode[object] = ghost_mode::kNormal;
+        }
+    }
+    ram.var_00da = 0;
+    ram.var_00d9 = 0;
+    ram.var_00c2 = 0;
 }
 
 } // namespace pm::ghosts

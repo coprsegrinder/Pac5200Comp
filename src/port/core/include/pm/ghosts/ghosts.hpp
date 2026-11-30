@@ -67,4 +67,13 @@ void draw_ghosts(Ram &ram, const Tables &t, Output &out);
 // `$8C28`: every 16th pass toggles `var_008d`, the flash phase of the frightened ghosts.
 void toggle_ghost_flash(Ram &ram);
 
+// `$9502`: draws the power pellets still in the current player's mask (glyph 2) at the four spots.
+void draw_pellets(Ram &ram);
+
+// `$8F5F`: the frightened time. While a power pellet is active (`var_00da` set) it plays the power-pellet siren (unless
+// ghosts' eyes are about, `var_00d0`), counts `frightened_tick` and `frightened_time`, flashes the frightened ghosts
+// (colours `$84` and `$0C` alternately) in the last phases, and at the end gives them back their colours and modes.
+// Without a power pellet it plays the ordinary siren.
+void update_frightened(Ram &ram, const Tables &t, Output &out);
+
 } // namespace pm::ghosts

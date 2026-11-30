@@ -4,14 +4,15 @@
 Two runs (Altirra with the 5200 firmware and the cartridge, ADR-0003; all output stays local, ADR-0001):
 
   idle    START at frame 700, nobody touches the pots: the ghosts come for Pac-Man (touches, the death), M2PF bits 0 (walls) and 2 (dots) seen;
-  random  the POKEY RANDOM register read at every vertical blank, and by the game itself at `$9A47`.
+  random  the POKEY RANDOM register read at every vertical blank, and by the game itself at `$9A47`;
+  audio   every write to POKEY and POKEY's status (`.pokey`) at every vertical blank (Step 50: checks the audio model).
 
 For every vertical blank (`$85D1`, the start of a main pass) the debugger dumps the player/missile memory `$2300-$27FF`
 and the screen `$0C00-$0FFF`, and logs every write to HPOSP0-HPOSM3 (`$C000-$C007`) and HITCLR (`$C01E`) and every read of
 the collision registers M1PL, M2PL and M2PF (`$C009`, `$C00A`, `$C002`) at `$88A1` with the scan line and cycle. `parse`
 turns the log into `analysis/step49/captures.txt` for `tests/test_hw.cpp`.
 
-Usage: python -I tools/capture_hw.py [run idle|random] [parse]
+Usage: python -I tools/capture_hw.py [run idle|random|audio] [parse]
 """
 import os
 import re
@@ -34,6 +35,11 @@ def commands(kind, last):
               'bt -q PC "C f=%d v=%d h=%d M1PL=%02X M2PL=%02X M2PF=%02X" @frame @vpos @hpos db($C009) db($C00A) db($C002)'.replace("PC", "88A1"),
               'bx -n "pc=$85D1 and @frame>=940" "db 3000 L400; g"',
               'bx "pc=$85D1 and @frame>=941" "? @frame; db 2300 L500; db 0C00 L400; g"']
+    if kind == "audio":
+        # every write to POKEY (`$E800-$E80F`) with its cycle, and POKEY's own status (`.pokey`: for every channel the output
+        # flip-flop and the cycles until its divider fires) at every vertical blank of the start jingle and the first play
+        c += ['bta -q w E800 L10 "P %04X %02X f=%d v=%d h=%d" address value @frame @vpos @hpos',
+              'bx "pc=$85D1 and @frame>=700" "? @frame; ? @vpos; ? @hpos; .pokey; g"']
     if kind == "random":
         c += ['bt -q 85D1 "R f=%d v=%d h=%d rnd=%02X" @frame @vpos @hpos db($E80A)',
               'bt -q 9A4A "G f=%d v=%d h=%d a=%02X" @frame @vpos @hpos @a',
@@ -43,7 +49,7 @@ def commands(kind, last):
 
 
 def run(kind):
-    last = {"idle": 2600, "random": 3200}[kind]
+    last = {"idle": 2600, "random": 3200, "audio": 1300}[kind]
     ok = A.run(commands(kind, last), A.WORK, timeout=1500)
     os.makedirs(OUT, exist_ok=True)
     data = open(os.path.join(A.WORK, "log.txt"), errors="replace").read()
@@ -124,6 +130,21 @@ def parse_random():
     return samples, entries, reads
 
 
+def parse_audio():
+    """The POKEY writes (absolute cycle, register, value) and the status Altirra printed at each vertical blank: for every channel
+    the cycles until its divider fires."""
+    text = open(os.path.join(OUT, "audio.log"), errors="replace").read()
+    writes = [((int(f) * 262 + int(v)) * 114 + int(h), int(a, 16) - 0xE800, int(val, 16))
+              for a, val, f, v, h in re.findall(r"^P (E8..) (..) f=(\d+) v=(\d+) h=(\d+)", text, re.M)]
+    snaps = []
+    pat = r"@frame = (\d+).*?\n@vpos = (\d+).*?\n@hpos = (\d+).*?\n((?:AUDF\d: .*\n){4})"
+    for m in re.finditer(pat, text):
+        cycle = (int(m.group(1)) * 262 + int(m.group(2))) * 114 + int(m.group(3))
+        until = [int(x) for x in re.findall(r"\((\d+) cycles until fire\)", m.group(4))]
+        snaps.append((cycle, until))
+    return writes, snaps
+
+
 def main(argv):
     if "run" in argv:
         run(argv[argv.index("run") + 1])
@@ -141,6 +162,10 @@ def main(argv):
             cycles = sorted(v * 114 + h for v, h in entries)
             print("random", len(samples), "samples;", len(entries), "pass entries of the ghost-target routine, median cycle of the frame",
                   cycles[len(cycles) // 2] if cycles else None, ";", len(reads), "reads by the game itself")
+        if os.path.exists(os.path.join(OUT, "audio.log")):
+            aw, asn = parse_audio()
+            lines += ["# audio"] + ["W;%d;%d;%d" % w for w in aw] + ["S;%d;%s" % (c, ",".join(str(u) for u in us)) for c, us in asn]
+            print("audio", len(aw), "POKEY writes,", len(asn), "status snapshots")
         with open(os.path.join(OUT, "captures.txt"), "w", newline="\n") as f:
             f.write("FONT;%s\n" % fonts.hex())
             f.write("\n".join(lines) + "\n")

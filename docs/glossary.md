@@ -158,3 +158,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Coverage table | `docs/function-coverage.md`: each of the 107 functions of the ROM against the C++ function and the vector case that checks it. |
 | Hardware model | The platform-side objects that give the core its four hardware reads: `pm::hw::Gtia` (collisions), `pm::hw::Pokey` (RANDOM) and `pm::hw::Hardware` (both, per frame). |
 | Poly17 | POKEY's 17-bit polynomial counter, clocked once per machine cycle; RANDOM shows its bits 9 to 16. |
+| Divider | One of POKEY's four down-counters that, loaded with AUDF + 1, counts the prescaler's ticks and "fires" at zero; the fires toggle the channel's output. |
+| Prescaler | POKEY's clock divider: a 64 kHz tick every 28 machine cycles (15 kHz: every 114). |
+| Pure tone | AUDC bits 7-5 = 101: the channel's output toggles at every fire (a square wave); the only mode the game uses. |

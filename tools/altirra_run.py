@@ -61,6 +61,18 @@ def command_line(batch):
                      "/debugcmd:" + quote_arg(".batch " + batch)])
 
 
+def ensure_muted():
+    """Altirra's own sound is switched off in its portable settings before every run (the runs need no audio, and they should
+    be silent for whoever is at the machine). Emulation is not affected: POKEY is still emulated, only the output is muted."""
+    ini = os.path.join(os.path.dirname(ALTIRRA), "Altirra.ini")
+    if not os.path.exists(ini):
+        return
+    text = open(ini, newline="", errors="replace").read()
+    muted = text.replace(chr(34) + "Audio: Mute" + chr(34) + " = 0", chr(34) + "Audio: Mute" + chr(34) + " = 1")
+    if muted != text:
+        open(ini, "w", newline="").write(muted)
+
+
 def kill_altirra():
     subprocess.run(["taskkill", "/F", "/IM", "Altirra64.exe"], capture_output=True)
     time.sleep(1.0)
@@ -79,6 +91,7 @@ def run(commands, outdir, timeout=120, keep_open=False, keys=None):
         os.remove(flag)
     with open(os.path.join(outdir, "run.cmds"), "w", newline=chr(10)) as f:
         f.write(chr(10).join(commands) + chr(10))
+    ensure_muted()
     kill_altirra()
     proc = subprocess.Popen(command_line(os.path.join(outdir, "run.cmds")))
     t0 = time.time()

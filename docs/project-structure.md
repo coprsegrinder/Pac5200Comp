@@ -17,7 +17,7 @@ Tools: `tools/build_port.py` (`--clean`, `--presets`, `--mutations`), `tools/gen
 ```
 CMakeLists.txt, CMakePresets.json, .clang-format, cmake/PmWarnings.cmake
 src/port/core/                       the portable core (library `pm_core`)
-src/port/hw/                         the hardware subsystems for the platform layer (library `pm_hw`: Gtia, Pokey, Hardware; Step 49)
+src/port/hw/                         the hardware subsystems for the platform layer (library `pm_hw`: Gtia, Pokey, Hardware, Audio; Steps 49-50)
     include/pm/ram.hpp               GENERATED: the 16 KB RAM image as one plain struct, offsets static_assert-ed
     include/pm/core.hpp              Input, HardwareReads, Output, Status and step_frame (ADR-0006 interfaces; provisional)
     include/pm/rom.hpp, sha256.hpp   the user's ROM as data, hash check

@@ -50,10 +50,14 @@ pm_add_test(test_hw)
 target_link_libraries(test_hw PRIVATE pm_hw)
 add_test(NAME hw COMMAND test_hw ${PM_ROM_FILE} ${PM_CAPTURE_FILE})
 
+pm_add_test(test_audio)
+target_link_libraries(test_audio PRIVATE pm_hw)
+add_test(NAME audio COMMAND test_audio ${PM_ROM_FILE} ${PM_CAPTURE_FILE})
+
 pm_add_test(test_tables)
 add_test(NAME tables COMMAND test_tables ${PM_ROM_FILE} ${PM_TABLE_FILE})
 
 pm_add_test(test_images)
 add_test(NAME images COMMAND test_images ${PM_ROM_FILE} ${PM_IMAGE_DIR})
 
-set_tests_properties(core rom ram_layout lowlevel ghosts player session game main intermission front hw tables images PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(core rom ram_layout lowlevel ghosts player session game main intermission front hw audio tables images PROPERTIES SKIP_RETURN_CODE 77)

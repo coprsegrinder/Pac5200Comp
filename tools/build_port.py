@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and sixty-nine deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-49)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and eighty-two deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-50)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -267,6 +267,19 @@ SOURCE_MUTATIONS = [
     ("RANDOM shows bits 8 to 15", "hw/include/pm/hw/pokey.hpp", "state_ >> 9", "state_ >> 8", "test_hw", "captures"),
     ("a frame has 113 cycles a line", "hw/include/pm/hw/pokey.hpp", "kCyclesPerFrame = 262 * 114;", "kCyclesPerFrame = 262 * 113;", "test_hw", "captures"),
     ("the frame counter advances by two", "hw/src/hardware.cpp", "++frame_;", "frame_ += 2;", "test_hw", "captures"),
+    ("the 64 kHz prescaler has another phase", "hw/include/pm/hw/audio.hpp", "kPrescalerPhase = 22;", "kPrescalerPhase = 23;", "test_audio", "captures"),
+    ("the prescaler divides by 27", "hw/src/audio.cpp", "kPrescaler64 = 28;", "kPrescaler64 = 27;", "test_audio", "captures"),
+    ("the 15 kHz prescaler divides by 113", "hw/src/audio.cpp", "kPrescaler15 = 114;", "kPrescaler15 = 113;", "test_audio", "captures"),
+    ("the machine-clock divider adds 2 to AUDF", "hw/src/audio.cpp", "? 3u : 0u", "? 2u : 0u", "test_audio", "captures"),
+    ("the 16-bit divider at the machine clock adds 6", "hw/src/audio.cpp", "? 7 : 1", "? 6 : 1", "test_audio", "captures"),
+    ("a pure tone does not toggle", "hw/src/audio.cpp", "out_[channel] = !out_[channel];", "out_[channel] = true;", "test_audio", "captures"),
+    ("the 5-bit polynomial gates when bit 7 is set", "hw/src/audio.cpp", "(audc & 0x80) != 0 || (poly5_ & 1) != 0", "(audc & 0x80) == 0 || (poly5_ & 1) != 0", "test_audio", "captures"),
+    ("the 4-bit polynomial feeds back from bit 2", "hw/src/audio.cpp", "(poly4_ ^ (poly4_ >> 1)) & 1u", "(poly4_ ^ (poly4_ >> 2)) & 1u", "test_audio", "captures"),
+    ("the 9-bit polynomial has no feedback tap", "hw/src/audio.cpp", "(poly9_ ^ (poly9_ >> 5)) & 1u", "poly9_ & 1u", "test_audio", "captures"),
+    ("the 17-bit polynomial feeds back from bit 4", "hw/src/audio.cpp", "(poly17_ ^ (poly17_ >> 5)) & 1u", "(poly17_ ^ (poly17_ >> 4)) & 1u", "test_audio", "captures"),
+    ("the high-pass latch takes channel 2", "hw/src/audio.cpp", "hp_[0] = out_[0];", "hp_[0] = out_[1];", "test_audio", "captures"),
+    ("forced volume applies when the bit is clear", "hw/src/audio.cpp", "(audc_[k] & 0x10) != 0 || high", "(audc_[k] & 0x10) == 0 || high", "test_audio", "captures"),
+    ("a write is applied at the cycle of its scan line times 28", "hw/src/audio.cpp", "scan_line) * kPrescaler15;", "scan_line) * kPrescaler64;", "test_audio", "captures"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

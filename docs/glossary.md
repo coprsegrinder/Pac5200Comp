@@ -133,3 +133,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Round parameters | Seven per-board values loaded from the level table at each round start (speeds). |
 | Translated key | The value the firmware passes in A to the game's key handler for a keypad key: 0-9, `$0A` (`*`), `$0B` (`#`), `$0C` START, `$0D` PAUSE, `$0E` RESET, `$FF` no key. |
 | Firmware contract | Everything the cartridge needs from the console: the hand-over, the frame counter, the interrupt dispatch, the pot values, the shadow copies and the key translation. |
+| Maze master | The 23 x 40 glyph-code image of the maze (decompressed to `$0800`); the working screen `$0C00` is a copy in which eaten dots are cleared. |
+| Screen code | The Atari internal character code used in the screen buffers (`$00` space, `$10-$19` digits, `$21-$3A` letters, bit 7 inverse video). |

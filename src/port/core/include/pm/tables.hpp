@@ -53,6 +53,14 @@ constexpr std::uint16_t kEatSweepFalling = 0x9D0B;
 constexpr std::uint16_t kEatSweepRising = 0x9D12;
 // 13 glyph codes by level: the bonus symbol (its two glyph codes are this value and the next)
 constexpr std::uint16_t kBonusGlyphs = 0x9D21;
+// 11 values: the volumes (AUDC4) of the extra-life jingle
+constexpr std::uint16_t kJingleVolumes = 0x8BE1;
+// 2+ values: the player's mouth animation offsets; and 5 pointers to the four mouth images plus the closed one
+constexpr std::uint16_t kMouthOffsets = 0x9B98;
+constexpr std::uint16_t kPlayerImagePointers = 0x9BA8;
+// the ghost images: 10 bytes each at offsets 0 (up), `$0A` (down), `$14` (left), `$1E` (right), `$28` (frightened),
+// `$32` (eyes)
+constexpr std::uint16_t kGhostImages = 0x9AF0;
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {
@@ -98,6 +106,12 @@ inline std::uint8_t eat_sweep(const Tables &t, bool rising, unsigned i) {
 }
 inline std::uint8_t bonus_glyph(const Tables &t, unsigned level) {
     return t.at(table_address(table::kBonusGlyphs, level));
+}
+inline std::uint8_t jingle_volume(const Tables &t, unsigned i) { return t.at(table_address(table::kJingleVolumes, i)); }
+inline std::uint8_t mouth_offset(const Tables &t, unsigned i) { return t.at(table_address(table::kMouthOffsets, i)); }
+// A little-endian 16-bit program address at a table position (the ROM's pointer tables).
+inline std::uint16_t table_word(const Tables &t, std::uint16_t address) {
+    return static_cast<std::uint16_t>(t.at(address) | t.at(static_cast<std::uint16_t>(address + 1)) << 8);
 }
 inline std::uint8_t junction_mask(const Tables &t, unsigned index) {
     return t.at(table_address(table::kJunction, index));

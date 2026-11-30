@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of forty-three deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-42)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of sixty-two deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-43)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -141,6 +141,25 @@ SOURCE_MUTATIONS = [
     ("the ghost that is home keeps five bits of its mode", "src/ghosts/ghosts.cpp", "ram.ghost_mode[object] & 0x0F)", "ram.ghost_mode[object] & 0x1F)", "test_ghosts", "vectors"),
     ("ghosts leave the house every eighth pass", "src/ghosts/ghosts.cpp", "(ram.pass_counter & 3) == 0", "(ram.pass_counter & 7) == 0", "test_ghosts", "vectors"),
     ("ghost 3 returns to X $89", "src/ghosts/ghosts.cpp", "ram.ghost_target_x[3] = 0x88;", "ram.ghost_target_x[3] = 0x89;", "test_ghosts", "vectors"),
+    ("the tunnel wraps at X $CB", "src/session/session.cpp", "kWrapRight = 0xCA;", "kWrapRight = 0xCB;", "test_session", "vectors"),
+    ("the left clip edge is $37", "src/session/session.cpp", "kLeftEdge = 0x38;", "kLeftEdge = 0x37;", "test_session", "vectors"),
+    ("the player label blinks every 8th pass", "src/session/session.cpp", "(ram.pass_counter & 0x0F) != 0", "(ram.pass_counter & 0x07) != 0", "test_session", "vectors"),
+    ("a label's middle character is wrong", "src/session/session.cpp", "ram.score_line[at + 1] = b;", "ram.score_line[at + 1] = a;", "test_session", "vectors"),
+    ("an equal digit copies the high score", "src/session/session.cpp", "if (mine < high) {", "if (mine <= high) {", "test_session", "vectors"),
+    ("the sprite memory page of the player in the tunnel is $FE", "src/session/session.cpp", "(object == kPlayerObject ? 0xFF : object) + 0x24", "(object == kPlayerObject ? 0xFE : object) + 0x24", "test_session", "vectors"),
+    ("the player moving up uses the down image", "src/player/player.cpp", "pointer_index = 6;", "pointer_index = 8;", "test_session", "vectors"),
+    ("the standing player's image is one byte off", "src/player/player.cpp", "kStillOffset = 0x0A;", "kStillOffset = 0x0B;", "test_session", "vectors"),
+    ("the mouth animation restarts one frame early", "src/player/player.cpp", "if (frame == 2) {", "if (frame == 1) {", "test_session", "vectors"),
+    ("the missile sensors are 3 pixels apart", "src/player/player.cpp", "sum = sum % 256 + 2 + (sum >> 8);", "sum = sum % 256 + 3 + (sum >> 8);", "test_session", "vectors"),
+    ("the ghost body flashes the other way", "src/ghosts/ghosts.cpp", "pattern = ram.var_008d != 0 ? 0xAA : 0x54;", "pattern = ram.var_008d != 0 ? 0x54 : 0xAA;", "test_session", "vectors"),
+    ("the frightened image is one byte off", "src/ghosts/ghosts.cpp", "kFrightenedImage = 0x28;", "kFrightenedImage = 0x29;", "test_session", "vectors"),
+    ("the flash phase never returns to 0", "src/ghosts/ghosts.cpp", "ram.var_008d != 0 ? 0 : 1;", "ram.var_008d != 0 ? 1 : 1;", "test_session", "vectors"),
+    ("the jingle's frequency is $19", "src/sound/sound.cpp", "write_register(out, hw::kAudf4, 0x18);", "write_register(out, hw::kAudf4, 0x19);", "test_session", "vectors"),
+    ("the bonus tone falls by 5 everywhere", "src/sound/sound.cpp", "frequency > 0x78 ? 5 : 6", "frequency > 0x78 ? 5 : 5", "test_session", "vectors"),
+    ("the bonus tone turns at $B5", "src/sound/sound.cpp", "frequency == 0xB4", "frequency == 0xB5", "test_session", "vectors"),
+    ("the ghost-eaten sound restores colour 3 as $2B", "src/sound/sound.cpp", "ram.color3 = 0x2A;", "ram.color3 = 0x2B;", "test_session", "vectors"),
+    ("the ghost-eaten sweep falls by 3", "src/sound/sound.cpp", "ram.var_00c5 = static_cast<std::uint8_t>(ram.var_00c5 - 4);", "ram.var_00c5 = static_cast<std::uint8_t>(ram.var_00c5 - 3);", "test_session", "vectors"),
+    ("the sprite edge above the image is not cleared", "src/common/lowlevel.cpp", "at(0x10) = 0;", "at(0x10) = 1;", "test_session", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

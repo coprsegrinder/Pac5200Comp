@@ -1,6 +1,7 @@
 #include "pm/ghosts/ghosts.hpp"
 
 #include "pm/common/lowlevel.hpp"
+#include "pm/hardware.hpp"
 #include "pm/ram_access.hpp"
 #include "pm/sound/sound.hpp"
 #include "pm/types.hpp"
@@ -393,6 +394,62 @@ void update_bonus(Ram &ram, const Tables &t) {
     --ram.var_007b;
     if (ram.var_007b == 0) {
         --ram.var_007c;
+    }
+}
+
+void draw_ghosts(Ram &ram, const Tables &t, Output &out) {
+    constexpr std::uint8_t kFrightenedImage = 0x28;
+    constexpr std::uint8_t kEyesImage = 0x32;
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        std::uint8_t image = 0;
+        switch (ram.actor_dir[object]) {
+        case dir::kUp:
+            image = 0x00;
+            break;
+        case dir::kDown:
+            image = 0x0A;
+            break;
+        case dir::kLeft:
+            image = 0x14;
+            break;
+        case dir::kRight:
+            image = 0x1E;
+            break;
+        default:
+            continue;
+        }
+        const std::uint8_t mode = ram.ghost_mode[object];
+        if ((mode & ghost_mode::kFrightenedBit) != 0) {
+            image = kFrightenedImage;
+        }
+        std::uint8_t pattern = 0;
+        if ((mode & kEyesBit) != 0) {
+            image = kEyesImage;
+        } else {
+            pattern = ram.var_008d != 0 ? 0xAA : 0x54;
+        }
+        ram.block0400[0x1C] = pattern;
+        const std::uint16_t source = static_cast<std::uint16_t>(table::kGhostImages + image);
+        for (unsigned y = 10; y-- > 0;) {
+            ram.block0400[0x12 + y] = t.at(static_cast<std::uint16_t>(source + y));
+        }
+        ram_at(ram, 0x44) = 0x10; // InPtr -> `$0410`
+        ram_at(ram, 0x45) = 0x04;
+        write_register(out, static_cast<std::uint16_t>(hw::kHposp0 + object), ram.actor_x[object]);
+        const std::uint8_t page = static_cast<std::uint8_t>(0x24 + object);
+        ram_at(ram, 0x47) = page;
+        ram_at(ram, 0x46) = ram.actor_y[object];
+        const std::uint16_t target = static_cast<std::uint16_t>(page << 8 | ram.actor_y[object]);
+        for (unsigned y = 16; y-- > 0;) {
+            ram_at(ram, static_cast<std::uint16_t>(target + y)) = ram.block0400[0x10 + y];
+        }
+        common::clear_sprite_edges(ram);
+    }
+}
+
+void toggle_ghost_flash(Ram &ram) {
+    if ((ram.pass_counter & 0x0F) == 0) {
+        ram.var_008d = ram.var_008d != 0 ? 0 : 1;
     }
 }
 

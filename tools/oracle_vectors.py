@@ -14,7 +14,10 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   Step 41: draw_lives $8D36, add_score_full $935C (to the end, through $8D36), eat_dot $9224, move_player $7000;
   Step 42: house_exit $9633, house_exit_right $9667, house_exit_left $9671, eyes_return $967B, release_ghosts $96AB,
   update_ghost_states $95A8, blink_pellets $94F7, update_bonus $9538, power_pellet_sound $8FEA, eyes_sound $903F,
-  eating_sound $90C8, silence_sound $90F2. The optional eighth field lists the hardware register writes (address:value).
+  eating_sound $90C8, silence_sound $90F2. Step 43: clear_sprite_edges $920F, draw_player $917C, draw_ghosts $96FC, toggle_ghost_flash $8C28, clear_bonus_cells $8D6A,
+  blink_player_label $8D75, show_player2_label $8D93, show_player1_label $8DAB, update_high_score $8B23,
+  wrap_sprites_in_tunnel $8B45, extra_life_jingle $8BB9, bonus_sound $8BEC, ghost_eaten_sound $905C.
+  The optional eighth field lists the hardware register writes (address:value).
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
 addresses used by `include/pm/tables.hpp`.
@@ -451,11 +454,126 @@ def silence_sound(rng):
     return run_case("silence_sound", "", 0x90F2, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, {})
 
 
+def pm_fill(rng, pokes, base, length, p=0.5):
+    """Random nonzero bytes in a stretch of player/missile memory (so that clears are visible)."""
+    for k in range(length):
+        if rng.random() < p:
+            pokes[base + k] = rng.randrange(1, 256)
+
+
+def regs(rng, x=None):
+    return {"A": rng.randrange(256), "X": rng.randrange(256) if x is None else x, "Y": rng.randrange(256)}
+
+
+def clear_sprite_edges(rng):
+    hi, lo = rng.randrange(0x23, 0x28), rng.randrange(256)
+    pokes = {0x46: lo, 0x47: hi}
+    pm_fill(rng, pokes, (hi << 8) + lo - 4 if lo >= 4 else (hi << 8), 0x18, 0.8)
+    for k in (-2, -1, 0x10, 0x11):
+        pokes.setdefault(((hi << 8 | lo) + k) if k >= 0 else ((hi << 8) | ((lo + k) & 0xFF)), rng.randrange(1, 256))
+    return run_case("clear_sprite_edges", "", 0x920F, regs(rng), pokes)
+
+
+def draw_player(rng):
+    y, x = rng.randrange(0x24, 0xCD), rng.randrange(256)
+    pokes = {0x6D + 4: rng.choice([0, 1, 2, 4, 8, 1, 2, 4, 8, rng.randrange(256)]), 0xE3: rng.choice([0, 1, 1]), 0x89: rng.choice([0, 1, 2, 3, 4, rng.randrange(256)]),
+             0x63 + 4: y, 0x68 + 4: x}
+    for k in range(32):
+        pokes[0x400 + k] = rng.randrange(256)
+    pm_fill(rng, pokes, 0x2300 + y - 4 if y >= 4 else 0x2300, 0x28, 0.6)
+    return run_case("draw_player", "", 0x917C, regs(rng), pokes)
+
+
+def draw_ghosts(rng):
+    pokes = {0x8D: rng.choice([0, 1, rng.randrange(256)])}
+    for i in range(4):
+        y, x = rng.randrange(0x24, 0xCD), rng.randrange(256)
+        pokes.update({0x6D + i: rng.choice([0, 1, 2, 4, 8, 1, 2, 4, 8, rng.randrange(256)]), 0xAC + i: rng.choice([0, 2, 0x82, 0x42, 0x44, 0x80, 0xC2, rng.randrange(256)]),
+                      0x63 + i: y, 0x68 + i: x})
+        pm_fill(rng, pokes, 0x2400 + 0x100 * i + y - 4 if y >= 4 else 0x2400 + 0x100 * i, 0x28, 0.4)
+    for k in range(32):
+        pokes[0x400 + k] = rng.randrange(256)
+    return run_case("draw_ghosts", "", 0x96FC, regs(rng), pokes)
+
+
+def toggle_ghost_flash(rng):
+    return run_case("toggle_ghost_flash", "", 0x8C28, regs(rng), {0xDE: rng.choice([0, 16, 32, 1, 15, rng.randrange(256)]), 0x8D: rng.choice([0, 1, rng.randrange(256)])})
+
+
+def clear_bonus_cells(rng):
+    pokes = {0x0C00 + 0x1ED + k: rng.randrange(256) for k in range(-1, 15)}
+    return run_case("clear_bonus_cells", "", 0x8D6A, regs(rng), pokes)
+
+
+def blink_player_label(rng):
+    pokes = {0xDE: rng.choice([0, 16, 32, 1, 15, rng.randrange(256)]), 0xD8: rng.choice([0, 1, rng.randrange(256)]), 0x33: rng.randrange(2)}
+    for k in (0x04, 0x05, 0x06, 0x21, 0x22, 0x23):
+        pokes[0x2000 + k] = rng.randrange(256)
+    return run_case("blink_player_label", "", 0x8D75, regs(rng), pokes)
+
+
+def show_player_label(entry, name):
+    def case(rng):
+        pokes = {0x2000 + k: rng.randrange(256) for k in (0x04, 0x05, 0x06, 0x21, 0x22, 0x23)}
+        return run_case(name, "", entry, regs(rng), pokes)
+    case.__name__ = name
+    return case
+
+
+show_player2_label = show_player_label(0x8D93, "show_player2_label")
+show_player1_label = show_player_label(0x8DAB, "show_player1_label")
+
+
+def update_high_score(rng):
+    x = rng.choice([0x2A, 0x47, 0x2A, 0x47, rng.randrange(256)])
+    pokes = {}
+    prefix = rng.randrange(7)
+    for k in range(6):
+        v = rng.choice([0, 0x10 + rng.randrange(10)])
+        pokes[0x2000 + x + k] = v
+        pokes[0x2039 + k] = v if k < prefix else rng.choice([0, 0x10 + rng.randrange(10), v])
+    return run_case("update_high_score", "", 0x8B23, regs(rng, x), pokes)
+
+
+def wrap_sprites_in_tunnel(rng):
+    pokes = {}
+    for i in range(5):
+        y = rng.choice([0x74, 0x74, 0x74, rng.randrange(256)])
+        x = rng.choice([0xBF, 0xC0, 0xC1, 0xC8, 0xC9, 0xCA, 0xCB, 0xFF, 0x38, 0x39, 0x3A, 0x2A, 0x2B, 0x29, 0x30, 0x20, 0x00, rng.randrange(256)])
+        pokes[0x63 + i], pokes[0x68 + i] = y, x
+        pokes[0x6D + i] = rng.choice([0, 1, 2, 4, 8, 4, 8, rng.randrange(256)])
+        page = (0x23 if i == 4 else 0x24 + i) << 8
+        pm_fill(rng, pokes, page + 0x70, 0x20, 0.9)
+    return run_case("wrap_sprites_in_tunnel", "", 0x8B45, regs(rng), pokes)
+
+
+def extra_life_jingle(rng):
+    pokes = {0xE8: rng.choice([0, 1, 2, 0x79, rng.randrange(256)]), 0xE9: rng.choice([0, 5, 0x0A, 0x0B, rng.randrange(256) if rng.random() < 0.3 else 0])}
+    return run_case("extra_life_jingle", "", 0x8BB9, regs(rng), pokes)
+
+
+def bonus_sound(rng):
+    pokes = {0xD5: rng.choice([0, 1, 3, 6, 7, 8, 9, 10, rng.randrange(256)]), 0xD6: rng.choice([0x78, 0x79, 0x7D, 0xB4, 0xAF, 0xB0, rng.randrange(256)])}
+    return run_case("bonus_sound", "", 0x8BEC, regs(rng), pokes)
+
+
+def ghost_eaten_sound(rng):
+    pokes = {0xC4: rng.choice([1, 2, 1, 0, rng.randrange(256)]), 0xC5: rng.choice([0x14, 0x18, 0x84, 0x50, 0x13, rng.randrange(256)]), 0xC3: 1, 0x85: rng.randrange(256),
+             0x42: rng.randrange(256), 0x43: rng.randrange(0x23, 0x28), 0xC6: rng.randrange(256), 0x0F: rng.randrange(256)}
+    for i in range(4):
+        pokes[0x08 + i] = rng.choice([0xDC, 0x0C, 0x44, rng.randrange(256)])
+    base = (pokes[0x43] << 8) + pokes[0x42]
+    pm_fill(rng, pokes, base, 0x10, 0.7)
+    return run_case("ghost_eaten_sound", "", 0x905C, regs(rng), pokes)
+
+
 CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score,
          move_ghost, move_ghost_to_target, update_phase, update_ghost_targets,
          draw_lives, add_score_full, eat_dot, move_player,
          house_exit, house_exit_right, house_exit_left, eyes_return, release_ghosts, update_ghost_states, blink_pellets, update_bonus,
-         power_pellet_sound, eyes_sound, eating_sound, silence_sound]
+         power_pellet_sound, eyes_sound, eating_sound, silence_sound,
+         clear_sprite_edges, draw_player, draw_ghosts, toggle_ghost_flash, clear_bonus_cells, blink_player_label, show_player2_label,
+         show_player1_label, update_high_score, wrap_sprites_in_tunnel, extra_life_jingle, bonus_sound, ghost_eaten_sound]
 
 
 def main(argv):

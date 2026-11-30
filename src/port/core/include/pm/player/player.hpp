@@ -4,6 +4,7 @@
 // of tools/architecture.py (checked by tools/check_layers.py). Step 41 (Stage 77) translates the movement and the
 // eating; each is checked against the ROM on random inputs (tests/test_player.cpp with the vectors of
 // tools/oracle_vectors.py), the whole RAM image.
+#include "pm/core.hpp"
 #include "pm/ram.hpp"
 #include "pm/tables.hpp"
 
@@ -19,5 +20,10 @@ void eat_dot(Ram &ram, const Tables &t);
 // requested direction (`requested_dir`, `prev_request`), and takes the player's steps of this pass: turns at
 // junctions, steps, eats.
 void move_player(Ram &ram, const Tables &t);
+
+// `$917C` DrawPlayer: chooses the player's mouth image (closed, or the animation of 3 frames while he moves) for his
+// direction, copies it through the buffer at `$0400` into the player/missile memory (page `$23`, row Y), positions the
+// four missiles that make the player's collision sensor (HPOSM3..0 = X, X+2, X+4, X+6) and clears the edges.
+void draw_player(Ram &ram, const Tables &t, Output &out);
 
 } // namespace pm::player

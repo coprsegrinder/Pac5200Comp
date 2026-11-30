@@ -24,4 +24,17 @@ void eating_sound(Ram &ram, const Tables &t, Output &out);
 // `$90F2` SilenceSound: zero to AUDF1..AUDC4 (eight registers, from AUDC4 down).
 void silence_sound(Output &out);
 
+// `$8BB9` the extra-life jingle: while `var_00e8` counts down from `$79`, 11 volumes in turn to AUDC4 (AUDF4 = `$18`);
+// at 1 everything is silenced.
+void extra_life_jingle(Ram &ram, const Tables &t, Output &out);
+
+// `$8BEC` the bonus sound: `var_00d5` steps through the phases of a rising then falling tone (`var_00d6` is the
+// frequency), written to AUDF1 and AUDC1.
+void bonus_sound(Ram &ram, Output &out);
+
+// `$905C` the ghost-eaten sound: a falling sweep on AUDF1, AUDF3, AUDF4 while `var_00c4`/`var_00c5` count; at the end
+// it silences everything, clears the score sprite (16 bytes at the pointer `$42/$43`), restores the colours and the
+// priority, and ends the pause (`var_00c3`).
+void ghost_eaten_sound(Ram &ram, Output &out);
+
 } // namespace pm::sound

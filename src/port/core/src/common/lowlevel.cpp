@@ -227,4 +227,18 @@ void add_score_full(Ram &ram) {
     }
 }
 
+void clear_sprite_edges(Ram &ram) {
+    std::uint8_t &low = ram_at(ram, 0x46);
+    const std::uint8_t high = ram_at(ram, 0x47);
+    const auto at = [&](unsigned offset) -> std::uint8_t & {
+        return ram_at(ram, static_cast<std::uint16_t>((static_cast<unsigned>(high) << 8 | low) + offset));
+    };
+    at(0x11) = 0;
+    at(0x10) = 0;
+    --low;
+    at(0) = 0;
+    --low;
+    at(0) = 0;
+}
+
 } // namespace pm::common

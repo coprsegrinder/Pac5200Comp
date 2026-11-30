@@ -54,4 +54,9 @@ void draw_lives(Ram &ram);
 // to `$8D36`, which ends the routine).
 void add_score_full(Ram &ram);
 
+// `$920F` ClearSpriteEdges: after a sprite image has been copied to the player/missile memory at the pointer `OutPtr`
+// (`$46/$47`), zeroes the two bytes above it (`+$10`, `+$11`) and the two below (`-1`, `-2`, the low pointer byte
+// decremented within its page, and left decremented by two).
+void clear_sprite_edges(Ram &ram);
+
 } // namespace pm::common

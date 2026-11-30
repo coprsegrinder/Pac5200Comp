@@ -1,6 +1,7 @@
 #include "pm/player/player.hpp"
 
 #include "pm/common/lowlevel.hpp"
+#include "pm/hardware.hpp"
 #include "pm/ram_access.hpp"
 #include "pm/types.hpp"
 
@@ -256,6 +257,70 @@ void move_player(Ram &ram, const Tables &t) {
         eat_dot(ram, t);
         --ram.steps_left;
     } while ((ram.steps_left & 0x80) == 0);
+}
+
+void draw_player(Ram &ram, const Tables &t, Output &out) {
+    constexpr std::uint8_t kClosedOffset = 0;   // image 0 of the pointer: the mouth closed
+    constexpr std::uint8_t kStillOffset = 0x0A; // the standing player's image
+    unsigned pointer_index = 0;                 // index into the pointer table, 2 per direction
+    unsigned image_offset = kClosedOffset;
+    bool known_direction = true;
+    switch (ram.actor_dir[kPlayerObject]) {
+    case dir::kUp:
+        pointer_index = 6;
+        break;
+    case dir::kDown:
+        pointer_index = 8;
+        break;
+    case dir::kLeft:
+        pointer_index = 4;
+        break;
+    case dir::kRight:
+        pointer_index = 2;
+        break;
+    default:
+        known_direction = false;
+        break;
+    }
+    if (known_direction) {
+        if (ram.var_00e3 == 0) {
+            image_offset = kStillOffset;
+        } else if (ram.var_0089 == 0) {
+            ++ram.var_0089;
+            pointer_index = 0;
+        } else {
+            const unsigned frame = static_cast<unsigned>(ram.var_0089) - 1;
+            image_offset = mouth_offset(t, frame);
+            if (frame == 2) {
+                ram.var_0089 = 0xFF;
+            }
+            ++ram.var_0089;
+        }
+    } else {
+        pointer_index = 0;
+    }
+    const std::uint16_t source = static_cast<std::uint16_t>(
+        table_word(t, static_cast<std::uint16_t>(table::kPlayerImagePointers + pointer_index)) + image_offset);
+    for (unsigned y = 10; y-- > 0;) {
+        ram.block0400[3 + y] = t.at(static_cast<std::uint16_t>(source + y));
+    }
+    ram_at(ram, 0x44) = 0x00; // InPtr -> `$0400`
+    ram_at(ram, 0x45) = 0x04;
+    ram_at(ram, 0x47) = 0x23; // OutPtr -> page `$23`, row Y
+    const unsigned x = ram.actor_x[kPlayerObject];
+    write_register(out, hw::kHposm3, static_cast<std::uint8_t>(x));
+    unsigned sum = x + 2;
+    write_register(out, hw::kHposm2, static_cast<std::uint8_t>(sum));
+    sum = sum % 256 + 2 + (sum >> 8);
+    write_register(out, hw::kHposm1, static_cast<std::uint8_t>(sum));
+    sum = sum % 256 + 2 + (sum >> 8);
+    write_register(out, hw::kHposm0, static_cast<std::uint8_t>(sum));
+    ram_at(ram, 0x46) = ram.actor_y[kPlayerObject];
+    const std::uint16_t target = static_cast<std::uint16_t>(0x2300 | ram.actor_y[kPlayerObject]);
+    for (unsigned y = 16; y-- > 0;) {
+        ram_at(ram, static_cast<std::uint16_t>(target + y)) = ram.block0400[y];
+    }
+    common::clear_sprite_edges(ram);
 }
 
 } // namespace pm::player

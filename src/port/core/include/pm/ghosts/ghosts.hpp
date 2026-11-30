@@ -59,4 +59,12 @@ void blink_pellets(Ram &ram);
 // removed; `var_007f` counts a second display (the score of a caught bonus) and clears it.
 void update_bonus(Ram &ram, const Tables &t);
 
+// `$96FC` DrawGhosts: for each ghost the image of its direction (frightened or eyes images by mode; the body pattern
+// flashes with `var_008d`), through the buffer at `$0400` into the player/missile memory (page `$24 + n`, row Y),
+// HPOSP0+n = X, then the edges are cleared. A ghost without a direction is skipped.
+void draw_ghosts(Ram &ram, const Tables &t, Output &out);
+
+// `$8C28`: every 16th pass toggles `var_008d`, the flash phase of the frightened ghosts.
+void toggle_ghost_flash(Ram &ram);
+
 } // namespace pm::ghosts

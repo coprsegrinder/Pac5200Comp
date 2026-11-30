@@ -146,3 +146,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Pot | One of the analogue stick axes the firmware copies to `$11-$18`; a value below `$40` or from `$A0` is a push (F-331). |
 | Register log | The ordered list of hardware register writes (address, value, scan line) that the core appends to `Output` instead of writing hardware; the platform layer replays it. |
 | Eyes | A ghost that was eaten (mode bit 6): it returns to the house as a pair of eyes. |
+| Player/missile memory | The RAM pages `$2300-$27FF` that GTIA reads the sprite images from: page `$23` the missiles (the player's collision sensors) and the player image, `$24-$27` the four ghosts. |

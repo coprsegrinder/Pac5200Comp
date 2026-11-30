@@ -1,6 +1,8 @@
 #include "pm/sound/sound.hpp"
 
 #include "pm/hardware.hpp"
+#include "pm/ram_access.hpp"
+#include "pm/types.hpp"
 
 namespace pm::sound {
 
@@ -73,6 +75,100 @@ void eating_sound(Ram &ram, const Tables &t, Output &out) {
 void silence_sound(Output &out) {
     for (unsigned i = 8; i-- > 0;) {
         write_register(out, static_cast<std::uint16_t>(hw::kAudf1 + i), 0);
+    }
+}
+
+void extra_life_jingle(Ram &ram, const Tables &t, Output &out) {
+    if (ram.var_00e8 == 0) {
+        return;
+    }
+    if (ram.var_00e8 == 1) {
+        --ram.var_00e8;
+        silence_sound(out);
+        return;
+    }
+    if (ram.var_00e9 == 0x0B) {
+        ram.var_00e9 = 0;
+    }
+    write_register(out, hw::kAudf4, 0x18);
+    write_register(out, hw::kAudc4, jingle_volume(t, ram.var_00e9));
+    ++ram.var_00e9;
+    --ram.var_00e8;
+}
+
+void bonus_sound(Ram &ram, Output &out) {
+    const std::uint8_t phase = ram.var_00d5;
+    if (phase == 0) {
+        return;
+    }
+    std::uint8_t frequency = ram.var_00d6;
+    std::uint8_t volume = 0xA5;
+    if (phase < 7) { // rising in steps of 5 up to `$B4`
+        if (frequency == 0xB4) {
+            ++ram.var_00d5;
+            volume = 0xA3;
+        } else {
+            frequency = static_cast<std::uint8_t>(frequency + 5);
+        }
+    } else {
+        if (phase == 9) {
+            ++ram.var_00d5;
+        } else {
+            volume = 0xA3;
+        }
+        if (frequency == 0x78) { // the end: silence
+            ram.var_00d5 = 0;
+            frequency = 0;
+            volume = 0;
+        } else {
+            // the ROM compares with `$78` before subtracting, so the carry is clear below it and 6 is taken off
+            frequency = static_cast<std::uint8_t>(frequency - (frequency > 0x78 ? 5 : 6));
+        }
+    }
+    ram.var_00d6 = frequency;
+    write_register(out, hw::kAudf1, frequency);
+    write_register(out, hw::kAudc1, volume);
+}
+
+void ghost_eaten_sound(Ram &ram, Output &out) {
+    --ram.var_00c4;
+    if (ram.var_00c4 == 0) {
+        ram.var_00c4 = 2;
+        ram.var_00c5 = static_cast<std::uint8_t>(ram.var_00c5 - 3);
+        write_register(out, hw::kAudf1, ram.var_00c5);
+        write_register(out, hw::kAudf3, ram.var_00c5);
+        write_register(out, hw::kAudf4, ram.var_00c5);
+        write_register(out, hw::kAudc3, 0xA8);
+        write_register(out, hw::kAudc4, 0xA8);
+        write_register(out, hw::kAudc1, 0xA8);
+        return;
+    }
+    ram.var_00c5 = static_cast<std::uint8_t>(ram.var_00c5 - 4);
+    if (ram.var_00c5 != 0x10) {
+        write_register(out, hw::kAudf1, ram.var_00c5);
+        write_register(out, hw::kAudf4, ram.var_00c5);
+        write_register(out, hw::kAudctl, 0x84);
+        write_register(out, hw::kAudc4, 0xA4);
+        write_register(out, hw::kAudc1, 0xA4);
+        return;
+    }
+    silence_sound(out); // the sweep is over
+    write_register(out, hw::kAudctl, 0);
+    ram.var_00c3 = 0;
+    ram.var_0085 = 0;
+    ram.eaten_ghost = 0xFF;
+    for (unsigned y = 16; y-- > 0;) {
+        ram_at(ram, static_cast<std::uint16_t>((static_cast<unsigned>(ram_at(ram, 0x43)) << 8 | ram.var_0042) + y)) = 0;
+    }
+    ram.color3 = 0x2A;
+    write_register(out, hw::kPrior, 0x11);
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        std::uint8_t &colour = ram_at(ram, static_cast<std::uint16_t>(0x08 + object));
+        if (colour == 0xDC) {
+            colour = 0x0C;
+            write_register(out, hw::kHitclr, 0x0C);
+            return;
+        }
     }
 }
 

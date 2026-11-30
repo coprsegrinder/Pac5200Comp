@@ -1,0 +1,35 @@
+#pragma once
+// The hardware the core reads, as one object for the frame driver (Stage 78): the collision registers from `Gtia` and
+// RANDOM from `Pokey`. Per frame: `reads()` gives the four values for the next pass, `end_pass` takes the pass's
+// register log and the RAM image it left, applies the writes and shows the frame.
+#include <cstdint>
+
+#include "pm/core.hpp"
+#include "pm/hw/gtia.hpp"
+#include "pm/hw/pokey.hpp"
+#include "pm/ram.hpp"
+#include "pm/tables.hpp"
+
+namespace pm::hw {
+
+class Hardware {
+  public:
+    explicit Hardware(const Pokey &start = Pokey()) : start_(start) {}
+
+    // The registers the next pass reads: the collisions accumulated since the last HITCLR, RANDOM for the frame number.
+    HardwareReads reads() const;
+
+    // After a pass: the register writes in order (HPOS, HITCLR), then the display of the frame with the new sprite
+    // state ORs its collisions into the registers; the frame counter advances.
+    void end_pass(const Output &out, const Ram &ram, const Tables &t);
+
+    std::uint64_t frame() const { return frame_; }
+    const Gtia &gtia() const { return gtia_; }
+
+  private:
+    Pokey start_;
+    Gtia gtia_;
+    std::uint64_t frame_ = 0;
+};
+
+} // namespace pm::hw

@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and fifty-five deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-48)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and sixty-nine deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-49)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -29,7 +29,7 @@ def run(cmd, cwd=ROOT, timeout=900):
 
 
 def sources():
-    pats = ["src/port/core/src/*.cpp", "src/port/core/src/*/*.cpp", "src/port/core/include/pm/*.hpp", "src/port/core/include/pm/*/*.hpp", "tests/*.cpp", "tests/*.hpp"]
+    pats = ["src/port/core/src/*.cpp", "src/port/core/src/*/*.cpp", "src/port/core/include/pm/*.hpp", "src/port/core/include/pm/*/*.hpp", "tests/*.cpp", "tests/*.hpp", "src/port/hw/src/*.cpp", "src/port/hw/include/pm/hw/*.hpp"]
     out = []
     for p in pats:
         out += glob.glob(os.path.join(ROOT, p))
@@ -253,28 +253,46 @@ SOURCE_MUTATIONS = [
     ("a cold start clears the wrong high-score bytes", "src/boot/boot.cpp", "ram.score_line[0x39 + x] = 0;", "ram.score_line[0x3A + x] = 0;", "test_front", "vectors"),
     ("the raw glyphs go one byte off", "src/boot/boot.cpp", "kRawGlyphsTarget = 0x18A8;", "kRawGlyphsTarget = 0x18A9;", "test_front", "vectors"),
     ("the title state is set to 2", "src/boot/boot.cpp", "++ram.title_state;", "ram.title_state += 2;", "test_front", "vectors"),
+    ("the playfield starts at colour clock $31", "hw/src/gtia.cpp", "kPlayfieldLeft = 0x30;", "kPlayfieldLeft = 0x31;", "test_hw", "captures"),
+    ("a missile's left clock is taken from the wrong bit", "hw/src/gtia.cpp", "if ((bits & 2) != 0) {", "if ((bits & 1) != 0) {", "test_hw", "captures"),
+    ("a missile's right clock is two clocks from its position", "hw/src/gtia.cpp", "hposm_[n] + 1] = true;", "hposm_[n] + 2] = true;", "test_hw", "captures"),
+    ("the missile memory starts one byte early", "hw/src/gtia.cpp", "base + 0x300 + s", "base + 0x2FF + s", "test_hw", "captures"),
+    ("the players are 128 bytes apart in memory", "hw/src/gtia.cpp", "base + 0x400 + 0x100 * k + s", "base + 0x400 + 0x80 * k + s", "test_hw", "captures"),
+    ("a glyph with bit 7 collides with PF2 instead of PF3", "hw/src/gtia.cpp", "(code & 0x80) != 0 ? 8 : 4", "(code & 0x80) != 0 ? 4 : 8", "test_hw", "captures"),
+    ("pixel value 2 sets PF2", "hw/src/gtia.cpp", "m2pf_ = static_cast<std::uint8_t>(m2pf_ | 2);", "m2pf_ = static_cast<std::uint8_t>(m2pf_ | 4);", "test_hw", "captures"),
+    ("HITCLR leaves M2PF alone", "hw/src/gtia.cpp", "m1pl_ = m2pl_ = m2pf_ = 0;", "m1pl_ = m2pl_ = 0;", "test_hw", "captures"),
+    ("the collisions are computed with DMA off", "hw/src/gtia.cpp", "!= 0x0C) {", "== 0x0C) {", "test_hw", "captures"),
+    ("a blank-line instruction skips one line too many", "hw/src/gtia.cpp", "scan += ((instruction >> 4) & 7) + 1;", "scan += ((instruction >> 4) & 7) + 2;", "test_hw", "captures"),
+    ("POKEY's feedback taps bit 0 and bit 4", "hw/src/pokey.cpp", "(s ^ (s >> 5)) & 1u", "(s ^ (s >> 4)) & 1u", "test_hw", "captures"),
+    ("RANDOM shows bits 8 to 15", "hw/include/pm/hw/pokey.hpp", "state_ >> 9", "state_ >> 8", "test_hw", "captures"),
+    ("a frame has 113 cycles a line", "hw/include/pm/hw/pokey.hpp", "kCyclesPerFrame = 262 * 114;", "kCyclesPerFrame = 262 * 113;", "test_hw", "captures"),
+    ("the frame counter advances by two", "hw/src/hardware.cpp", "++frame_;", "frame_ += 2;", "test_hw", "captures"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 
 
 def source_mutation(rel, old, new, test, which):
-    """Compile a mutated copy of the core with one test and run it; True when the test fails."""
-    core = os.path.join(ROOT, "src", "port", "core")
+    """Compile a mutated copy of the core (and of the hardware subsystems) with one test and run it; True when the test fails."""
     d = tempfile.mkdtemp(prefix="src_mut_")
-    shutil.copytree(core, os.path.join(d, "core"))
-    f = os.path.join(d, "core", *rel.split("/")) if not rel.startswith("include/") else os.path.join(d, "core", *rel.split("/"))
+    for part in ("core", "hw"):
+        shutil.copytree(os.path.join(ROOT, "src", "port", part), os.path.join(d, part))
+    part = "hw" if rel.startswith("hw/") else "core"
+    f = os.path.join(d, part, *(rel[3:] if part == "hw" else rel).split("/"))
     text = open(f, encoding="utf-8").read()
     if old not in text:
         return False
     open(f, "w", encoding="utf-8").write(text.replace(old, new, 1))
-    srcs = glob.glob(os.path.join(d, "core", "src", "*.cpp")) + glob.glob(os.path.join(d, "core", "src", "*", "*.cpp"))
+    srcs = []
+    for p in ("core", "hw"):
+        srcs += glob.glob(os.path.join(d, p, "src", "*.cpp")) + glob.glob(os.path.join(d, p, "src", "*", "*.cpp"))
     exe = os.path.join(d, test + ".exe")
-    rc, o = run(["g++", "-std=c++17", "-O1", "-I", os.path.join(d, "core", "include"), "-I", os.path.join(ROOT, "tests")] + srcs + [os.path.join(ROOT, "tests", test + ".cpp"), "-o", exe])
+    rc, o = run(["g++", "-std=c++17", "-O1", "-I", os.path.join(d, "core", "include"), "-I", os.path.join(d, "hw", "include"), "-I", os.path.join(ROOT, "tests")] + srcs + [os.path.join(ROOT, "tests", test + ".cpp"), "-o", exe])
     if rc != 0:
         return False                      # a mutation that does not compile is not a detection of the oracle
     args = {"vectors": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "vectors.txt")],
             "images": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis")],
-            "tables": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "tables.txt")]}[which]
+            "tables": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "tables.txt")],
+            "captures": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step49", "captures.txt")]}[which]
     rc, _ = run([exe] + args)
     return rc == 1
 

@@ -156,3 +156,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Key action | What a key event asks of the frame driver beyond RAM changes: start a new game (`$8497`) or restart everything (`$8391`). |
 | Main pass | One run of the main loop's body after the vertical-blank handler has cleared `FrameWait`: the title step or the game step. |
 | Coverage table | `docs/function-coverage.md`: each of the 107 functions of the ROM against the C++ function and the vector case that checks it. |
+| Hardware model | The platform-side objects that give the core its four hardware reads: `pm::hw::Gtia` (collisions), `pm::hw::Pokey` (RANDOM) and `pm::hw::Hardware` (both, per frame). |
+| Poly17 | POKEY's 17-bit polynomial counter, clocked once per machine cycle; RANDOM shows its bits 9 to 16. |

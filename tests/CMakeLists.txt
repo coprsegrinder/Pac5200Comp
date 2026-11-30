@@ -4,6 +4,7 @@ set(PM_EXPECT_FILE ${CMAKE_SOURCE_DIR}/analysis/step38/ram_expect.csv)
 set(PM_IMAGE_DIR ${CMAKE_SOURCE_DIR}/analysis)
 set(PM_VECTOR_FILE ${CMAKE_SOURCE_DIR}/analysis/step39/vectors.txt)
 set(PM_TABLE_FILE ${CMAKE_SOURCE_DIR}/analysis/step39/tables.txt)
+set(PM_CAPTURE_FILE ${CMAKE_SOURCE_DIR}/analysis/step49/captures.txt)
 
 function(pm_add_test name)
     add_executable(${name} ${name}.cpp)
@@ -45,10 +46,14 @@ add_test(NAME intermission COMMAND test_intermission ${PM_ROM_FILE} ${PM_VECTOR_
 pm_add_test(test_front)
 add_test(NAME front COMMAND test_front ${PM_ROM_FILE} ${PM_VECTOR_FILE})
 
+pm_add_test(test_hw)
+target_link_libraries(test_hw PRIVATE pm_hw)
+add_test(NAME hw COMMAND test_hw ${PM_ROM_FILE} ${PM_CAPTURE_FILE})
+
 pm_add_test(test_tables)
 add_test(NAME tables COMMAND test_tables ${PM_ROM_FILE} ${PM_TABLE_FILE})
 
 pm_add_test(test_images)
 add_test(NAME images COMMAND test_images ${PM_ROM_FILE} ${PM_IMAGE_DIR})
 
-set_tests_properties(core rom ram_layout lowlevel ghosts player session game main intermission front tables images PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(core rom ram_layout lowlevel ghosts player session game main intermission front hw tables images PROPERTIES SKIP_RETURN_CODE 77)

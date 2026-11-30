@@ -22,6 +22,7 @@ struct Vector {
     unsigned in_a = 0, in_x = 0, in_y = 0;
     unsigned out_a = 0, out_x = 0, out_y = 0, out_n = 0, out_z = 0;
     unsigned long stopped = 0;
+    std::string extra; // the "cmp" field: extra inputs of the routine (hardware reads), hex values separated by commas
     std::string hardware; // the ROM's register writes, "address:value" separated by spaces
 };
 
@@ -66,7 +67,9 @@ inline bool same_writes(const pm::Output &out, const std::string &expected) {
         }
         const unsigned long address = std::strtoul(tok.substr(0, 4).c_str(), nullptr, 16);
         const unsigned long value = std::strtoul(tok.substr(5).c_str(), nullptr, 16);
-        if (n >= out.count || out.writes[n].address != address || out.writes[n].value != value) {
+        // HITCLR (`$C01E`) is a strobe: any value written clears the collisions, so the value is not compared
+        const bool strobe = address == 0xC01E;
+        if (n >= out.count || out.writes[n].address != address || (!strobe && out.writes[n].value != value)) {
             return false;
         }
         ++n;
@@ -123,6 +126,7 @@ inline std::vector<Counts> run_vectors(const char *rom_path, const char *vector_
         }
         Vector v;
         v.name = f[0];
+        v.extra = f[1];
         std::sscanf(f[2].c_str(), "%x,%x,%x", &v.in_a, &v.in_x, &v.in_y);
         std::sscanf(f[4].c_str(), "%x,%x,%x,%u,%u", &v.out_a, &v.out_x, &v.out_y, &v.out_n, &v.out_z);
         v.stopped = std::strtoul(f[6].c_str(), nullptr, 16);

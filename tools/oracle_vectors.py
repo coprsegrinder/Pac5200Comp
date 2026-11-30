@@ -21,6 +21,7 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   clear_below_sprite $9218, init_player_board $8E34, load_house_waits $8E44, set_level_class $98CD, new_game_setup $8E07, board_setup $8E18,
   round_setup $8DBB, draw_level_marks $8CB1, show_start_sprites $8D2C, resume_game $8A33, siren_sound $94B0, draw_pellets $9502,
   update_frightened $8F5F, death_animation_step $8E56, draw_death $8F06 (the nine with long lines make 110 vectors).
+  Step 45: game_step $87D3 (the collision registers and RANDOM in the cmp field; stopped where it would call IntermissionSetup $7200).
   The optional eighth field lists the hardware register writes (address:value).
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
@@ -48,8 +49,8 @@ def fmt(d):
     return " ".join("%04X:%02X" % (a, v) for a, v in sorted(d.items()))
 
 
-def run_case(name, cmp, entry, regs, pokes, stop_at=None, hw=0):
-    res = S.run(ROM, entry, regs, {}, dict(pokes), hw_value=hw, max_steps=20000, stop_at=stop_at)
+def run_case(name, cmp, entry, regs, pokes, stop_at=None, hw=0, hw_map=None):
+    res = S.run(ROM, entry, regs, {}, dict(pokes), hw_value=hw, max_steps=40000, stop_at=stop_at, hw_map=hw_map)
     out = res.regs
     stopped = res.stopped_at if res.stopped_at is not None else 0
     line = "%s;%s;%02X,%02X,%02X;%s;%02X,%02X,%02X,%d,%d;%s;%04X" % (
@@ -757,8 +758,94 @@ def draw_death(rng):
     return run_case("draw_death", "", 0x8F06, regs(rng), pokes)
 
 
-HEAVY = ['copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
+def game_step(rng):
+    """One pass of GameStep $87D3 in a scenario: title and labels, board clear, jingle, player switch, or play (with a
+    ghost on the player, the bonus, the death, the eaten ghost)."""
+    pokes = house_pokes(rng, [0, 1, 2, 3])
+    p, eat = eating_pokes(rng)
+    pokes.update(eat)
+    pokes.update(board_pokes(rng))
+    pokes[0x33] = p
+    for i in range(8):
+        pokes[0x11 + i] = pot_value(rng)
+    for k, v in {0xEE: rng.choice([0, 1, 2, 4, 8]), 0xEF: rng.randrange(256), 0x88: rng.choice([0, 0, 0, 0, 0x80]), 0x87: rng.choice([0, 0, 0, 1]),
+                 0xDB: rng.choice([0, 0, 5]), 0xE3: rng.randrange(256), 0x89: rng.choice([0, 1, 2, 3]), 0x8D: rng.choice([0, 1]), 0x8C: rng.choice([0, 0, 1])}.items():
+        pokes[k] = v
+    for i in range(7):
+        pokes[0x57 + i] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 0xFF, 0xFE, 0xF8, rng.randrange(256)])
+    y, x = rng.choice([(rb(0x9BC6 + a), rb(0x9BD0 + b)) for a in range(10) for b in range(10)]) if rng.random() < 0.5 else (rng.randrange(0x24, 0xCD), rng.randrange(0x2E, 0xC9))
+    pokes[0x63 + 4], pokes[0x68 + 4] = y, x
+    pokes[0x6D + 4] = rng.choice([0, 1, 2, 4, 8])
+    sparse(rng, pokes, 0x2300, 0x500, 40)
+    sparse(rng, pokes, 0x1000, 2048, 20)
+    for k in (0x24, 0x28, 0x29, 0x2A, 0x2B, 0x2C, 0x2E, 0x2F, 0x30, 0x31, 0x81, 0xCB, 0xC3, 0xC8, 0x7F, 0x7D):
+        pokes[k] = 0
+    pokes[0x2D] = rng.choice([0, 0, 1, 0x40])
+    pokes[0x22] = rng.randrange(2)
+    scenario = rng.random()
+    m1, m2, pf = rng.choice([0, 0, 0xFF, rng.randrange(256)]), rng.choice([0, 0, 0xFF, rng.randrange(256)]), rng.choice([0, 0, 2, rng.randrange(256)])
+    if scenario < 0.08:
+        pokes[0x24] = 2
+        pokes[0x2A] = rng.randrange(3)
+    elif scenario < 0.14:
+        pokes[0x28] = rng.choice([1, 2, 0xFF])
+    elif scenario < 0.26:
+        pokes[0x2E] = 1
+        pokes[0x2F] = rng.choice([0, 1, 2, 3, 3, 4, 5, rng.randrange(256)])
+        pokes[0x30] = rng.choice([0, 0, 1, 0x10, rng.randrange(256)])
+        pokes[0x31] = rng.choice([0, 1, 2, 3, 7, rng.randrange(256)])
+    elif scenario < 0.36:
+        pokes[0x2A] = rng.choice([1, 2])
+        pokes[0x29] = 0
+        pokes[0x81] = rng.choice([0, 1, 0x27, 0x28, 0x29, 0x3F, 0x40, rng.randrange(256)])
+        pokes[0xDE] = rng.choice([0, 4, 8, 3, rng.randrange(256)])
+    elif scenario < 0.46:
+        pokes[0x29] = 1
+        pokes[0x2C] = rng.choice([1, 2, 3, 2])
+        pokes[0x2B] = rng.choice([0, 0, 1, 2, 3])
+        pokes[0x2D] = rng.choice([0, 0, 1])
+        pokes[0x2A] = 1
+    else:                                       # play
+        pokes[0x29] = 1
+        pokes[0x2A] = rng.choice([0, 1])
+        pokes[0xCB] = rng.choice([0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6])
+        pokes[0xC3] = rng.choice([0, 0, 0, 0, 1])
+        pokes[0x2E] = rng.choice([0, 0, 0, 0, 1])
+        pokes[0x2F] = rng.choice([0, 1])
+        pokes[0xC4] = rng.choice([1, 2])
+        pokes[0xC5] = rng.choice([0x14, 0x18, 0x84, rng.randrange(256)])
+        pokes[0xCC] = rng.choice([0, 1, 0x60])
+        if rng.random() < 0.7:                  # a ghost on the player
+            i = rng.randrange(4)
+            d = rng.choice([0, 1, 3, 4, 5, 6])
+            if rng.random() < 0.4:
+                pokes[0x63 + 4] = pokes[0x63 + i] = 0x74
+                pokes[0x68 + i] = (pokes[0x68 + 4] + rng.choice([-1, 1]) * d) & 0xFF
+            else:
+                pokes[0x68 + i] = pokes[0x68 + 4]
+                pokes[0x63 + i] = (pokes[0x63 + 4] + rng.choice([-1, 1]) * d) & 0xFF
+            pokes[0xAC + i] = rng.choice([0x82, 0x82, 0x02, 0x42, 0x80, 0xC2, 0x0A])
+            pokes[0xC7] = rng.choice([0, 1, 2, 0xFF])           # the four ghosts of a pellet: 0xFF before the first (the table has four pointers)
+            if pokes[0x63 + i] == 0x74 and pokes[0x63 + 4] == 0x74 and rng.random() < 0.7:
+                m1 &= ~(1 << i) & 0xFF                      # on the tunnel row the X distance alone decides
+                m2 &= ~(1 << i) & 0xFF
+            else:
+                m1 |= 1 << i
+                m2 |= 1 << i
+    rnd = rng.randrange(256)
+    cmp_text = "%02X,%02X,%02X,%02X" % (m1, m2, pf, rnd)
+    hw = {0xC009: m1, 0xC00A: m2, 0xC002: pf, 0xE80A: rnd}
+    return run_case("game_step", cmp_text, 0x87D3, regs(rng), pokes, stop_at={0x7200}, hw_map=hw)
+
+
+HEAVY = ['game_step', 'copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
 HEAVY_COUNT = 110
+
+
+def vector_count(name, n):
+    if name == 'game_step':
+        return 1000                      # the largest routine, with the most paths
+    return min(n, HEAVY_COUNT) if name in HEAVY else n
 
 CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score,
          move_ghost, move_ghost_to_target, update_phase, update_ghost_targets,
@@ -769,7 +856,8 @@ CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_g
          show_player1_label, update_high_score, wrap_sprites_in_tunnel, extra_life_jingle, bonus_sound, ghost_eaten_sound,
          copy_master_to_screen, save_screen_to_backup_a, save_screen_to_backup_b, clear_sprite_memory, copy_palette, clear_below_sprite, init_player_board,
          load_house_waits, set_level_class, new_game_setup, board_setup, round_setup, draw_level_marks, show_start_sprites,
-         resume_game, siren_sound, draw_pellets, update_frightened, death_animation_step, draw_death]
+         resume_game, siren_sound, draw_pellets, update_frightened, death_animation_step, draw_death,
+         game_step]
 
 
 def main(argv):
@@ -779,9 +867,9 @@ def main(argv):
     counts = {}
     for case in CASES:
         rng = random.Random(seed * 1000 + len(counts))
-        for _ in range(min(n, HEAVY_COUNT) if case.__name__ in HEAVY else n):
+        for _ in range(vector_count(case.__name__, n)):
             lines.append(case(rng))
-        counts[case.__name__] = min(n, HEAVY_COUNT) if case.__name__ in HEAVY else n
+        counts[case.__name__] = vector_count(case.__name__, n)
     if "--write" in argv:
         os.makedirs(OUT, exist_ok=True)
         with open(os.path.join(OUT, "vectors.txt"), "w", newline="\n") as f:

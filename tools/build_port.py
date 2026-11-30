@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of eighty-four deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-44)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-45)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -182,6 +182,22 @@ SOURCE_MUTATIONS = [
     ("the siren's volume is $A4", "src/sound/sound.cpp", "write_register(out, hw::kAudc2, 0xA3);", "write_register(out, hw::kAudc2, 0xA4);", "test_game", "vectors"),
     ("the palette is copied one colour off", "src/common/lowlevel.cpp", "ram_at(ram, static_cast<std::uint16_t>(0x08 + i)) = palette_colour(t, i);", "ram_at(ram, static_cast<std::uint16_t>(0x09 + i)) = palette_colour(t, i);", "test_game", "vectors"),
     ("the sprite memory clear stops one byte early", "src/common/lowlevel.cpp", "for (unsigned i = 0; i < 0x500; ++i) {", "for (unsigned i = 0; i < 0x4FF; ++i) {", "test_game", "vectors"),
+    ("a ghost touches the player at 6 pixels instead of 5", "src/main_loop/main_loop.cpp", "kTouchDistance = 5;", "kTouchDistance = 6;", "test_main", "vectors"),
+    ("the tunnel row of the touch test is $75", "src/main_loop/main_loop.cpp", "kTunnelRow = 0x74;", "kTunnelRow = 0x75;", "test_main", "vectors"),
+    ("an eaten ghost gets mode $43", "src/main_loop/main_loop.cpp", "kModeEaten = 0x42;", "kModeEaten = 0x43;", "test_main", "vectors"),
+    ("an eaten ghost's colour is $DD", "src/main_loop/main_loop.cpp", "kEatenColour = 0xDC;", "kEatenColour = 0xDD;", "test_main", "vectors"),
+    ("the death waits 97 passes", "src/main_loop/main_loop.cpp", "ram.death_delay = 0x60;", "ram.death_delay = 0x61;", "test_main", "vectors"),
+    ("the bonus score table is capped at level 11", "src/main_loop/main_loop.cpp", "kLastBonusLevel = 0x0C;", "kLastBonusLevel = 0x0B;", "test_main", "vectors"),
+    ("the caught bonus tone starts at $79", "src/main_loop/main_loop.cpp", "ram.var_00d6 = 0x78;", "ram.var_00d6 = 0x79;", "test_main", "vectors"),
+    ("the caught bonus score shows 65 passes", "src/main_loop/main_loop.cpp", "ram.var_0080 = 0x40;", "ram.var_0080 = 0x41;", "test_main", "vectors"),
+    ("the second ghost eaten scores 5", "src/main_loop/main_loop.cpp", "ram.score_add[3] = 4;", "ram.score_add[3] = 5;", "test_main", "vectors"),
+    ("the board flashes six times", "src/main_loop/main_loop.cpp", "ram.var_0031 = 7;", "ram.var_0031 = 6;", "test_main", "vectors"),
+    ("the wait after a cleared board is 65 passes", "src/main_loop/main_loop.cpp", "ram.player_switch_delay = 0x40;", "ram.player_switch_delay = 0x41;", "test_main", "vectors"),
+    ("the start sprites appear one step late", "src/main_loop/main_loop.cpp", "if (index == 0x28) {", "if (index == 0x29) {", "test_main", "vectors"),
+    ("the start jingle's first volume is $A9", "src/main_loop/main_loop.cpp", "write_register(out, hw::kAudc1, 0xA8);", "write_register(out, hw::kAudc1, 0xA9);", "test_main", "vectors"),
+    ("a touch needs one missile register, not both", "src/main_loop/main_loop.cpp", "(reads.m1pl & mask) != 0 && (reads.m2pl & mask) != 0", "(reads.m1pl & mask) != 0 || (reads.m2pl & mask) != 0", "test_main", "vectors"),
+    ("the wall flashing colours are swapped", "src/main_loop/main_loop.cpp", "ram.color0 = (ram.var_0031 & 1) != 0 ? 0x0C : 0x86;", "ram.color0 = (ram.var_0031 & 1) != 0 ? 0x86 : 0x0C;", "test_main", "vectors"),
+    ("the board-clear sequence does not ask for the intermission", "src/main_loop/main_loop.cpp", "        return StepResult::kIntermission;\n    default:", "        return StepResult::kDone;\n    default:", "test_main", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

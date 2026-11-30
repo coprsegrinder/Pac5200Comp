@@ -1,0 +1,11 @@
+# Step 45 report: Function implementation, the game step (Stage 77, sixth part)
+
+- **Step completed:** Translated `$87D3` GameStep into C++ (`pm::main_loop::game_step`), the orchestrator of one game pass: labels, start jingle, player switch, board-clear sequence, the collision rules (M1PL, M2PL, M2PF), the eating of ghosts, the death and the movement pass. Recorded the user's decision on blocking ROM loops (ADR-0009).
+- **Approach:** the oracle method of Steps 39-44 with hardware reads: the simulator takes a map of read values, the vector carries them; one generator with eight scenarios and 1,000 vectors; 16 new source mutations.
+- **Findings:** F-350 to F-354; see `docs/game-step.md`. Key results: 1,000 of 1,000 vectors equal; the touch, eating, death and bonus rules are exact; `IntermissionSetup` is the whole intermission movie waiting for the vertical blank inside one call (user decision: resumable frame steps); 100 of 100 mutations detected.
+- **Decision asked of you:** how the core runs the intermission (resumable frame steps, one call, or leave it open). You chose resumable frame steps; it is ADR-0009.
+- **Files affected:** Created `docs/game-step.md`, `docs/decisions/ADR-0009-blocking-rom-loops-as-frame-steps.md`, this report, `tests/test_main.cpp`. Changed `src/port/core/{include/pm,src}/main_loop/main_loop.*`, `tests/{oracle.hpp,CMakeLists.txt}`, `tools/{oracle_vectors,sim6502,build_port}.py`, findings, test log, glossary, tooling, inventory, project-structure, progress (Step 44 approved). Local only: `analysis/step39/vectors.txt` (now 32,590 vectors, 21 MB).
+- **Verification:** T-289 to T-294: four presets pass eleven tests each, 104 mutation tests detected, vectors reproducible (earlier vectors unchanged), all earlier Python checks and the bit-exact rebuild pass.
+- **Results:** Passed. No earlier finding contradicted.
+- **Outstanding issues:** random states only; the intermission movie, the main loop `$8497`, the interrupt and key handlers, boot, front end remain; about 45 of 107 routines.
+- **Proposed next step:** Step 46 (Stage 77, seventh part): the intermission movie as resumable frame steps (module `intermission`: `$7200`, `$73E3`, `$7411`, `$741D`, `$744B`, `$746A`, `$7470`, `$74F7`), checked frame by frame against the ROM run to its n-th wait point, with the resume-state field of ADR-0009.

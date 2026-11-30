@@ -149,3 +149,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Player/missile memory | The RAM pages `$2300-$27FF` that GTIA reads the sprite images from: page `$23` the missiles (the player's collision sensors) and the player image, `$24-$27` the four ghosts. |
 | Round | One life's play through the maze: it starts with `RoundSetup` (`$8DBB`) and ends with the death sequence or the cleared board. |
 | House wait | The number of passes a ghost waits in the house before it leaves (`$A9-$AB`, from a table by level). |
+| Resumable frame step | A blocking ROM loop (it waits for the vertical blank inside one call) split at its wait points so that each frame runs one pass of it and returns (ADR-0009). |
+| Strobe register | A hardware register whose write has an effect regardless of the value, such as HITCLR (clears the collision registers). |

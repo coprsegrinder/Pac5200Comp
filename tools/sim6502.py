@@ -30,7 +30,7 @@ class Result:
         self.max_stack = 0    # deepest stack use in bytes below the starting stack pointer
 
 
-def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
+def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None, hw_map=None):
     """Run the function at `entry` (program address). regs: dict A,X,Y; flags: dict C,Z,N,V,D; ram: dict addr->value (default 0)."""
     mem = dict(ram)
     A, X, Y = regs["A"], regs["X"], regs["Y"]
@@ -42,7 +42,7 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
         addr &= 0xFFFF
         if addr >= 0xC000 and addr < 0xF800:
             res.hw_access = True
-            return hw_value
+            return hw_map.get(addr, hw_value) if hw_map else hw_value
         if FIRMWARE is not None and addr >= 0xF800:
             return FIRMWARE[addr - 0xF800]
         if addr >= 0x4000 and addr < 0xC000:

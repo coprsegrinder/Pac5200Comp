@@ -114,3 +114,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Tracepoint | A non-stopping debugger breakpoint that prints a line each time it is reached (`bt`, `bta`). |
 | Path recording | Altirra's record of every instruction the CPU executed; its dump is the executed-code set. |
 | Sentinel file | A file the last debugger command writes so the driver knows the run is finished. |
+| Key injection | Delivering a key to the game by calling its keyboard handler from the debugger at a chosen frame (deterministic input). |
+| Heat map | The emulator's record of which addresses the CPU read and wrote during a run. |

@@ -85,6 +85,8 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PmPlayer2` | `$2600` (+$100) | RAM area, inferred | player 2 memory |
 | `PmPlayer3` | `$2700` (+$100) | RAM area, inferred | player 3 memory |
 | `RamFontB` | `$3000` (+$400) | RAM area, inferred | RAM character set, base $3000, unpacked by decoder B (F-084) |
+| `Block0400` | `$0400` (+$20) | RAM area, inferred | 32 bytes cleared at every game start (`$84A8`) and used during play (F-214) |
+| `RamGfxC` | `$3400` (+$900) | RAM area, inferred | RAM area `$3400-$3CFF` written while screens are built: glyph-like pieces of 6 bytes, role open (F-215) |
 | `WaitFrame_7228` | `$7228` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `WaitFrame_72A9` | `$72A9` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `WaitFrame_73A6` | `$73A6` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |

@@ -120,7 +120,9 @@ RAM_AREAS = [(0x0480, 0x40, "DlRam", "RAM display list, filled from the ROM temp
              (0x2300, 0x100, "PmMissiles", "missile memory (PMBASE=$20, single-line resolution)"),
              (0x2400, 0x100, "PmPlayer0", "player 0 memory"), (0x2500, 0x100, "PmPlayer1", "player 1 memory"),
              (0x2600, 0x100, "PmPlayer2", "player 2 memory"), (0x2700, 0x100, "PmPlayer3", "player 3 memory"),
-             (0x3000, 0x400, "RamFontB", "RAM character set, base $3000, unpacked by decoder B (F-084)")]
+             (0x3000, 0x400, "RamFontB", "RAM character set, base $3000, unpacked by decoder B (F-084)"),
+             (0x0400, 0x20, "Block0400", "32 bytes cleared at every game start ($84A8) and used during play (F-214)"),
+             (0x3400, 0x900, "RamGfxC", "RAM area $3400-$3CFF written while screens are built: glyph-like pieces of 6 bytes, role open (F-215)")]
 
 # ---------------------------------------------------------------- code names (program addresses; inferred)
 CODE_NAMES = {

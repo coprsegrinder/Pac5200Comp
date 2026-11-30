@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import altirra_run as ar  # noqa: E402
 
-OUT = os.path.join(ar.ROOT, "analysis", "step28")
+OUT = os.path.join(ar.ROOT, "analysis", os.environ.get("PM_STEP", "step29"))  # Step 28 runs: PM_STEP=step28
 VBI = "$FCB8"  # firmware vertical-blank entry (the default VVBLKI target)
 
 
@@ -116,12 +116,70 @@ def hwwrites(first=300, last=330, tag="hw"):
     return run_to(last, setup, ["? @frame"], tag)
 
 
+KEY_START, KEY_PAUSE, KEY_RESET, KEY_PLAYERS, KEY_LEVEL = 0x0C, 0x0D, 0x0E, 0x0A, 0x0B
+
+
+def press(slot, frame, code):
+    """Command that delivers a key to the game's keyboard handler `$85E5` in the first frame >= `frame`.
+
+    The firmware's keyboard interrupt is not run (its decode is static code); instead the game's
+    deferred vertical-blank entry `$85D1` is replaced once by a call of the key handler with the
+    translated key in A.  The handler returns through the interrupt exit, so that frame's own
+    vertical-blank handler does not run (documented in docs/runtime-inspection.md).  `slot` is the
+    debugger temporary (0-9) that marks the press as done.
+    """
+    return ('bx "pc=$85D1 and @frame>=%d and @t%d=0" "r @t%d 1; r a %02x; r pc 85e5; g"'
+            % (frame, slot, slot, code))
+
+
+def regtrace_commands():
+    """Entry tracepoints on every function with a static JSR site, and return tracepoints after every JSR site.
+
+    The registers A, X, Y, P, S are logged at both; the two are paired afterwards by function and stack
+    pointer.  (The one-shot `bt ... --` form was tried first and mispaired consecutive calls of one function.)
+    """
+    ents, ins = static_functions()
+    out = []
+    fmt = "%02X %02X %02X %02X %02X"
+    args = "@frame @a x y p s"
+    for e in sorted({i["target"] for i in ins if i["kind"] == "jsr"}):
+        for a in aliases(e):
+            out.append('bt -q %X "E %04X %%d %s" %s' % (a, e, fmt, args))
+    for i in ins:
+        if i["kind"] == "jsr":
+            for a in aliases(i["addr"] + 3):
+                out.append('bt -q %X "X %04X %04X %%d %s" %s' % (a, i["target"], i["addr"], fmt, args))
+    return out
+
+
+def scenario(frame, presses, setup, stop, tag, timeout=None):
+    """Run to `frame` with scripted key presses [(frame, code), ...]."""
+    pre = [press(i, f, c) for i, (f, c) in enumerate(presses)]
+    return run_to(frame, setup + pre if False else pre + setup, stop, tag, timeout or 100 + frame // 15)
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what == "snap":
         print(snap(int(sys.argv[2])))
     elif what == "entry":
         print(entry())
+    elif what == "bpfire":
+        import breakpoints as B
+        frame = int(sys.argv[2]) if len(sys.argv) > 2 else 900
+        print(scenario(frame, [(700, KEY_START)], B.commands(B.catalogue()), ["? @frame"], "bpfire", 200 + frame // 4))
+    elif what == "regs":
+        frame = int(sys.argv[2]) if len(sys.argv) > 2 else 1500
+        print(scenario(frame, [(700, KEY_START)], regtrace_commands(), ["? @frame"], "regs", 300 + frame // 3))
+    elif what == "dumps":
+        w = ar.WORK
+        for fr in (900, 1200, 1800, 2500):
+            print(fr, scenario(fr, [(700, KEY_START)], [], ["? @frame", ".antic", ".gtia", ".pokey", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin")],
+                               "scn%d" % fr))
+    elif what == "play":
+        w = ar.WORK
+        print(scenario(2500, [(700, KEY_START)], [".pathrecord on", "hme on"],
+                       [".pathdump " + ar.q(w + "/paths.txt"), "? @frame", "hma 0 L4000", "hma 4000 L8000", "hma C000 L4000"], "play"))
     elif what in ("paths", "heat", "calls", "hw"):
         print({"paths": paths, "heat": heat, "calls": calls, "hw": hwwrites}[what]())
     elif what == "all":

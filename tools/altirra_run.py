@@ -49,16 +49,16 @@ def quote_arg(text):
     return "".join(out)
 
 
-def command_line(commands):
+def command_line(batch):
     """The fixed Altirra command line used for every run (one string, passed verbatim).
 
-    Every debugger command becomes one /debugcmd: argument.  A command may contain
-    quotes (a quoted command string, with inner quotes written as backslash-quote).
+    All debugger commands are in a batch file that one /debugcmd:".batch <file>" runs (a command
+    line holds at most 32 K characters; the register trace needs more).  The path must not contain
+    spaces, hence the work directory.  In the file a command is exactly what would be typed in the
+    debugger; a quoted command string may not contain quotes.
     """
-    parts = ['"%s"' % ALTIRRA, "/portable", "/defprofile:5200", "/cart", '"%s"' % CART, "/debug"]
-    for c in commands:
-        parts.append("/debugcmd:" + quote_arg(c))
-    return " ".join(parts)
+    return " ".join(['"%s"' % ALTIRRA, "/portable", "/defprofile:5200", "/cart", '"%s"' % CART, "/debug",
+                     "/debugcmd:" + quote_arg(".batch " + batch)])
 
 
 def kill_altirra():
@@ -80,7 +80,7 @@ def run(commands, outdir, timeout=120, keep_open=False):
     with open(os.path.join(outdir, "run.cmds"), "w", newline=chr(10)) as f:
         f.write(chr(10).join(commands) + chr(10))
     kill_altirra()
-    proc = subprocess.Popen(command_line(commands))
+    proc = subprocess.Popen(command_line(os.path.join(outdir, "run.cmds")))
     t0 = time.time()
     ok = False
     while time.time() - t0 < timeout:

@@ -41,6 +41,11 @@ constexpr std::uint16_t kReverseDirection = 0x9E9B; // 9 values by direction bit
 constexpr std::uint16_t kGhostCorners = 0x9D19;
 // 256 bytes from `Start` (`$8386`, code), read as a table of "random" Y targets (F-197)
 constexpr std::uint16_t kRandomTargetY = 0x8386;
+// 25 low and 25 high bytes: the screen address of maze row n, `$0C00` + 40 x n (F-176)
+constexpr std::uint16_t kRowAddrLo = 0x9290;
+constexpr std::uint16_t kRowAddrHi = 0x92A9;
+// 19 values by level: the length of the frightened time in seconds (copied to `frightened_time`)
+constexpr std::uint16_t kFrightenedTime = 0x9C27;
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {
@@ -70,6 +75,15 @@ inline std::uint8_t ghost_corner(const Tables &t, unsigned index) {
 }
 inline std::uint8_t random_target_y(const Tables &t, unsigned index) {
     return t.at(table_address(table::kRandomTargetY, index));
+}
+inline std::uint8_t row_address_low(const Tables &t, unsigned row) {
+    return t.at(table_address(table::kRowAddrLo, row));
+}
+inline std::uint8_t row_address_high(const Tables &t, unsigned row) {
+    return t.at(table_address(table::kRowAddrHi, row));
+}
+inline std::uint8_t frightened_seconds(const Tables &t, unsigned level) {
+    return t.at(table_address(table::kFrightenedTime, level));
 }
 inline std::uint8_t junction_mask(const Tables &t, unsigned index) {
     return t.at(table_address(table::kJunction, index));

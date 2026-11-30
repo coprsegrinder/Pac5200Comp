@@ -26,6 +26,10 @@ static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Ta
         ok = pm::common::steer_ghost(ram, tables, v.in_x) == v.out_a;
     } else if (v.name == "update_ghost_stage") {
         pm::common::update_ghost_stage(ram, tables);
+    } else if (v.name == "draw_lives") {
+        pm::common::draw_lives(ram);
+    } else if (v.name == "add_score_full") {
+        pm::common::add_score_full(ram);
     } else if (v.name == "add_score") {
         ok = pm::common::add_score(ram) == (v.stopped == 0x8D36);
     } else {
@@ -44,7 +48,7 @@ PM_TEST(rom_routines_equal_the_cpp_translations) {
         PM_CHECK(c.cases >= 100);
         PM_CHECK(c.bad == 0);
     }
-    PM_CHECK(counts.size() == 7);
+    PM_CHECK(counts.size() == 9);
 }
 
 int main(int argc, char **argv) {

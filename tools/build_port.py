@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of sixteen deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39, 40)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of twenty-seven deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-41)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -114,6 +114,17 @@ SOURCE_MUTATIONS = [
     ("the third ghost's reflection clamps to the wrong end", "src/ghosts/ghosts.cpp", "return player < ghost ? low : high;", "return player < ghost ? high : low;", "test_ghosts", "vectors"),
     ("the fourth ghost's distance limit is $4F instead of $50", "src/ghosts/ghosts.cpp", "kFarDistance = 0x50;", "kFarDistance = 0x4F;", "test_ghosts", "vectors"),
     ("the \"random\" Y table starts one byte off", "include/pm/tables.hpp", "kRandomTargetY = 0x8386;", "kRandomTargetY = 0x8387;", "test_ghosts", "vectors"),
+    ("a dot scores 2 tens instead of 1", "src/player/player.cpp", "kDotPoints = 1;", "kDotPoints = 2;", "test_player", "vectors"),
+    ("the board is cleared with the 245th dot", "src/player/player.cpp", "kLastDotCount = 4;", "kLastDotCount = 5;", "test_player", "vectors"),
+    ("the frightened time of a level above 18 is taken from level 17", "src/player/player.cpp", "kLastFrightenedLevel = 0x12;", "kLastFrightenedLevel = 0x11;", "test_player", "vectors"),
+    ("a ghost that is already frightened (bit 6 of the mode) is frightened again", "src/player/player.cpp", "(ram.ghost_mode[object] & 0x40) != 0", "(ram.ghost_mode[object] & 0x80) != 0", "test_player", "vectors"),
+    ("the stick threshold for the upper range is $A1", "src/player/player.cpp", "kPotHigh = 0xA0;", "kPotHigh = 0xA1;", "test_player", "vectors"),
+    ("the diagonal margin of the stick is 4 instead of 5", "src/player/player.cpp", "kPotMargin = 5;", "kPotMargin = 4;", "test_player", "vectors"),
+    ("the tie of two low pots keeps up instead of left after an up request", "src/player/player.cpp", ">= p0 ? 4 : (previous == 1 ? 4 : 1);", ">= p0 ? 4 : (previous == 1 ? 1 : 4);", "test_player", "vectors"),
+    ("the player's speed index does not change with the frightened time", "src/player/player.cpp", "frightened_time != 0 ? 6 : 5", "frightened_time != 0 ? 5 : 5", "test_player", "vectors"),
+    ("a turn that is not a reversal is not noted in $86", "src/player/player.cpp", "ram_at(ram, 0x86) = 2;", "ram_at(ram, 0x86) = 0;", "test_player", "vectors"),
+    ("DrawLives shows nothing for two lives", "src/common/lowlevel.cpp", "} else if (lives == 2) {", "} else if (lives == 4) {", "test_lowlevel", "vectors"),
+    ("AddScoreFull draws the lives when no extra life was awarded", "src/common/lowlevel.cpp", "if (add_score(ram)) {", "if (!add_score(ram)) {", "test_lowlevel", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

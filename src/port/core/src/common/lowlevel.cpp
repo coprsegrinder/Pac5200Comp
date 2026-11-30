@@ -198,4 +198,33 @@ bool add_score(Ram &ram) {
     return true;
 }
 
+void draw_lives(Ram &ram) {
+    constexpr unsigned kFirst = 0x374, kSecond = 0x376, kThird = 0x378; // icon positions in `screen_buf`
+    const std::uint8_t icon = kGlyphLife;
+    const std::uint8_t lives = ram.player_lives[ram.current_player];
+    if (lives == 3) {
+        ram.screen_buf[kThird] = icon;
+        ram.screen_buf[kSecond] = icon;
+        ram.screen_buf[kFirst] = icon;
+    } else if (lives == 2) {
+        ram.screen_buf[kThird] = 0;
+        ram.screen_buf[kSecond] = icon;
+        ram.screen_buf[kFirst] = icon;
+    } else if (lives == 1) {
+        ram.screen_buf[kThird] = 0;
+        ram.screen_buf[kSecond] = 0;
+        ram.screen_buf[kFirst] = icon;
+    } else {
+        ram.screen_buf[kFirst] = 0;
+        ram.screen_buf[kSecond] = 0;
+        ram.screen_buf[kThird] = 0;
+    }
+}
+
+void add_score_full(Ram &ram) {
+    if (add_score(ram)) {
+        draw_lives(ram);
+    }
+}
+
 } // namespace pm::common

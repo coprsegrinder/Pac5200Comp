@@ -271,3 +271,9 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-263 | 2026-11-30 | 40 | A | Four presets (gcc and clang, debug and release): warnings as errors, seven CTest tests, format, layout, layers | all pass | all pass (45 files formatted, 26 module files) | Pass | `build_port.py` |
 | T-264 | 2026-11-30 | 40 | A | Table checks: the new addresses (corners, reverse direction, seven phase groups) are starts of known tables | equal | equal | Pass | `test_tables` |
 | T-265 | 2026-11-30 | 40 | A | Regression: all earlier Python checks and the bit-exact rebuild | all PASS | all PASS | Pass | tool commands |
+| T-266 | 2026-11-30 | 41 | A | 9,000 oracle vectors (6,600 earlier and 2,400 new): the whole RAM image of 15 routines | 0 differences | 0 differences at the first run | Pass | `test_lowlevel`, `test_player`, `test_ghosts` |
+| T-267 | 2026-11-30 | 41 | A | Mutation tests: the 20 of Steps 38-40 and 11 new faults in EatDot, MovePlayer, DrawLives and AddScoreFull | each detected | 31 of 31 detected | Pass | `build_port.py --mutations` |
+| T-268 | 2026-11-30 | 41 | A | The oracle vector file is reproducible; the first 6,600 lines and the table file equal those of Step 40 | same hashes | `f6af60cb...` twice; first 6,600 lines `de746e28...` (T-262), tables `da85d31d...` | Pass | `oracle_vectors.py` |
+| T-269 | 2026-11-30 | 41 | A | Four presets: warnings as errors, eight CTest tests, format (46 files), layout, layers (26 module files) | all pass | all pass | Pass | `build_port.py` |
+| T-270 | 2026-11-30 | 41 | A | Table check of the new addresses (row addresses low and high, frightened time) | equal | equal | Pass | `test_tables` |
+| T-271 | 2026-11-30 | 41 | A | Regression: all earlier Python checks and the bit-exact rebuild | all PASS | all PASS | Pass | tool commands |

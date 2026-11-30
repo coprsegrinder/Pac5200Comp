@@ -143,3 +143,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Oracle vector | One recorded run of a ROM routine in the simulator (inputs, outputs, every write); a C++ translation must reproduce it exactly. |
 | Equivalent mutation | A deliberate change of the code that does not change behaviour, so no test can catch it. |
 | Chase / scatter | The two phases of the ghost schedule (`phase_flag` 1 and 0): in the chase phase each ghost aims at its own target rule, in the scatter phase at its corner. |
+| Pot | One of the analogue stick axes the firmware copies to `$11-$18`; a value below `$40` or from `$A0` is a push (F-331). |

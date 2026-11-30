@@ -46,4 +46,12 @@ void update_ghost_stage(Ram &ram, const Tables &t);
 // extra life was awarded (the ROM then continues at `$8D36`, not yet translated).
 bool add_score(Ram &ram);
 
+// `$8D36` DrawLives: the life icons of the current player in the screen buffer: 3 lives show three icons (`$9B`, the
+// glyph of `kGlyphLife`), 2 show two, 1 shows one, any other count shows none. Positions `$0F74`, `$0F76`, `$0F78`.
+void draw_lives(Ram &ram);
+
+// `$935C` AddScore as the game runs it: `add_score`, then `draw_lives` when the extra life was awarded (the ROM jumps
+// to `$8D36`, which ends the routine).
+void add_score_full(Ram &ram);
+
 } // namespace pm::common

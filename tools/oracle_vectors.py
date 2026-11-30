@@ -10,7 +10,8 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
 
   speed_step $99D6, speed_accumulate $99E2, step_object $98E3, junction_directions $93CF, steer_ghost $97B4,
   update_ghost_stage $9921, add_score $935C (stopped where it would jump to $8D36); Step 40: move_ghost $9972,
-  move_ghost_to_target $99B1, update_phase $985B, update_ghost_targets $9A06 (A in = the RANDOM value the routine reads).
+  move_ghost_to_target $99B1, update_phase $985B, update_ghost_targets $9A06 (A in = the RANDOM value the routine reads);
+  Step 41: draw_lives $8D36, add_score_full $935C (to the end, through $8D36), eat_dot $9224, move_player $7000.
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
 addresses used by `include/pm/tables.hpp`.
@@ -220,8 +221,140 @@ def update_ghost_targets(rng):
     return run_case("update_ghost_targets", "", 0x9A06, {"A": rnd, "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes, hw=rnd)
 
 
+def score_state(rng, player):
+    """Pokes of a valid score line (six screen-code digits, leading zeros blank) of `player` and a valid ScoreAdd."""
+    base = 0x2000 + (0x2A if player == 0 else 0x47)
+    pokes = {}
+    v = rng.choice([rng.randrange(1000000), rng.randrange(9000, 10100), rng.randrange(100), rng.randrange(9900, 10000)])
+    digits = [(v // 10 ** (5 - i)) % 10 for i in range(6)]
+    lead = True
+    for i, dg in enumerate(digits):
+        if lead and dg == 0 and i < 5:
+            code = 0
+        else:
+            lead = False
+            code = 0x10 + dg
+        pokes[base + i] = code
+    for i in range(6):
+        pokes[0x72 + i] = rng.choice([0, 0, rng.randrange(10)])
+    other = 0x2000 + (0x47 if player == 0 else 0x2A)
+    for i in range(6):
+        pokes[other + i] = rng.choice([0, 0x10 + rng.randrange(10)])
+    pokes[0x2000 + 0x29] = rng.choice([0, 0x10 + rng.randrange(10)])
+    return pokes
+
+
+def draw_lives(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x34 + p: rng.choice([0, 1, 2, 3, 4, 5, rng.randrange(256)])}
+    for k in (0x374, 0x376, 0x378):
+        pokes[0x0C00 + k] = rng.randrange(256)
+    return run_case("draw_lives", "", 0x8D36, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def add_score_full(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x34 + p: rng.randrange(5), 0x36 + p: rng.choice([0, 0, 1]), 0x78: rng.randrange(256), 0xE8: rng.randrange(256), 0xE9: rng.randrange(256)}
+    pokes.update(score_state(rng, p))
+    for k in (0x374, 0x376, 0x378):
+        pokes[0x0C00 + k] = rng.randrange(256)
+    return run_case("add_score_full", "", 0x935C, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def player_cell(rng):
+    """(row, column) of a maze cell and the player position (Y, X) that stands in the middle of its tile."""
+    row, col = rng.randrange(23), rng.randrange(40)
+    return row, col, 8 * (row + 4) + 4, 4 * (col + 11) + 2
+
+
+PELLET_SPOTS = [(0x3C, 0x3A), (0x3C, 0xBE), (0xA4, 0x3A), (0xA4, 0xBE)]
+
+
+def eating_pokes(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x34 + p: rng.randrange(5), 0x36 + p: rng.choice([0, 0, 1]), 0x38 + p: rng.choice([0, 1, 5, 17, 18, 19, 20, rng.randrange(256)]),
+             0x3A + p: rng.choice([0x0F, 0x0F, rng.randrange(16), rng.randrange(256)]), 0x78: rng.randrange(256), 0xE4: rng.randrange(256),
+             0xE8: rng.randrange(256), 0xE9: rng.randrange(256), 0x32: rng.randrange(256), 0xD2: rng.randrange(256), 0xD3: rng.randrange(256),
+             0xD4: rng.choice([0, 1, rng.randrange(256)]), 0xDA: rng.randrange(256), 0xC7: rng.randrange(256), 0xDB: rng.randrange(256),
+             0xDF: rng.randrange(256), 0x87: rng.randrange(256), 0x2E: rng.choice([0, 0, 1]), 0x5E: rng.randrange(256), 0x5F: rng.randrange(256)}
+    pokes[0x3C + p] = rng.choice([0, 3, 4, 0xFF, 0xFE, rng.randrange(256)])
+    pokes[0x3E + p] = rng.choice([0, 0, 1, 1, rng.randrange(256)])
+    for i in range(4):
+        pokes[0xAC + i] = rng.choice([0x02, 0x82, 0x00, 0x40, 0x42, 0xC2, 0x04, 0x06, 0x80, 0x08, rng.randrange(256)])
+        pokes[0x6D + i] = rng.choice([1, 2, 4, 8, 0, rng.randrange(256)])
+    pokes.update(score_state(rng, p))
+    for k in (0x374, 0x376, 0x378):
+        pokes[0x0C00 + k] = rng.randrange(256)
+    return p, pokes
+
+
+def eat_dot(rng):
+    p, pokes = eating_pokes(rng)
+    r = rng.random()
+    if r < 0.3:
+        y, x = rng.choice(PELLET_SPOTS)
+        row, col = (y >> 3) - 4, (x >> 2) - 11
+    elif r < 0.8:
+        row, col, y, x = player_cell(rng)
+    else:                                   # not in the middle of a tile
+        row, col, y, x = player_cell(rng)
+        y += rng.choice([0, 1, 2, 3, 4, 5, 6, 7]) if rng.random() < 0.5 else 0
+        x += rng.choice([0, 1, 2, 3]) if rng.random() < 0.5 else 0
+    pokes[0x63 + 4], pokes[0x68 + 4] = y & 0xFF, x & 0xFF
+    cell = 0x0C00 + 40 * row + col
+    pokes[cell] = rng.choice([1, 1, 1, 0, 2, rng.randrange(256)])
+    for k in range(-2, 3):                  # neighbours
+        pokes.setdefault(cell + k, rng.choice([0, 1, 2]))
+    return run_case("eat_dot", "", 0x9224, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def pot_value(rng):
+    return rng.choice([rng.randrange(0x40), rng.randrange(0x40, 0xA0), rng.randrange(0xA0, 0x100), 0x3F, 0x40, 0x9F, 0xA0, 0, 0xFF, 0x7F])
+
+
+def move_player(rng):
+    p, pokes = eating_pokes(rng)
+    for i in range(8):
+        pokes[0x11 + i] = pot_value(rng)
+    px = 0x11 + 2 * p
+    if rng.random() < 0.3:                  # related pots: the 5-pixel margins of the direction rule
+        a = pot_value(rng)
+        pokes[px] = a
+        pokes[px + 1] = rng.choice([(a + d) & 0xFF for d in (-6, -5, -4, -1, 0, 1, 4, 5, 6)] + [(0xC8 - a + d) & 0xFF for d in (-6, -5, -4, 0, 4, 5, 6)])
+    pokes[0xEE] = rng.choice([0, 1, 2, 4, 8, rng.randrange(256)])
+    pokes[0xEF] = rng.randrange(256)
+    for i in range(4):
+        pokes[0xEA + i] = rng.randrange(256)
+    pokes[0x88] = rng.choice([0, 0, 0, 0, 0x80, rng.randrange(256)])
+    pokes[0x87] = rng.choice([0, 0, 0, 1, 2])
+    pokes[0xDB] = rng.choice([0, 0, 5])
+    pokes[0xE3] = rng.randrange(256)
+    pokes[0x86] = rng.randrange(256)
+    pokes[0x4E + 4] = rng.choice([0, 0xFF])
+    pokes[0x8E + 4] = rng.randrange(256)
+    pokes[0x8C] = rng.choice([0, 1])
+    for i in range(7):
+        pokes[0x57 + i] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 0xFF, 0xFE, 0xF8, rng.randrange(256)])
+    pokes[0x6D + 4] = rng.choice([0, 1, 2, 4, 8, 1, 2, 4, 8, rng.randrange(256)])
+    r = rng.random()
+    if r < 0.45:                            # on the junction grid
+        y, x = rng.choice([rb(0x9BC6 + i) for i in range(10)]), rng.choice([rb(0x9BD0 + i) for i in range(10)])
+    elif r < 0.75:                          # in the middle of a tile: eats
+        row, col, y, x = player_cell(rng)
+        pokes[0x0C00 + 40 * row + col] = rng.choice([1, 1, 0, 2])
+        for k in range(-3, 4):
+            pokes.setdefault(0x0C00 + 40 * row + col + k, rng.choice([0, 1, 2]))
+    elif r < 0.85:
+        y, x = rng.choice(PELLET_SPOTS)
+    else:
+        y, x = rng.randrange(0x24, 0xCD), rng.randrange(0x2E, 0xC9)
+    pokes[0x63 + 4], pokes[0x68 + 4] = y, x
+    return run_case("move_player", "", 0x7000, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
 CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score,
-         move_ghost, move_ghost_to_target, update_phase, update_ghost_targets]
+         move_ghost, move_ghost_to_target, update_phase, update_ghost_targets,
+         draw_lives, add_score_full, eat_dot, move_player]
 
 
 def main(argv):

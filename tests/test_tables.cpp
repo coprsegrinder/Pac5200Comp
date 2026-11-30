@@ -75,7 +75,16 @@ PM_TEST(table_addresses_are_starts_of_known_tables) {
                           {"frequency_a", pm::table::kFrequencyA, 64},
                           {"frequency_b", pm::table::kFrequencyB, 64},
                           {"sound_records", pm::table::kSoundRecords, 236},
-                          {"dictionary", pm::table::kDictionary, 63}};
+                          {"dictionary", pm::table::kDictionary, 63},
+                          {"ghost_corners", pm::table::kGhostCorners, 8},
+                          {"reverse_direction", pm::table::kReverseDirection, 9},
+                          {"phase_seconds_0", pm::table::kPhaseSeconds, 4},
+                          {"phase_seconds_1", pm::table::kPhaseSeconds + 4, 4},
+                          {"phase_seconds_2", pm::table::kPhaseSeconds + 8, 4},
+                          {"phase_seconds_3", pm::table::kPhaseSeconds + 12, 4},
+                          {"phase_seconds_4", pm::table::kPhaseSeconds + 16, 4},
+                          {"phase_seconds_5", pm::table::kPhaseSeconds + 20, 4},
+                          {"phase_seconds_6", pm::table::kPhaseSeconds + 24, 4}};
     for (const Want &w : wants) {
         const Entry *found = nullptr;
         for (const Entry &e : tabs) {
@@ -102,6 +111,9 @@ PM_TEST(table_addresses_are_starts_of_known_tables) {
     PM_CHECK(pm::grid_y(t, 9) == 0xC4);
     PM_CHECK(pm::grid_x(t, 0) == 0x3A);
     PM_CHECK(pm::grid_x(t, 9) == 0xBE);
+    PM_CHECK(pm::phase_second(t, 3, 2) == t.at(0x98BD + 2));
+    PM_CHECK(pm::reverse_direction(t, 1) == 2 && pm::reverse_direction(t, 2) == 1);
+    PM_CHECK(pm::reverse_direction(t, 4) == 8 && pm::reverse_direction(t, 8) == 4);
 }
 
 int main(int argc, char **argv) {

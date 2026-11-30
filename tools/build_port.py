@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of eight deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Step 39)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of sixteen deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39, 40)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -106,6 +106,14 @@ SOURCE_MUTATIONS = [
     ("the ghost stage threshold uses <= instead of <", "src/common/lowlevel.cpp", "if (dots < stage_low(t, level)) {", "if (dots <= stage_low(t, level)) {", "test_lowlevel", "vectors"),
     ("AddScore blanks a zero digit when the left digit is blank OR nothing carries", "src/common/lowlevel.cpp", "ram.score_line[x - 1] == 0 && carry_digit == 0", "ram.score_line[x - 1] == 0 || carry_digit == 0", "test_lowlevel", "vectors"),
     ("decoder B repeats a dictionary entry one time too few", "src/common/decode.cpp", "static_cast<std::size_t>(b >> 6) + 1;", "static_cast<std::size_t>(b >> 6);", "test_images", "images"),
+    ("MoveGhost applies the tunnel speed one pixel column too far (X < $53 instead of < $52)", "src/ghosts/ghosts.cpp", "ram.actor_x[object] < kTunnelLeft", "ram.actor_x[object] <= kTunnelLeft", "test_ghosts", "vectors"),
+    ("MoveGhost uses the frightened speed for a ghost that is not frightened", "src/ghosts/ghosts.cpp", "(mode & ghost_mode::kFrightenedBit) != 0", "(mode & ghost_mode::kFrightenedBit) == 0", "test_ghosts", "vectors"),
+    ("the ghost-to-target loop ends only when both coordinates differ from the target (&& instead of ||)", "src/ghosts/ghosts.cpp", "ram.actor_y[object] != ram.ghost_target_y[object] ||", "ram.actor_y[object] != ram.ghost_target_y[object] &&", "test_ghosts", "vectors"),
+    ("UpdatePhase counts 59 passes to a second", "src/ghosts/ghosts.cpp", "kPassesPerSecond = 0x3C;", "kPassesPerSecond = 0x3B;", "test_ghosts", "vectors"),
+    ("UpdatePhase reverses ghosts of every mode, not only mode $02", "src/ghosts/ghosts.cpp", "if (ram.ghost_mode[object] == ghost_mode::kNormal) {", "if (ram.ghost_mode[object] != 0xFF) {", "test_ghosts", "vectors"),
+    ("the third ghost's reflection clamps to the wrong end", "src/ghosts/ghosts.cpp", "return player < ghost ? low : high;", "return player < ghost ? high : low;", "test_ghosts", "vectors"),
+    ("the fourth ghost's distance limit is $4F instead of $50", "src/ghosts/ghosts.cpp", "kFarDistance = 0x50;", "kFarDistance = 0x4F;", "test_ghosts", "vectors"),
+    ("the \"random\" Y table starts one byte off", "include/pm/tables.hpp", "kRandomTargetY = 0x8386;", "kRandomTargetY = 0x8387;", "test_ghosts", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

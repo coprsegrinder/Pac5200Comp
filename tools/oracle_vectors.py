@@ -9,7 +9,8 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
 `cmp` and the **whole RAM image** (pokes overlaid with the routine's writes) to be equal.  The routines and what they are:
 
   speed_step $99D6, speed_accumulate $99E2, step_object $98E3, junction_directions $93CF, steer_ghost $97B4,
-  update_ghost_stage $9921, add_score $935C (stopped where it would jump to $8D36).
+  update_ghost_stage $9921, add_score $935C (stopped where it would jump to $8D36); Step 40: move_ghost $9972,
+  move_ghost_to_target $99B1, update_phase $985B, update_ghost_targets $9A06 (A in = the RANDOM value the routine reads).
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
 addresses used by `include/pm/tables.hpp`.
@@ -36,8 +37,8 @@ def fmt(d):
     return " ".join("%04X:%02X" % (a, v) for a, v in sorted(d.items()))
 
 
-def run_case(name, cmp, entry, regs, pokes, stop_at=None):
-    res = S.run(ROM, entry, regs, {}, dict(pokes), max_steps=20000, stop_at=stop_at)
+def run_case(name, cmp, entry, regs, pokes, stop_at=None, hw=0):
+    res = S.run(ROM, entry, regs, {}, dict(pokes), hw_value=hw, max_steps=20000, stop_at=stop_at)
     out = res.regs
     stopped = res.stopped_at if res.stopped_at is not None else 0
     return "%s;%s;%02X,%02X,%02X;%s;%02X,%02X,%02X,%d,%d;%s;%04X" % (
@@ -136,7 +137,91 @@ def add_score(rng):
     return run_case("add_score", "", 0x935C, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes, stop_at={0x8D36})
 
 
-CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score]
+def ghost_position(rng):
+    """A (y, x) for a ghost: often on the junction grid or at the tunnel's edge, else anywhere."""
+    r = rng.random()
+    if r < 0.35:
+        return rng.choice([rb(0x9BC6 + i) for i in range(10)]), rng.choice([rb(0x9BD0 + i) for i in range(10)])
+    if r < 0.6:
+        return 0x74, rng.choice([0x50, 0x51, 0x52, 0x53, 0xA5, 0xA6, 0xA7, 0xA8, rng.randrange(256)])
+    return rng.randrange(256), rng.randrange(256)
+
+
+def ghost_pokes(rng, obj):
+    y, x = ghost_position(rng)
+    pokes = {0x63 + obj: y, 0x68 + obj: x, 0x6D + obj: rng.choice([0, 1, 2, 4, 8, 1, 2, 4, 8, rng.randrange(256)]),
+             0xAC + obj: rng.choice([0x02, 0x82, 0x02, 0x82, 0x00, 0x01, 0x80, rng.randrange(256)]),
+             0xA0 + obj: rng.randrange(256), 0xA4 + obj: rng.randrange(256), 0x8E + obj: rng.randrange(256),
+             0x4E + obj: rng.choice([0, 0xFF]), 0x8C: rng.choice([0, 0, 0, 1]), 0xE2: rng.choice([2, 3, 4, rng.randrange(7)]),
+             0x32: rng.randrange(256), 0xE4: rng.randrange(256), 0xE5: rng.randrange(256),
+             0xB4 + obj: rng.randrange(256), 0xB8 + obj: rng.randrange(256)}
+    for i in range(7):
+        pokes[0x57 + i] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 0xFF, 0xFE, 0xF8, rng.randrange(256)])
+    return pokes
+
+
+def move_ghost(rng):
+    obj = rng.randrange(4)
+    return run_case("move_ghost", "", 0x9972, {"A": rng.randrange(256), "X": obj, "Y": rng.randrange(256)}, ghost_pokes(rng, obj))
+
+
+def move_ghost_to_target(rng):
+    obj = rng.randrange(4)
+    pokes = ghost_pokes(rng, obj)
+    if rng.random() < 0.3:
+        pokes[0xA4 + obj] = pokes[0x63 + obj]          # the target's row equals the ghost's
+        if rng.random() < 0.5:
+            pokes[0xA0 + obj] = pokes[0x68 + obj]      # and the column: already there
+    return run_case("move_ghost_to_target", "", 0x99B1, {"A": rng.randrange(256), "X": obj, "Y": rng.randrange(256)}, pokes)
+
+
+def update_phase(rng):
+    cls = rng.choice([0, 1, 2, 3, 0, 1, 2, 3, rng.randrange(256)])
+    pokes = {0xE6: cls, 0xE0: rng.choice([0x3B, 0x3B, 0x3B, 0x3C, 0, rng.randrange(256)]), 0xE7: rng.randrange(2)}
+    group = rng.randrange(7)
+    # the second just before one of the table's seconds, so that the increment hits it
+    pokes[0xE1] = rng.choice([(rb(0x98B1 + group * 4 + cls) - 1) & 0xFF, (rb(0x98B1 + group * 4 + cls) - 1) & 0xFF, rng.randrange(256), rng.randrange(0x80)])
+    for i in range(4):
+        pokes[0xAC + i] = rng.choice([0x02, 0x02, 0x82, 0x00, rng.randrange(256)])
+        pokes[0x6D + i] = rng.choice([1, 2, 4, 8, 0, rng.randrange(256)])
+    return run_case("update_phase", "", 0x985B, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def update_ghost_targets(rng):
+    rnd = rng.randrange(256)
+    pokes = {0xDE: rng.randrange(256), 0xE7: rng.choice([0, 1, 1, 1]), 0x6D + 4: rng.choice([0, 1, 2, 4, 8, 1, 2, 4, 8, rng.randrange(256)])}
+    for i in range(4):
+        pokes[0xAC + i] = rng.choice([0x02, 0x02, 0x82, 0x00, rng.randrange(256)])
+        pokes[0xA0 + i] = rng.randrange(256)
+        pokes[0xA4 + i] = rng.randrange(256)
+    px, py = rng.randrange(256), rng.randrange(256)
+    pokes[0x68 + 4], pokes[0x63 + 4] = px, py
+    for i in range(4):
+        # ghosts near the player (within the 0x50 limit and just around it), at the player, and anywhere
+        r = rng.random()
+        if r < 0.4:
+            pokes[0x68 + i], pokes[0x63 + i] = (px + rng.randrange(-0x55, 0x56)) & 0xFF, (py + rng.randrange(-0x55, 0x56)) & 0xFF
+        elif r < 0.5:
+            pokes[0x68 + i], pokes[0x63 + i] = px, py
+        else:
+            pokes[0x68 + i], pokes[0x63 + i] = rng.randrange(256), rng.randrange(256)
+    if rng.random() < 0.35:
+        # the fourth ghost in the chase phase, with a distance on one axis at the limit $50 (one below, at, one above)
+        pokes[0xDE] = rng.choice([6, 14, 0x16, 0xF6])
+        pokes[0xE7] = 1
+        pokes[0xAC + 3] = 0x02
+        d_limit = rng.choice([0x4F, 0x50, 0x51])
+        d_other = rng.choice([0, 0x10, 0x4F, 0x50, 0x51])
+        sign = rng.choice([-1, 1])
+        if rng.random() < 0.5:
+            pokes[0x68 + 3], pokes[0x63 + 3] = (px + sign * d_limit) & 0xFF, (py + sign * d_other) & 0xFF
+        else:
+            pokes[0x68 + 3], pokes[0x63 + 3] = (px + sign * d_other) & 0xFF, (py + sign * d_limit) & 0xFF
+    return run_case("update_ghost_targets", "", 0x9A06, {"A": rnd, "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes, hw=rnd)
+
+
+CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score,
+         move_ghost, move_ghost_to_target, update_phase, update_ghost_targets]
 
 
 def main(argv):

@@ -24,10 +24,13 @@ add_test(NAME ram_layout COMMAND test_ram_layout ${PM_EXPECT_FILE} ${PM_IMAGE_DI
 pm_add_test(test_lowlevel)
 add_test(NAME lowlevel COMMAND test_lowlevel ${PM_ROM_FILE} ${PM_VECTOR_FILE})
 
+pm_add_test(test_ghosts)
+add_test(NAME ghosts COMMAND test_ghosts ${PM_ROM_FILE} ${PM_VECTOR_FILE})
+
 pm_add_test(test_tables)
 add_test(NAME tables COMMAND test_tables ${PM_ROM_FILE} ${PM_TABLE_FILE})
 
 pm_add_test(test_images)
 add_test(NAME images COMMAND test_images ${PM_ROM_FILE} ${PM_IMAGE_DIR})
 
-set_tests_properties(core rom ram_layout lowlevel tables images PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(core rom ram_layout lowlevel ghosts tables images PROPERTIES SKIP_RETURN_CODE 77)

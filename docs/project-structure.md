@@ -24,7 +24,7 @@ src/port/core/                       the portable core (library `pm_core`)
     src/core.cpp, rom.cpp, sha256.cpp
     src/<module>/<module>.cpp        one source per module (empty until Stage 77)
 src/platform-win/                    Windows layer (Phase XI), empty
-tests/                               pm_test.hpp, test_core, test_rom, test_ram_layout, test_lowlevel, test_tables, test_images (Step 39)
+tests/                               pm_test.hpp, test_core, test_rom, test_ram_layout, test_lowlevel, test_tables, test_images (Step 39), oracle.hpp, test_ghosts (Step 40)
 tools/                               build_port.py, gen_ram.py, check_layers.py, architecture.py (+ the analysis tools)
 ```
 - The modules are `interrupts`, `main_loop` (the module `main` of the architecture document), `boot`, `frontend`, `intermission`, `session`, `death`, `player`, `ghosts`, `sound`, `common`. A module may include itself, modules **below** it in that order and the shared headers; `check_layers.py` enforces this.

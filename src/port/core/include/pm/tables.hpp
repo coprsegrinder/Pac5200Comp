@@ -34,6 +34,13 @@ constexpr std::uint16_t kStreamMaze = 0x81E1;   // decoder A: the maze master, 9
 constexpr std::uint16_t kStreamFontB = 0x8003;  // decoder B: font B, 808 bytes
 constexpr std::uint16_t kStreamFontA = 0x9DF9;  // decoder B: font A glyphs 1-20, 160 bytes
 constexpr std::uint16_t kRawFontA = 0x9E5B;     // 32 raw bytes copied to RAM `$18A8`
+constexpr std::uint16_t kPhaseSeconds =
+    0x98B1; // 7 groups of 4 (by level class): the seconds at which scatter or chase starts (F-275)
+constexpr std::uint16_t kReverseDirection = 0x9E9B; // 9 values by direction bit: the opposite direction (F-275)
+// 4 (x, y) pairs: the corner each ghost heads for when not chasing (F-197)
+constexpr std::uint16_t kGhostCorners = 0x9D19;
+// 256 bytes from `Start` (`$8386`, code), read as a table of "random" Y targets (F-197)
+constexpr std::uint16_t kRandomTargetY = 0x8386;
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {
@@ -52,6 +59,18 @@ inline std::uint8_t stage_high(const Tables &t, unsigned level) {
 }
 inline std::uint8_t grid_y(const Tables &t, unsigned i) { return t.at(table_address(table::kGridY, i)); }
 inline std::uint8_t grid_x(const Tables &t, unsigned i) { return t.at(table_address(table::kGridX, i)); }
+inline std::uint8_t phase_second(const Tables &t, unsigned group, unsigned level_class) {
+    return t.at(table_address(table::kPhaseSeconds, group * 4 + level_class));
+}
+inline std::uint8_t reverse_direction(const Tables &t, unsigned dir) {
+    return t.at(table_address(table::kReverseDirection, dir));
+}
+inline std::uint8_t ghost_corner(const Tables &t, unsigned index) {
+    return t.at(table_address(table::kGhostCorners, index));
+}
+inline std::uint8_t random_target_y(const Tables &t, unsigned index) {
+    return t.at(table_address(table::kRandomTargetY, index));
+}
 inline std::uint8_t junction_mask(const Tables &t, unsigned index) {
     return t.at(table_address(table::kJunction, index));
 }

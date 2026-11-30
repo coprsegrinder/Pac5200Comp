@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-45)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and twenty deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-46)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -198,6 +198,26 @@ SOURCE_MUTATIONS = [
     ("a touch needs one missile register, not both", "src/main_loop/main_loop.cpp", "(reads.m1pl & mask) != 0 && (reads.m2pl & mask) != 0", "(reads.m1pl & mask) != 0 || (reads.m2pl & mask) != 0", "test_main", "vectors"),
     ("the wall flashing colours are swapped", "src/main_loop/main_loop.cpp", "ram.color0 = (ram.var_0031 & 1) != 0 ? 0x0C : 0x86;", "ram.color0 = (ram.var_0031 & 1) != 0 ? 0x86 : 0x0C;", "test_main", "vectors"),
     ("the board-clear sequence does not ask for the intermission", "src/main_loop/main_loop.cpp", "        return StepResult::kIntermission;\n    default:", "        return StepResult::kDone;\n    default:", "test_main", "vectors"),
+    ("the last scene's image address is $788E", "src/intermission/intermission.cpp", "c.work(0x14) = 0x8F;", "c.work(0x14) = 0x8E;", "test_intermission", "vectors"),
+    ("the last scene ends one frame early", "src/intermission/intermission.cpp", "if (c.work(0x1E) == 0x13) {", "if (c.work(0x1E) == 0x14) {", "test_intermission", "vectors"),
+    ("scene 2 stops after 8 steps", "src/intermission/intermission.cpp", "c.work(0x20) == 7", "c.work(0x20) == 8", "test_intermission", "vectors"),
+    ("scene 2's second part begins one scroll step late", "src/intermission/intermission.cpp", "c.work(0x1B) == 0x13", "c.work(0x1B) == 0x12", "test_intermission", "vectors"),
+    ("a scene lasts 59 sound steps", "src/intermission/intermission.cpp", "c.work(0x1E) != 0x3C", "c.work(0x1E) != 0x3B", "test_intermission", "vectors"),
+    ("the last scene's sprite has 7 rows", "src/intermission/intermission.cpp", "c.work(0x0F) = 6;", "c.work(0x0F) = 7;", "test_intermission", "vectors"),
+    ("the last scene's second image address is $787B", "src/intermission/intermission.cpp", "c.work(0x14) = 0x7A;", "c.work(0x14) = 0x7B;", "test_intermission", "vectors"),
+    ("the playfield-colours handler address is one byte off", "src/intermission/intermission.cpp", "kPlayfieldColoursHandler = 0x751C;", "kPlayfieldColoursHandler = 0x751D;", "test_intermission", "vectors"),
+    ("the odd scenes' display list is $7D", "src/intermission/intermission.cpp", "c.at(kDlRam + 0x15) = 0x7C;", "c.at(kDlRam + 0x15) = 0x7D;", "test_intermission", "vectors"),
+    ("the playfield display-list interrupt is enabled with $C1", "src/intermission/intermission.cpp", "write_register(out, kNmien, 0xC0);", "write_register(out, kNmien, 0xC1);", "test_intermission", "vectors"),
+    ("the movie after level 4 is after level 5", "src/intermission/intermission.cpp", "level == 4)", "level == 5)", "test_intermission", "vectors"),
+    ("the movie after level 16 is after level 17", "src/intermission/intermission.cpp", "level == 12 || level == 16", "level == 12 || level == 17", "test_intermission", "vectors"),
+    ("the sound sequencer starts at the sixth call", "src/sound/sound.cpp", "if (ram.pass_counter >= 4) {", "if (ram.pass_counter >= 5) {", "test_intermission", "vectors"),
+    ("the fine scroll has two phases instead of four", "src/intermission/intermission.cpp", "c.work(0x1A) & 0x03;", "c.work(0x1A) & 0x01;", "test_intermission", "vectors"),
+    ("the second sprite's players are 9 apart", "src/intermission/intermission.cpp", "static_cast<std::uint8_t>(position + 8)", "static_cast<std::uint8_t>(position + 9)", "test_intermission", "vectors"),
+    ("the image is drawn into page $26", "src/intermission/intermission.cpp", "c.at(0x47) = 0x25;", "c.at(0x47) = 0x26;", "test_intermission", "vectors"),
+    ("the blank display list is at $8700", "src/common/lowlevel.cpp", "ram_at(ram, 0x06) = 0x86;", "ram_at(ram, 0x06) = 0x87;", "test_intermission", "vectors"),
+    ("a frame wraps one step late", "src/intermission/intermission.cpp", "c.work(9 + x) >= c.work(0x0B + x)", "c.work(9 + x) > c.work(0x0B + x)", "test_intermission", "vectors"),
+    ("the row offset of the sprite is $29", "src/intermission/intermission.cpp", "static_cast<std::uint8_t>(0x28 - c.work(0x0F))", "static_cast<std::uint8_t>(0x29 - c.work(0x0F))", "test_intermission", "vectors"),
+    ("the scroll accumulator starts at $FE", "src/intermission/intermission.cpp", "c.work(0x18) = 0xFF;", "c.work(0x18) = 0xFE;", "test_intermission", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

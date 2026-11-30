@@ -1,0 +1,11 @@
+# Step 46 report: Function implementation, the intermission movie (Stage 77, seventh part)
+
+- **Step completed:** Translated the intermission movie into C++ as resumable frame steps, as you decided in Step 45 (ADR-0009): `intermission_step` (`$7200` with its helpers `$7411`-`$74F7`, `$74AD`), the sound sequencer `$73E3` in module `sound` and `SetDisplayListBlank` `$8650` in module `common`.
+- **Approach:** the oracle runs the ROM to each of its four `FrameWait` polls and resumes after it; each frame is one vector and a chain of vectors continues from the ROM's RAM. 15 chains, 6,562 frames; 20 new source mutations.
+- **Findings:** F-355 to F-359; see `docs/intermission-movie.md`. Key results: 6,562 of 6,562 frames equal at the first run (whole RAM image, register writes, wait point); the movie after the boards 1, 4, 8, 12 and 16 and the direct round set-up after the others are exact; 124 of 124 mutations detected.
+- **Decision asked of you:** none; this step carries out ADR-0009.
+- **Files affected:** Created `docs/intermission-movie.md`, this report, `tests/test_intermission.cpp`. Changed `src/port/core/{include/pm,src}/{intermission,sound,common}/*`, `pm/tables.hpp`, `tests/{oracle.hpp,CMakeLists.txt,test_tables.cpp}`, `tools/{oracle_vectors,build_port}.py`, findings, test log, glossary, tooling, inventory, project-structure, progress (Step 45 approved). Local only: `analysis/step39/vectors.txt` (now 39,152 vectors).
+- **Verification:** T-295 to T-300: four presets pass twelve tests each, 124 mutation tests detected, vectors reproducible (earlier vectors unchanged), all earlier Python checks and the bit-exact rebuild pass.
+- **Results:** Passed. No earlier finding contradicted.
+- **Outstanding issues:** the movie is not yet checked with the real vertical-blank handler between frames (Stage 80); about 36 of 107 routines remain: the main loop `$8497`, the interrupt handlers, the key handler, the boot and the front end.
+- **Proposed next step:** Step 47 (Stage 77, eighth part): the interrupt handlers (vertical blank, display-list, keyboard) of the module `interrupts` and the main loop `$8497` of `main_loop`, which connect the game step, the intermission steps and the key events. The handlers read the keypad and write many registers; I will ask you if the key-event interface offers a real choice.

@@ -133,8 +133,12 @@ inline std::vector<Counts> run_vectors(const char *rom_path, const char *vector_
         if (f.size() == 8) {
             v.hardware = f[7];
         }
-        std::memset(&ram, 0, sizeof ram);
-        apply(ram, f[3]);
+        if (v.extra == "chain") {
+            ram = expected; // a frame of a chain continues from the ROM's RAM of the previous frame
+        } else {
+            std::memset(&ram, 0, sizeof ram);
+            apply(ram, f[3]);
+        }
         expected = ram;
         apply(expected, f[5]);
 

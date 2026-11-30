@@ -42,4 +42,8 @@ void ghost_eaten_sound(Ram &ram, Output &out);
 // flag.
 void siren_sound(Ram &ram, Output &out);
 
+// `$73E3` SoundSequencerStep: counts calls in `pass_counter`; from the fifth call on writes the next 4-byte record of
+// the sound sequence (AUDF1, AUDC1, AUDF2, AUDC2) from `var_231E`'s index and restarts the count.
+void sound_sequencer_step(Ram &ram, const Tables &t, Output &out);
+
 } // namespace pm::sound

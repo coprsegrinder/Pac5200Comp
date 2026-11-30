@@ -22,6 +22,8 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   round_setup $8DBB, draw_level_marks $8CB1, show_start_sprites $8D2C, resume_game $8A33, siren_sound $94B0, draw_pellets $9502,
   update_frightened $8F5F, death_animation_step $8E56, draw_death $8F06 (the nine with long lines make 110 vectors).
   Step 45: game_step $87D3 (the collision registers and RANDOM in the cmp field; stopped where it would call IntermissionSetup $7200).
+  Step 46: intermission_chain: IntermissionSetup $7200 as a chain of frames, one vector per wait point $7228, $72A9, $73A6, $73B4 (X in = the resume
+  point, cmp = start or chain, stopped = the wait head the frame ended at, 0 at the final rts).
   The optional eighth field lists the hardware register writes (address:value).
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
@@ -838,11 +840,44 @@ def game_step(rng):
     return run_case("game_step", cmp_text, 0x87D3, regs(rng), pokes, stop_at={0x7200}, hw_map=hw)
 
 
+WAIT_RESUME = {0x7228: 0x722C, 0x72A9: 0x72AD, 0x73A6: 0x73AA, 0x73B4: 0x73B8}
+WAIT_POINT = {0x7228: 1, 0x72A9: 2, 0x73A6: 3, 0x73B4: 4}
+
+
+def intermission_chain(rng):
+    """One run of IntermissionSetup $7200 as a chain of frames: a vector per wait point (Step 46, ADR-0009). The first has the
+    start RAM in its pokes; each next one continues from the RAM the ROM had at the wait (cmp field "chain": no pokes)."""
+    level = rng.choice([1, 4, 8, 12, 16, 1, 4, 8, 12, 16, 0, 2, 3, 5, 0xFF])
+    p = rng.randrange(2)
+    pokes = board_pokes(rng)
+    pokes.update({0x33: p, 0x38 + p: level, 0xDE: rng.randrange(256), 0x4A: rng.randrange(256)})
+    sparse(rng, pokes, 0x2300, 0x500, 40)
+    for i in range(8):
+        pokes[0x08 + i] = rng.randrange(256)
+    mem = dict(pokes)
+    lines = []
+    entry, first, point = 0x7200, True, 0
+    for _ in range(4000):
+        res = S.run(ROM, entry, {"A": rng.randrange(256), "X": point, "Y": rng.randrange(256)}, {}, dict(mem), max_steps=200000, stop_at=set(WAIT_RESUME))
+        stopped = res.stopped_at if res.stopped_at is not None else 0
+        line = "intermission_frame;%s;00,%02X,00;%s;00,00,00,0,0;%s;%04X" % ("start" if first else "chain", point, fmt(pokes) if first else "", fmt(res.writes), stopped)
+        if res.hw_writes:
+            line += ";" + " ".join("%04X:%02X" % (a, v) for a, v in res.hw_writes)
+        lines.append(line)
+        mem.update(res.writes)
+        if stopped == 0:
+            break
+        entry, point, first = WAIT_RESUME[stopped], WAIT_POINT[stopped], False
+    return lines
+
+
 HEAVY = ['game_step', 'copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
 HEAVY_COUNT = 110
 
 
 def vector_count(name, n):
+    if name == 'intermission_chain':
+        return 15                        # 15 runs of the whole movie, about 600 frames each
     if name == 'game_step':
         return 1000                      # the largest routine, with the most paths
     return min(n, HEAVY_COUNT) if name in HEAVY else n
@@ -857,7 +892,7 @@ CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_g
          copy_master_to_screen, save_screen_to_backup_a, save_screen_to_backup_b, clear_sprite_memory, copy_palette, clear_below_sprite, init_player_board,
          load_house_waits, set_level_class, new_game_setup, board_setup, round_setup, draw_level_marks, show_start_sprites,
          resume_game, siren_sound, draw_pellets, update_frightened, death_animation_step, draw_death,
-         game_step]
+         game_step, intermission_chain]
 
 
 def main(argv):
@@ -868,7 +903,8 @@ def main(argv):
     for case in CASES:
         rng = random.Random(seed * 1000 + len(counts))
         for _ in range(vector_count(case.__name__, n)):
-            lines.append(case(rng))
+            result = case(rng)
+            lines.extend(result if isinstance(result, list) else [result])
         counts[case.__name__] = vector_count(case.__name__, n)
     if "--write" in argv:
         os.makedirs(OUT, exist_ok=True)

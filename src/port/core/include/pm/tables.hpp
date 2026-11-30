@@ -74,6 +74,14 @@ constexpr std::uint16_t kDeathImage = 0x9B88;
 constexpr std::uint16_t kDeathPixels = 0x9B9A;
 constexpr std::uint16_t kDeathRows = 0x9EB7;
 constexpr std::uint16_t kDeathLastImage = 0x9C3A;
+// The intermission: the 29-byte display list, six end offsets, six 22-byte scene records, 25 bytes of the second part
+// of scene 2, and two tables of 10 pointers to the images
+constexpr std::uint16_t kIntermissionDisplayList = 0x754E;
+constexpr std::uint16_t kIntermissionSceneEnds = 0x756B;
+constexpr std::uint16_t kIntermissionRecords = 0x7571;
+constexpr std::uint16_t kIntermissionSecondPart = 0x75F5;
+constexpr std::uint16_t kIntermissionImagesA = 0x760E;
+constexpr std::uint16_t kIntermissionImagesB = 0x761A;
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {

@@ -151,3 +151,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | House wait | The number of passes a ghost waits in the house before it leaves (`$A9-$AB`, from a table by level). |
 | Resumable frame step | A blocking ROM loop (it waits for the vertical blank inside one call) split at its wait points so that each frame runs one pass of it and returns (ADR-0009). |
 | Strobe register | A hardware register whose write has an effect regardless of the value, such as HITCLR (clears the collision registers). |
+| Wait point | A place where the ROM polls `FrameWait` until the vertical-blank handler clears it; the port returns there and resumes on the next frame (ADR-0009). |
+| Chain (oracle) | A sequence of vectors in which each continues from the ROM's RAM of the previous one, used for routines that run over many frames. |

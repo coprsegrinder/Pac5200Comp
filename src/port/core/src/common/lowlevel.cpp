@@ -292,4 +292,11 @@ void copy_palette(Ram &ram, const Tables &t) {
     }
 }
 
+void set_display_list_blank(Ram &ram, Output &out) {
+    ram_at(ram, 0x05) = 0x5F; // SDLSTL
+    write_register(out, 0xD402, 0x5F);
+    ram_at(ram, 0x06) = 0x86; // SDLSTH
+    write_register(out, 0xD403, 0x86);
+}
+
 } // namespace pm::common

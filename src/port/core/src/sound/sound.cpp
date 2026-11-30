@@ -205,4 +205,17 @@ void siren_sound(Ram &ram, Output &out) {
     write_register(out, hw::kAudc2, 0xA3);
 }
 
+void sound_sequencer_step(Ram &ram, const Tables &t, Output &out) {
+    if (ram.pass_counter >= 4) {
+        const std::uint8_t index = static_cast<std::uint8_t>(ram_at(ram, 0x231E) << 2);
+        write_register(out, hw::kAudf1, t.at(static_cast<std::uint16_t>(table::kSoundRecords + index)));
+        write_register(out, hw::kAudc1, t.at(static_cast<std::uint16_t>(table::kSoundRecords + 1 + index)));
+        write_register(out, hw::kAudf2, t.at(static_cast<std::uint16_t>(table::kSoundRecords + 2 + index)));
+        write_register(out, hw::kAudc2, t.at(static_cast<std::uint16_t>(table::kSoundRecords + 3 + index)));
+        ++ram_at(ram, 0x231E);
+        ram.pass_counter = 0xFF;
+    }
+    ++ram.pass_counter;
+}
+
 } // namespace pm::sound

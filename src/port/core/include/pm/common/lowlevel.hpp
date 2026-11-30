@@ -5,6 +5,7 @@
 // image.
 #include <cstdint>
 
+#include "pm/core.hpp"
 #include "pm/ram.hpp"
 #include "pm/tables.hpp"
 
@@ -76,5 +77,8 @@ void clear_sprite_memory(Ram &ram);
 
 // `$9117`: the eight start colours (`palette`) into the colour shadows `$08-$0F`.
 void copy_palette(Ram &ram, const Tables &t);
+
+// `$8650` SetDisplayListBlank: the display-list registers (shadows and hardware) point at the blank list `$865F`.
+void set_display_list_blank(Ram &ram, Output &out);
 
 } // namespace pm::common

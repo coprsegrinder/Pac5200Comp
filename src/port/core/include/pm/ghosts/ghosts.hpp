@@ -6,6 +6,7 @@
 // (tests/test_ghosts.cpp with the vectors of tools/oracle_vectors.py), registers and the whole RAM image.
 #include <cstdint>
 
+#include "pm/core.hpp"
 #include "pm/ram.hpp"
 #include "pm/tables.hpp"
 
@@ -27,5 +28,35 @@ void update_phase(Ram &ram, const Tables &t);
 // `$9A06` UpdateGhostTargets: on every second pass (`pass_counter` even) sets the target of ghost
 // (`pass_counter` / 2) mod 4. `random` is the RANDOM register value the ROM reads at `$9A47`.
 void update_ghost_targets(Ram &ram, const Tables &t, std::uint8_t random);
+
+// `$9633` HouseExit: a ghost in the house. At row `$64` (the door) it enters the maze: mode `$02` keeping bit 7,
+// direction left (right when frightened); else it moves up (direction 1). `$9667` and `$9671` first walk the ghost
+// sideways to the door column `$7C` (ghost 2 right, ghost 3 left). A ghost with the "eyes" bit 6 set is moved to its
+// target, else stepped.
+void house_exit(Ram &ram, const Tables &t, unsigned object);
+void house_exit_right(Ram &ram, const Tables &t, unsigned object);
+void house_exit_left(Ram &ram, const Tables &t, unsigned object);
+
+// `$967B`: a ghost with the "eyes" bit 6 returns to its house: to row `$74`, then ghost 2 to X `$70`, ghost 3 to `$88`,
+// the others stay; where it arrives its mode loses the high nibble and its colour is restored (`$965B`).
+void eyes_return(Ram &ram, const Tables &t, unsigned object);
+
+// `$96AB`: ghosts 1-3 in mode 0 (or `$80`) in the house: those with a wait counter (`$A8 + n`) count it down and
+// bounce up and down (`$96DC`: two steps, turning at rows `$70` and `$78`), the others leave.
+void release_ghosts(Ram &ram, const Tables &t);
+
+// `$95A8`: the ghost states of a pass: sends the eyes (mode bit 6, not the one just eaten) to the house door at
+// (`$7C`, `$64`) where the mode becomes `$44`, plays the eyes sound while any is on the way and no other sound claims
+// the channel (`var_00c3`), and moves the ghosts whose mode bit 2 is set: eyes home, others out of the house every
+// fourth pass.
+void update_ghost_states(Ram &ram, const Tables &t, Output &out);
+
+// `$94F7`: the power pellets blink: on pass 0 of 16 the pellets still in `pellet_mask` are drawn (glyph 2), on pass 8
+// all four spots are cleared.
+void blink_pellets(Ram &ram);
+
+// `$9538`: the bonus symbol: after 80 and 160 dots eaten it is shown (glyphs of the level) for 640 passes, then
+// removed; `var_007f` counts a second display (the score of a caught bonus) and clears it.
+void update_bonus(Ram &ram, const Tables &t);
 
 } // namespace pm::ghosts

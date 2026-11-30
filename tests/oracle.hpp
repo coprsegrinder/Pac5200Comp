@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "pm/core.hpp"
 #include "pm/ram.hpp"
 #include "pm/ram_access.hpp"
 #include "pm/rom.hpp"
@@ -21,12 +22,13 @@ struct Vector {
     unsigned in_a = 0, in_x = 0, in_y = 0;
     unsigned out_a = 0, out_x = 0, out_y = 0, out_n = 0, out_z = 0;
     unsigned long stopped = 0;
+    std::string hardware; // the ROM's register writes, "address:value" separated by spaces
 };
 
 // What a handler says about one vector: it does not know the routine, or whether the registers agreed.
 enum class Result { kUnknown, kEqual, kDiffer };
 
-using Handler = std::function<Result(const Vector &, pm::Ram &, const pm::Tables &)>;
+using Handler = std::function<Result(const Vector &, pm::Ram &, const pm::Tables &, pm::Output &)>;
 
 inline std::vector<std::string> split(const std::string &s, char sep) {
     std::vector<std::string> out;
@@ -52,6 +54,24 @@ inline void apply(pm::Ram &ram, const std::string &list) {
         const unsigned long value = std::strtoul(tok.substr(5).c_str(), nullptr, 16);
         pm::ram_at(ram, static_cast<std::uint16_t>(addr)) = static_cast<std::uint8_t>(value);
     }
+}
+
+// The core's register log against the ROM's writes (address and value, in order; the scan line is not compared).
+inline bool same_writes(const pm::Output &out, const std::string &expected) {
+    const std::vector<std::string> tokens = split(expected, ' ');
+    std::size_t n = 0;
+    for (const std::string &tok : tokens) {
+        if (tok.empty()) {
+            continue;
+        }
+        const unsigned long address = std::strtoul(tok.substr(0, 4).c_str(), nullptr, 16);
+        const unsigned long value = std::strtoul(tok.substr(5).c_str(), nullptr, 16);
+        if (n >= out.count || out.writes[n].address != address || out.writes[n].value != value) {
+            return false;
+        }
+        ++n;
+    }
+    return n == out.count;
 }
 
 struct Counts {
@@ -90,6 +110,7 @@ inline std::vector<Counts> run_vectors(const char *rom_path, const char *vector_
     }
     const pm::Tables tables = {rom.data()};
     static pm::Ram ram, expected;
+    static pm::Output out;
     char line[4096];
     while (std::fgets(line, sizeof line, vf) != nullptr) {
         std::string text(line);
@@ -97,7 +118,7 @@ inline std::vector<Counts> run_vectors(const char *rom_path, const char *vector_
             text.pop_back();
         }
         const std::vector<std::string> f = split(text, ';');
-        if (f.size() != 7) {
+        if (f.size() != 7 && f.size() != 8) {
             continue;
         }
         Vector v;
@@ -105,14 +126,21 @@ inline std::vector<Counts> run_vectors(const char *rom_path, const char *vector_
         std::sscanf(f[2].c_str(), "%x,%x,%x", &v.in_a, &v.in_x, &v.in_y);
         std::sscanf(f[4].c_str(), "%x,%x,%x,%u,%u", &v.out_a, &v.out_x, &v.out_y, &v.out_n, &v.out_z);
         v.stopped = std::strtoul(f[6].c_str(), nullptr, 16);
+        if (f.size() == 8) {
+            v.hardware = f[7];
+        }
         std::memset(&ram, 0, sizeof ram);
         apply(ram, f[3]);
         expected = ram;
         apply(expected, f[5]);
 
-        const Result r = handler(v, ram, tables);
+        std::memset(&out, 0, sizeof out);
+        Result r = handler(v, ram, tables, out);
         if (r == Result::kUnknown) {
             continue;
+        }
+        if (r == Result::kEqual && !same_writes(out, v.hardware)) {
+            r = Result::kDiffer;
         }
         const bool same = std::memcmp(&ram, &expected, sizeof ram) == 0;
         std::size_t index = counts.size();

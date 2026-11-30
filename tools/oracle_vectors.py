@@ -11,7 +11,10 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   speed_step $99D6, speed_accumulate $99E2, step_object $98E3, junction_directions $93CF, steer_ghost $97B4,
   update_ghost_stage $9921, add_score $935C (stopped where it would jump to $8D36); Step 40: move_ghost $9972,
   move_ghost_to_target $99B1, update_phase $985B, update_ghost_targets $9A06 (A in = the RANDOM value the routine reads);
-  Step 41: draw_lives $8D36, add_score_full $935C (to the end, through $8D36), eat_dot $9224, move_player $7000.
+  Step 41: draw_lives $8D36, add_score_full $935C (to the end, through $8D36), eat_dot $9224, move_player $7000;
+  Step 42: house_exit $9633, house_exit_right $9667, house_exit_left $9671, eyes_return $967B, release_ghosts $96AB,
+  update_ghost_states $95A8, blink_pellets $94F7, update_bonus $9538, power_pellet_sound $8FEA, eyes_sound $903F,
+  eating_sound $90C8, silence_sound $90F2. The optional eighth field lists the hardware register writes (address:value).
 
 Also writes `tables.txt` (start address, size, hex bytes) for every table of analysis/db/tables.csv: the independent source of the
 addresses used by `include/pm/tables.hpp`.
@@ -42,8 +45,11 @@ def run_case(name, cmp, entry, regs, pokes, stop_at=None, hw=0):
     res = S.run(ROM, entry, regs, {}, dict(pokes), hw_value=hw, max_steps=20000, stop_at=stop_at)
     out = res.regs
     stopped = res.stopped_at if res.stopped_at is not None else 0
-    return "%s;%s;%02X,%02X,%02X;%s;%02X,%02X,%02X,%d,%d;%s;%04X" % (
+    line = "%s;%s;%02X,%02X,%02X;%s;%02X,%02X,%02X,%d,%d;%s;%04X" % (
         name, cmp, regs["A"], regs["X"], regs["Y"], fmt(pokes), out["A"], out["X"], out["Y"], out["N"], out["Z"], fmt(res.writes), stopped)
+    if res.hw_writes:                       # an eighth field, only when the routine writes hardware registers (Step 42)
+        line += ";" + " ".join("%04X:%02X" % (a, v) for a, v in res.hw_writes)
+    return line
 
 
 def speed_step(rng):
@@ -352,9 +358,104 @@ def move_player(rng):
     return run_case("move_player", "", 0x7000, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
 
 
+def house_pokes(rng, objects):
+    """Pokes for the house and eyes routines: the movement state of every ghost plus house positions, modes and waits."""
+    pokes = {}
+    for i in range(4):
+        pokes.update(ghost_pokes(rng, i))
+    for i in objects:
+        pokes[0xAC + i] = rng.choice([0x00, 0x80, 0x02, 0x82, 0x04, 0x06, 0x40, 0x44, 0x46, 0xC6, 0x42, 0x0C, rng.randrange(256)])
+        pokes[0x63 + i] = rng.choice([0x64, 0x64, 0x70, 0x74, 0x74, 0x78, rng.randrange(256)])
+        pokes[0x68 + i] = rng.choice([0x7C, 0x7C, 0x70, 0x88, 0x6F, 0x71, 0x87, 0x89, rng.randrange(256)])
+        pokes[0x6D + i] = rng.choice([1, 2, 4, 8, 1, 4, rng.randrange(256)])
+        pokes[0xA8 + i] = rng.choice([0, 0, 1, 2, rng.randrange(256)])
+    for i in range(4):
+        pokes[0x08 + i] = rng.randrange(256)
+    pokes[0xC6] = rng.choice([0, 1, 2, 3, 0xFF, rng.randrange(256)])
+    pokes[0xC3] = rng.choice([0, 0, 1])
+    pokes[0xD0] = rng.randrange(256)
+    pokes[0xD1] = rng.choice([0, 0x0C, 0x17, 0x18, rng.randrange(256)])
+    pokes[0xDE] = rng.randrange(256)
+    return pokes
+
+
+def house_case(name, entry):
+    def case(rng):
+        obj = rng.randrange(4)
+        pokes = house_pokes(rng, [obj])
+        return run_case(name, "", entry, {"A": rng.randrange(256), "X": obj, "Y": rng.randrange(256)}, pokes)
+    case.__name__ = name
+    return case
+
+
+house_exit = house_case("house_exit", 0x9633)
+house_exit_right = house_case("house_exit_right", 0x9667)
+house_exit_left = house_case("house_exit_left", 0x9671)
+eyes_return = house_case("eyes_return", 0x967B)
+
+
+def release_ghosts(rng):
+    pokes = house_pokes(rng, [0, 1, 2, 3])
+    for i in range(4):
+        pokes[0xAC + i] = rng.choice([0x00, 0x00, 0x80, 0x02, 0x40, rng.randrange(256)])
+    return run_case("release_ghosts", "", 0x96AB, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def update_ghost_states(rng):
+    pokes = house_pokes(rng, [0, 1, 2, 3])
+    for i in range(4):
+        pokes[0xAC + i] = rng.choice([0x40, 0x44, 0x46, 0x4C, 0x04, 0x06, 0x02, 0x00, 0xC6, 0x42, rng.randrange(256)])
+        if rng.random() < 0.4:
+            pokes[0x68 + i], pokes[0x63 + i] = 0x7C, 0x64
+    pokes[0xDE] = rng.choice([0, 4, 8, 1, 2, rng.randrange(256)])
+    return run_case("update_ghost_states", "", 0x95A8, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def blink_pellets(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x3A + p: rng.choice([0x0F, rng.randrange(16), rng.randrange(256)]), 0xDE: rng.choice([0, 8, 16, 24, 1, 7, rng.randrange(256)]),
+             0x32: rng.randrange(256)}
+    for k in (0x7B, 0x9C, 0x283, 0x2A4):
+        pokes[0x0C00 + k] = rng.choice([0, 1, 2])
+    return run_case("blink_pellets", "", 0x94F7, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def update_bonus(rng):
+    p = rng.randrange(2)
+    pokes = {0x33: p, 0x3C + p: rng.choice([0x50, 0xA0, 0x4F, 0x51, 0x9F, 0xA1, rng.randrange(256)]), 0x48 + p: rng.choice([0, 1, 2, rng.randrange(256)]),
+             0x38 + p: rng.choice([0, 5, 11, 12, 13, 20, rng.randrange(256)]), 0x7D: rng.choice([0, 1, rng.randrange(256)]),
+             0x7B: rng.choice([0, 1, 2, 0xC0, rng.randrange(256)]), 0x7C: rng.choice([0, 1, 2, rng.randrange(256)]),
+             0x7F: rng.choice([0, 0, 1, rng.randrange(256)]), 0x80: rng.choice([0, 1, rng.randrange(256)])}
+    for k in range(0x1F1, 0x1F5 + 1):
+        pokes[0x0C00 + k] = rng.randrange(256)
+    return run_case("update_bonus", "", 0x9538, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def power_pellet_sound(rng):
+    pokes = {0xC2: rng.choice([0, 0, 1]), 0xBF: rng.choice([0x40, 0x90, 0x50, 0x80, rng.randrange(256)]), 0xC0: rng.choice([1, 2, 1, 2, rng.randrange(256)]),
+             0xC1: rng.choice([3, 4, 5, rng.randrange(256)])}
+    return run_case("power_pellet_sound", "", 0x8FEA, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def eyes_sound(rng):
+    pokes = {0xD1: rng.choice([0, 0x0C, 0x0D, 0x16, 0x17, 0x18, rng.randrange(256)])}
+    return run_case("eyes_sound", "", 0x903F, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def eating_sound(rng):
+    pokes = {0xD2: rng.choice([0, 1, 1, 1, rng.randrange(256)]), 0xD3: rng.choice([0, 1, 2, 3, 4, 5, 6, rng.randrange(7)]), 0xD4: rng.choice([0, 1, rng.randrange(256)])}
+    return run_case("eating_sound", "", 0x90C8, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def silence_sound(rng):
+    return run_case("silence_sound", "", 0x90F2, {"A": rng.randrange(256), "X": rng.randrange(256), "Y": rng.randrange(256)}, {})
+
+
 CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_ghost, update_ghost_stage, add_score,
          move_ghost, move_ghost_to_target, update_phase, update_ghost_targets,
-         draw_lives, add_score_full, eat_dot, move_player]
+         draw_lives, add_score_full, eat_dot, move_player,
+         house_exit, house_exit_right, house_exit_left, eyes_return, release_ghosts, update_ghost_states, blink_pellets, update_bonus,
+         power_pellet_sound, eyes_sound, eating_sound, silence_sound]
 
 
 def main(argv):

@@ -36,7 +36,17 @@ struct RegisterWrite {
 struct Output {
     RegisterWrite writes[kMaxRegisterWrites];
     std::uint16_t count;
+    std::uint16_t scan_line; // the scan line the next write is stamped with (set by the frame driver, Stage 80)
 };
+
+// Appends one register write to the frame's log; a write beyond the log's capacity is dropped (the capacity is the
+// most seen in a traced frame, F-262 and `kMaxRegisterWrites`).
+inline void write_register(Output &out, std::uint16_t address, std::uint8_t value) {
+    if (out.count < kMaxRegisterWrites) {
+        out.writes[out.count] = {address, value, out.scan_line};
+        ++out.count;
+    }
+}
 
 enum class Status : std::uint8_t {
     Ok,

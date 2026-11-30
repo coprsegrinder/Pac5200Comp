@@ -3,11 +3,12 @@
 // same whole RAM image.
 #include "oracle.hpp"
 #include "pm/ghosts/ghosts.hpp"
+#include "pm/sound/sound.hpp"
 
 static const char *g_rom_path = nullptr;
 static const char *g_vector_path = nullptr;
 
-static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Tables &tables) {
+static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Tables &tables, pm::Output &out) {
     using oracle::Result;
     if (v.name == "move_ghost") {
         pm::ghosts::move_ghost(ram, tables, v.in_x);
@@ -17,6 +18,30 @@ static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Ta
         pm::ghosts::update_phase(ram, tables);
     } else if (v.name == "update_ghost_targets") {
         pm::ghosts::update_ghost_targets(ram, tables, static_cast<std::uint8_t>(v.in_a)); // A = the RANDOM value
+    } else if (v.name == "house_exit") {
+        pm::ghosts::house_exit(ram, tables, v.in_x);
+    } else if (v.name == "house_exit_right") {
+        pm::ghosts::house_exit_right(ram, tables, v.in_x);
+    } else if (v.name == "house_exit_left") {
+        pm::ghosts::house_exit_left(ram, tables, v.in_x);
+    } else if (v.name == "eyes_return") {
+        pm::ghosts::eyes_return(ram, tables, v.in_x);
+    } else if (v.name == "release_ghosts") {
+        pm::ghosts::release_ghosts(ram, tables);
+    } else if (v.name == "update_ghost_states") {
+        pm::ghosts::update_ghost_states(ram, tables, out);
+    } else if (v.name == "blink_pellets") {
+        pm::ghosts::blink_pellets(ram);
+    } else if (v.name == "update_bonus") {
+        pm::ghosts::update_bonus(ram, tables);
+    } else if (v.name == "power_pellet_sound") {
+        pm::sound::power_pellet_sound(ram, out);
+    } else if (v.name == "eyes_sound") {
+        pm::sound::eyes_sound(ram, out);
+    } else if (v.name == "eating_sound") {
+        pm::sound::eating_sound(ram, tables, out);
+    } else if (v.name == "silence_sound") {
+        pm::sound::silence_sound(out);
     } else {
         return Result::kUnknown;
     }
@@ -33,7 +58,7 @@ PM_TEST(rom_ghost_routines_equal_the_cpp_translations) {
         PM_CHECK(c.cases >= 100);
         PM_CHECK(c.bad == 0);
     }
-    PM_CHECK(counts.size() == 4);
+    PM_CHECK(counts.size() == 16);
 }
 
 int main(int argc, char **argv) {

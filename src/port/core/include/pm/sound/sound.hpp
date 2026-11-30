@@ -1,7 +1,27 @@
 #pragma once
 // Module `sound` (proposal of Step 37, docs/architecture.md section 3): Sound effects and the intermission music
 // sequencer (roots $73E3, $8BB9, $8BEC, $8C28, $8F5F, $90C8). A module may include only itself and modules below it in
-// the order of tools/architecture.py (checked by tools/check_layers.py). Stage 74 creates the structure; the functions
-// are translated from Stage 77 on.
+// the order of tools/architecture.py (checked by tools/check_layers.py). Step 42 translates the four effect routines
+// that need no other module; they write the POKEY registers through the frame's register log (`write_register`), and
+// the oracle tests compare that log with the ROM's writes (address and value, in order) as well as the RAM image.
+#include "pm/core.hpp"
+#include "pm/ram.hpp"
+#include "pm/tables.hpp"
 
-namespace pm::sound {} // namespace pm::sound
+namespace pm::sound {
+
+// `$8FEA` the power-pellet sound: a siren whose frequency `var_00bf` sweeps between `$40` and `$90` in steps of `$10`
+// while its volume `var_00c1` counts down from 4 to 3, writing AUDF2 and AUDC2.
+void power_pellet_sound(Ram &ram, Output &out);
+
+// `$903F` the sound of the returning ghost eyes: AUDF2 counts from `$0D` to `$17` and starts again, AUDC2 = `$A4`.
+void eyes_sound(Ram &ram, Output &out);
+
+// `$90C8` the eating sound: while `var_00d2` is set, the next of seven frequencies of the falling or rising sweep
+// (alternating, `var_00d4`) to AUDF1 and AUDC1 = `$A4`; after the seventh AUDC1 = 0 and the sound ends.
+void eating_sound(Ram &ram, const Tables &t, Output &out);
+
+// `$90F2` SilenceSound: zero to AUDF1..AUDC4 (eight registers, from AUDC4 down).
+void silence_sound(Output &out);
+
+} // namespace pm::sound

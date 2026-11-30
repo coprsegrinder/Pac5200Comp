@@ -46,6 +46,13 @@ constexpr std::uint16_t kRowAddrLo = 0x9290;
 constexpr std::uint16_t kRowAddrHi = 0x92A9;
 // 19 values by level: the length of the frightened time in seconds (copied to `frightened_time`)
 constexpr std::uint16_t kFrightenedTime = 0x9C27;
+// 8 bytes: the start colours of the five objects and the playfield (copied to the colour shadows `pcolr0..`)
+constexpr std::uint16_t kPalette = 0x9C11;
+// 7 + 7 frequencies: the falling and the rising sweep of the eating sound
+constexpr std::uint16_t kEatSweepFalling = 0x9D0B;
+constexpr std::uint16_t kEatSweepRising = 0x9D12;
+// 13 glyph codes by level: the bonus symbol (its two glyph codes are this value and the next)
+constexpr std::uint16_t kBonusGlyphs = 0x9D21;
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {
@@ -84,6 +91,13 @@ inline std::uint8_t row_address_high(const Tables &t, unsigned row) {
 }
 inline std::uint8_t frightened_seconds(const Tables &t, unsigned level) {
     return t.at(table_address(table::kFrightenedTime, level));
+}
+inline std::uint8_t palette_colour(const Tables &t, unsigned i) { return t.at(table_address(table::kPalette, i)); }
+inline std::uint8_t eat_sweep(const Tables &t, bool rising, unsigned i) {
+    return t.at(table_address(rising ? table::kEatSweepRising : table::kEatSweepFalling, i));
+}
+inline std::uint8_t bonus_glyph(const Tables &t, unsigned level) {
+    return t.at(table_address(table::kBonusGlyphs, level));
 }
 inline std::uint8_t junction_mask(const Tables &t, unsigned index) {
     return t.at(table_address(table::kJunction, index));

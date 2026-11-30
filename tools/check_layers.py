@@ -20,7 +20,7 @@ import architecture as AR  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALIAS = {"main": "main_loop"}
 DIRS = [ALIAS.get(m, m) for m in AR.ORDER]
-SHARED = {"ram.hpp", "rom.hpp", "core.hpp", "sha256.hpp", "ram_access.hpp", "types.hpp", "tables.hpp", "views.hpp"}
+SHARED = {"ram.hpp", "rom.hpp", "core.hpp", "sha256.hpp", "ram_access.hpp", "types.hpp", "tables.hpp", "views.hpp", "hardware.hpp"}
 
 
 def check(root):

@@ -277,3 +277,9 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-269 | 2026-11-30 | 41 | A | Four presets: warnings as errors, eight CTest tests, format (46 files), layout, layers (26 module files) | all pass | all pass | Pass | `build_port.py` |
 | T-270 | 2026-11-30 | 41 | A | Table check of the new addresses (row addresses low and high, frightened time) | equal | equal | Pass | `test_tables` |
 | T-271 | 2026-11-30 | 41 | A | Regression: all earlier Python checks and the bit-exact rebuild | all PASS | all PASS | Pass | tool commands |
+| T-272 | 2026-11-30 | 42 | A | 16,200 oracle vectors (9,000 earlier and 7,200 new): the whole RAM image of 27 routines and the register writes of the sound routines and `$95A8` | 0 differences | 0 differences after one fix (the `$F0` wrap of the power-pellet siren, found by 1 of 600 vectors) | Pass | `test_lowlevel`, `test_player`, `test_ghosts` |
+| T-273 | 2026-11-30 | 42 | A | Mutation tests: the 31 of Steps 38-41 and 16 new faults in the house, eyes, pellet, bonus and sound routines | each detected | 47 of 47 detected | Pass | `build_port.py --mutations` |
+| T-274 | 2026-11-30 | 42 | A | The oracle vector file is reproducible; the first 9,000 lines and the table file equal those of Step 41 | same hashes | `70ad07a3...` twice; first 9,000 lines `f6af60cb...` (T-268), tables `da85d31d...` | Pass | `oracle_vectors.py` |
+| T-275 | 2026-11-30 | 42 | A | Four presets: warnings as errors, eight CTest tests, format (47 files), layout, layers (26 module files; `hardware.hpp` shared) | all pass | all pass | Pass | `build_port.py` |
+| T-276 | 2026-11-30 | 42 | A | Table check of the new addresses (palette, two eating sweeps, bonus glyphs) | equal | equal | Pass | `test_tables` |
+| T-277 | 2026-11-30 | 42 | A | Regression: all earlier Python checks and the bit-exact rebuild | all PASS | all PASS | Pass | tool commands |

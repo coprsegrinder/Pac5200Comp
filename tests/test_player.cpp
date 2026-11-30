@@ -7,7 +7,7 @@
 static const char *g_rom_path = nullptr;
 static const char *g_vector_path = nullptr;
 
-static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Tables &tables) {
+static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Tables &tables, pm::Output &) {
     using oracle::Result;
     if (v.name == "eat_dot") {
         pm::player::eat_dot(ram, tables);

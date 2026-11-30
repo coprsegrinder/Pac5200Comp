@@ -144,3 +144,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Equivalent mutation | A deliberate change of the code that does not change behaviour, so no test can catch it. |
 | Chase / scatter | The two phases of the ghost schedule (`phase_flag` 1 and 0): in the chase phase each ghost aims at its own target rule, in the scatter phase at its corner. |
 | Pot | One of the analogue stick axes the firmware copies to `$11-$18`; a value below `$40` or from `$A0` is a push (F-331). |
+| Register log | The ordered list of hardware register writes (address, value, scan line) that the core appends to `Output` instead of writing hardware; the platform layer replays it. |
+| Eyes | A ghost that was eaten (mode bit 6): it returns to the house as a pair of eyes. |

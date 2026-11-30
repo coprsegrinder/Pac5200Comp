@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of twenty-seven deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-41)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of forty-three deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-42)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -125,6 +125,22 @@ SOURCE_MUTATIONS = [
     ("a turn that is not a reversal is not noted in $86", "src/player/player.cpp", "ram_at(ram, 0x86) = 2;", "ram_at(ram, 0x86) = 0;", "test_player", "vectors"),
     ("DrawLives shows nothing for two lives", "src/common/lowlevel.cpp", "} else if (lives == 2) {", "} else if (lives == 4) {", "test_lowlevel", "vectors"),
     ("AddScoreFull draws the lives when no extra life was awarded", "src/common/lowlevel.cpp", "if (add_score(ram)) {", "if (!add_score(ram)) {", "test_lowlevel", "vectors"),
+    ("the power-pellet siren turns at $80 instead of $90", "src/sound/sound.cpp", "kHighest = 0x90;", "kHighest = 0x80;", "test_ghosts", "vectors"),
+    ("the eyes sound wraps at $18 instead of $17", "src/sound/sound.cpp", "kLast = 0x17;", "kLast = 0x18;", "test_ghosts", "vectors"),
+    ("the eating sound has seven steps", "src/sound/sound.cpp", "kSweepLength = 6;", "kSweepLength = 7;", "test_ghosts", "vectors"),
+    ("the eating sound swaps the falling and rising sweeps", "src/sound/sound.cpp", "ram.var_00d4 != 0, ram.var_00d3", "ram.var_00d4 == 0, ram.var_00d3", "test_ghosts", "vectors"),
+    ("SilenceSound clears seven registers", "src/sound/sound.cpp", "for (unsigned i = 8; i-- > 0;)", "for (unsigned i = 7; i-- > 0;)", "test_ghosts", "vectors"),
+    ("the house door is column $7D", "src/ghosts/ghosts.cpp", "kDoorColumn = 0x7C;", "kDoorColumn = 0x7D;", "test_ghosts", "vectors"),
+    ("the eyes at home are mode $45", "src/ghosts/ghosts.cpp", "kModeEyesHome = 0x44;", "kModeEyesHome = 0x45;", "test_ghosts", "vectors"),
+    ("the house middle row is $75", "src/ghosts/ghosts.cpp", "kHouseRow = 0x74;", "kHouseRow = 0x75;", "test_ghosts", "vectors"),
+    ("a ghost in the house turns at row $71 instead of $70", "src/ghosts/ghosts.cpp", "ram.actor_y[object] == 0x70) {", "ram.actor_y[object] == 0x71) {", "test_ghosts", "vectors"),
+    ("the pellets blink every 8 passes instead of 16", "src/ghosts/ghosts.cpp", "ram.pass_counter & 0x0F;", "ram.pass_counter & 0x07;", "test_ghosts", "vectors"),
+    ("the bonus appears after 81 dots", "src/ghosts/ghosts.cpp", "dots != 80 &&", "dots != 81 &&", "test_ghosts", "vectors"),
+    ("the bonus is shown 193 passes too long", "src/ghosts/ghosts.cpp", "ram.var_007b = 0xC0;", "ram.var_007b = 0xC1;", "test_ghosts", "vectors"),
+    ("the release test looks at the frightened bit as well", "src/ghosts/ghosts.cpp", "(ram.ghost_mode[object] & 0x7F) != 0", "(ram.ghost_mode[object] & 0xFF) != 0", "test_ghosts", "vectors"),
+    ("the ghost that is home keeps five bits of its mode", "src/ghosts/ghosts.cpp", "ram.ghost_mode[object] & 0x0F)", "ram.ghost_mode[object] & 0x1F)", "test_ghosts", "vectors"),
+    ("ghosts leave the house every eighth pass", "src/ghosts/ghosts.cpp", "(ram.pass_counter & 3) == 0", "(ram.pass_counter & 7) == 0", "test_ghosts", "vectors"),
+    ("ghost 3 returns to X $89", "src/ghosts/ghosts.cpp", "ram.ghost_target_x[3] = 0x88;", "ram.ghost_target_x[3] = 0x89;", "test_ghosts", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

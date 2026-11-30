@@ -1,0 +1,17 @@
+#pragma once
+// The addresses of the hardware registers the game writes (F-269, F-282): GTIA at `$C000`, POKEY at `$E800` on the
+// 5200. The core never touches them; it appends (address, value) to the frame's register log (`write_register`).
+#include <cstdint>
+
+namespace pm::hw {
+constexpr std::uint16_t kHposp0 = 0xC000; // + object: horizontal position of player 0-3
+constexpr std::uint16_t kAudf1 = 0xE800;
+constexpr std::uint16_t kAudc1 = 0xE801;
+constexpr std::uint16_t kAudf2 = 0xE802;
+constexpr std::uint16_t kAudc2 = 0xE803;
+constexpr std::uint16_t kAudf3 = 0xE804;
+constexpr std::uint16_t kAudc3 = 0xE805;
+constexpr std::uint16_t kAudf4 = 0xE806;
+constexpr std::uint16_t kAudc4 = 0xE807;
+constexpr std::uint16_t kAudctl = 0xE808;
+} // namespace pm::hw

@@ -7,7 +7,7 @@
 static const char *g_rom_path = nullptr;
 static const char *g_vector_path = nullptr;
 
-static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Tables &tables) {
+static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Tables &tables, pm::Output &) {
     using oracle::Result;
     bool ok = true;
     if (v.name == "speed_step") {

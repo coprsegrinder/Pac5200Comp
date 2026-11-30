@@ -1,6 +1,8 @@
 #include "pm/ghosts/ghosts.hpp"
 
 #include "pm/common/lowlevel.hpp"
+#include "pm/ram_access.hpp"
+#include "pm/sound/sound.hpp"
 #include "pm/types.hpp"
 
 namespace pm::ghosts {
@@ -173,6 +175,224 @@ void update_ghost_targets(Ram &ram, const Tables &t, std::uint8_t random) {
         }
     } else { // the first ghost always chases the player
         target_player(ram, 0);
+    }
+}
+
+namespace {
+
+constexpr std::uint8_t kEyesBit = 0x40;      // `ghost_mode` bit 6: the eyes, a ghost that was eaten
+constexpr std::uint8_t kDoorColumn = 0x7C;   // X of the house door
+constexpr std::uint8_t kDoorRow = 0x64;      // Y of the door; ghosts leave the house upward to it
+constexpr std::uint8_t kHouseRow = 0x74;     // Y of the house's middle row
+constexpr std::uint8_t kModeEyesHome = 0x44; // the eyes have arrived at the door
+constexpr std::uint8_t kPaletteShadow = 0x08;
+
+// `$964E`: sets the direction; the eyes are moved to their target, the others stepped.
+void house_move(Ram &ram, const Tables &t, unsigned object, std::uint8_t direction) {
+    ram.actor_dir[object] = direction;
+    if ((ram.ghost_mode[object] & kEyesBit) != 0) {
+        move_ghost_to_target(ram, t, object);
+    } else {
+        common::step_object(ram, object);
+    }
+}
+
+// `$965B`: the ghost is home: its mode keeps the low nibble and its colour is restored.
+void restore_ghost(Ram &ram, const Tables &t, unsigned object) {
+    ram.ghost_mode[object] = static_cast<std::uint8_t>(ram.ghost_mode[object] & 0x0F);
+    ram_at(ram, static_cast<std::uint16_t>(kPaletteShadow + object)) = palette_colour(t, object);
+}
+
+// `$96DC`: a ghost waiting in the house bounces between rows `$70` and `$78`, two steps a pass.
+void bounce_in_house(Ram &ram, unsigned object) {
+    if (ram.actor_dir[object] == dir::kUp) {
+        if (ram.actor_y[object] == 0x70) {
+            ram.actor_dir[object] = dir::kDown;
+        }
+    } else if (ram.actor_y[object] == 0x78) {
+        ram.actor_dir[object] = dir::kUp;
+    }
+    common::step_object(ram, object);
+    common::step_object(ram, object);
+}
+
+// The three ways out of the house, by ghost: ghost 3 walks left to the door, ghost 2 right, the others are there.
+void leave_house(Ram &ram, const Tables &t, unsigned object) {
+    if (object == 3) {
+        house_exit_left(ram, t, 3);
+    } else if (object == 2) {
+        house_exit_right(ram, t, 2);
+    } else {
+        house_exit(ram, t, object);
+    }
+}
+
+} // namespace
+
+void house_exit(Ram &ram, const Tables &t, unsigned object) {
+    if (ram.actor_y[object] == kDoorRow) {
+        const std::uint8_t mode =
+            static_cast<std::uint8_t>((ram.ghost_mode[object] & ghost_mode::kFrightenedBit) | ghost_mode::kNormal);
+        ram.actor_dir[object] = (mode & ghost_mode::kFrightenedBit) != 0 ? dir::kRight : dir::kLeft;
+        ram.ghost_mode[object] = mode;
+        return;
+    }
+    house_move(ram, t, object, dir::kUp);
+}
+
+void house_exit_right(Ram &ram, const Tables &t, unsigned object) {
+    if (ram.actor_x[object] == kDoorColumn) {
+        house_exit(ram, t, object);
+    } else {
+        house_move(ram, t, object, dir::kRight);
+    }
+}
+
+void house_exit_left(Ram &ram, const Tables &t, unsigned object) {
+    if (ram.actor_x[object] == kDoorColumn) {
+        house_exit(ram, t, object);
+    } else {
+        house_move(ram, t, object, dir::kLeft);
+    }
+}
+
+void eyes_return(Ram &ram, const Tables &t, unsigned object) {
+    if (ram.actor_y[object] != kHouseRow) {
+        ram.ghost_target_y[object] = kHouseRow;
+        house_move(ram, t, object, dir::kDown);
+        return;
+    }
+    if (object == 2) {
+        ram.ghost_target_x[2] = 0x70;
+        if (ram.actor_x[2] != 0x70) {
+            house_move(ram, t, 2, dir::kLeft);
+            return;
+        }
+    } else if (object == 3) {
+        ram.ghost_target_x[3] = 0x88;
+        if (ram.actor_x[3] != 0x88) {
+            house_move(ram, t, 3, dir::kRight);
+            return;
+        }
+    }
+    restore_ghost(ram, t, object);
+}
+
+void release_ghosts(Ram &ram, const Tables &t) {
+    for (unsigned object = 1; object < kGhostCount; ++object) {
+        if ((ram.ghost_mode[object] & 0x7F) != 0) {
+            continue;
+        }
+        std::uint8_t &wait = ram_at(ram, static_cast<std::uint16_t>(0xA8 + object));
+        if (wait != 0) {
+            --wait;
+            bounce_in_house(ram, object);
+        } else {
+            leave_house(ram, t, object);
+        }
+    }
+}
+
+void update_ghost_states(Ram &ram, const Tables &t, Output &out) {
+    ram.var_00d0 = 0;
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        const std::uint8_t mode = ram.ghost_mode[object];
+        if (mode == kModeEyesHome || (mode & kEyesBit) == 0 || object == ram.eaten_ghost) {
+            continue;
+        }
+        ++ram.var_00d0;
+        if (ram.actor_x[object] == kDoorColumn && ram.actor_y[object] == kDoorRow) {
+            if (ram.actor_dir[object] != dir::kUp) {
+                ram.ghost_mode[object] = kModeEyesHome; // arrived (an upward ghost first turns left and goes on)
+                continue;
+            }
+            ram.actor_dir[object] = dir::kLeft;
+        }
+        ram.ghost_target_x[object] = kDoorColumn;
+        ram.ghost_target_y[object] = kDoorRow;
+        move_ghost_to_target(ram, t, object);
+    }
+    if (ram.var_00d0 == 0) {
+        ram.var_00d1 = 0;
+    } else if (ram.var_00c3 == 0) {
+        sound::eyes_sound(ram, out);
+    }
+    for (unsigned object = kGhostCount; object-- > 0;) {
+        if ((ram.ghost_mode[object] & 0x04) == 0) {
+            continue;
+        }
+        if ((ram.ghost_mode[object] & kEyesBit) != 0) {
+            eyes_return(ram, t, object);
+        } else if ((ram.pass_counter & 3) == 0) {
+            leave_house(ram, t, object);
+        }
+    }
+}
+
+void blink_pellets(Ram &ram) {
+    constexpr std::uint16_t kSpot[4] = {0x7B, 0x9C, 0x283, 0x2A4}; // `screen_buf` offsets of the four pellets
+    const unsigned phase = ram.pass_counter & 0x0F;
+    if (phase == 0) {
+        ram.decode_temp = ram.pellet_mask[ram.current_player];
+        for (unsigned i = 0; i < 4; ++i) {
+            if ((ram.decode_temp & (1u << i)) != 0) {
+                ram.screen_buf[kSpot[i]] = kGlyphPellet;
+            }
+        }
+    } else if (phase == 8) {
+        for (const std::uint16_t spot : kSpot) {
+            ram.screen_buf[spot] = kGlyphEmpty;
+        }
+    }
+}
+
+void update_bonus(Ram &ram, const Tables &t) {
+    constexpr unsigned kShown = 0x1F3; // `screen_buf` offsets of the two bonus glyphs, and of the five score cells
+    constexpr unsigned kScoreCells = 0x1F1;
+    if (ram.var_007f != 0) { // the score of a caught bonus is displayed
+        if (ram.var_0080 != 0) {
+            --ram.var_0080;
+            return;
+        }
+        ram.var_007f = 0;
+        for (unsigned i = 0; i < 5; ++i) {
+            ram.screen_buf[kScoreCells + i] = 0;
+        }
+        return;
+    }
+    if (ram.var_007d == 0) { // not shown: appears after 80 and 160 dots
+        const unsigned player = ram.current_player;
+        const std::uint8_t dots = ram.dots_eaten_lo[player];
+        std::uint8_t &appeared = ram_at(ram, static_cast<std::uint16_t>(0x48 + player));
+        if (appeared == 0) {
+            if (dots != 80 && dots != 160) {
+                return;
+            }
+        } else if (appeared == 1) {
+            if (dots != 160) {
+                return;
+            }
+        } else {
+            return;
+        }
+        ++appeared;
+        const unsigned level = ram.level_count[player] >= 0x0C ? 0x0C : ram.level_count[player];
+        ram.screen_buf[kShown] = bonus_glyph(t, level);
+        ram.screen_buf[kShown + 1] = static_cast<std::uint8_t>(bonus_glyph(t, level) + 1);
+        ram.var_007d = 1;
+        ram.var_007b = 0xC0;
+        ram.var_007c = 2;
+        return;
+    }
+    if (ram.var_007c == 0 && ram.var_007b == 0) { // shown long enough
+        ram.screen_buf[kShown] = 0;
+        ram.screen_buf[kShown + 1] = 0;
+        ram.var_007d = 0;
+        return;
+    }
+    --ram.var_007b;
+    if (ram.var_007b == 0) {
+        --ram.var_007c;
     }
 }
 

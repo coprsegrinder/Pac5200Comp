@@ -71,3 +71,5 @@ Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang
 **Update (Step 40):** `tools/oracle_vectors.py` has four more generators (6,600 vectors; the routine's RANDOM read is given as the A register of the vector and as the simulator's hardware value); `tests/oracle.hpp` holds the vector loop shared by `test_lowlevel` and `test_ghosts`; `build_port.py --mutations` now compiles 16 mutated copies of the core.
 
 **Update (Step 41):** `tools/oracle_vectors.py` has four more generators (9,000 vectors; the pots at `$11-$18` and the maze rows of the screen buffer are poked, so the routines that read them need no hardware model); `tests/test_player.cpp`; `build_port.py --mutations` compiles 27 mutated copies of the core.
+
+**Update (Step 42):** the oracle vectors have an optional eighth field, the ROM's hardware register writes (`address:value`, in order); `tests/oracle.hpp` compares them with the core's register log (`Output`); `tools/oracle_vectors.py` makes 16,200 vectors; `build_port.py --mutations` compiles 43 mutated copies of the core (about five minutes, run it in the background).

@@ -109,3 +109,5 @@ All writes of the display-list pointer and shadow pointer are pairs of immediate
 | VDSLST (display-list interrupt vector) | `$84E3` (`$8497`) | constant | $854F | `$854F` code $854F (DliHandler_854F) |
 | VDSLST (display-list interrupt vector) | `$8682` (`$8665`) | constant | $85A2 | `$85A2` code $85A2 (DliFontSwitch) |
 | VKEYPD (keyboard vector) | `$83A7` (`$8391`) | constant | $85E5 | `$85E5` code $85E5 (KeyboardHandler) |
+
+**Correction (Step 33):** the display lists `$9EDF` and `$9F01` were named the other way round in this document and in Step 17: `$9EDF` is the title/menu list (now `DisplayListTitle`) and `$9F01` the maze list (`DisplayListMaze`) (F-261).

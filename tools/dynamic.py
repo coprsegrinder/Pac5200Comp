@@ -276,6 +276,33 @@ if __name__ == "__main__":
         for a in (0x8523, 0x853F, 0x8547, 0x854C):
             tp.append('bt -q %X "E%X %%d %%d" @frame @cclk' % (a, a))
         print(scenario(2200, [(700, KEY_START)], [f1, f2] + tp, ["? @frame"], "cycles", 1500))
+    elif what in ("replay", "replay2"):
+        # Stage 63/64: RAM images at two consecutive firmware vertical-blank entries (the state before and after one
+        # main-loop pass) for four places in a game with stick input, plus every hardware write with its frame
+        w = ar.WORK
+        sticks = [(1000, 1200, 0x20, 0x72), (1200, 1400, 0xC0, 0x72), (1400, 1600, 0x72, 0x20), (1600, 1800, 0x72, 0xC0)]
+        places = (1100, 1250, 1500, 1700)
+        last = 1800
+        if what == "replay2":
+            sticks += [(1800, 2000, 0x20, 0x72), (2000, 2200, 0x72, 0x20), (2200, 2400, 0xC0, 0x72), (2400, 2600, 0x72, 0xC0)]
+            places = (1950, 2100, 2300, 2500)
+            last = 2650
+        setup = ['bt -q FCB8 "V %d" @frame',
+                 'bta -q w C000 L20 "H %04X %02X %04X %d" address value pc @frame',
+                 'bta -q w D400 L10 "H %04X %02X %04X %d" address value pc @frame',
+                 'bta -q w E800 L10 "H %04X %02X %04X %d" address value pc @frame']
+        for k, n in enumerate(places):
+            fl, fr = 2 + 2 * k, 3 + 2 * k
+            setup.append('bx -n "pc=$FCB8 and @frame>=%d and @t%d=$00" "r @t%d $01; r @t%d @frame; .writemem %s 0 L4000"'
+                         % (n, fl, fl, fr, ar.q(w + "/ram_%da.bin" % k)))
+            setup.append('bx -n "pc=$FCB8 and @t%d=$01 and @frame>@t%d" "r @t%d $02; .writemem %s 0 L4000"'
+                         % (fl, fr, fl, ar.q(w + "/ram_%db.bin" % k)))
+        print(scenario(last, [(700, KEY_START)], setup, ["? @frame"], what, 1200, sticks))
+    elif what == "raster":
+        # Stage 64: every write to GTIA/ANTIC with the frame and the ANTIC vertical position (title screen and play)
+        setup = ['bta -q w C000 L20 "R %04X %02X %04X %d %d" address value pc @frame vpos',
+                 'bta -q w D400 L10 "R %04X %02X %04X %d %d" address value pc @frame vpos']
+        print(scenario(1110, [(700, KEY_START)], setup, ["? @frame"], "raster", 900))
     elif what == "fw":
         w = ar.WORK
         setup = ['bta -q w 0 L100 "Z %04X %02X %04X %d" address value pc @frame',

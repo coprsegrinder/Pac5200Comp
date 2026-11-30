@@ -124,3 +124,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Pass | One run of the main loop from the frame wait to the jump back (one per frame). |
 | Hand-over | The moment the firmware jumps to the cartridge's `Start` after its boot banner (frame 260). |
 | Replay | Running the ROM's own code in the simulator from an observed machine state and comparing the result with the emulator. |
+| DLI | Display-list interrupt: an interrupt ANTIC raises at the last scan line of a flagged display-list entry; the game uses it to change the font and colours down the screen. |
+| Junction mask | The set of directions open at a maze junction point, returned by JunctionDirections. |
+| Request | The direction the stick asks for (`$8A`), as opposed to the direction the player moves in (`ActorDir[4]`). |

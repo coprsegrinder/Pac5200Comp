@@ -165,8 +165,8 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `RamFontGlyphs` | `$9E5B` | data, inferred | 32 raw bytes = 4 glyphs copied to RamFontA+$A8 (F-073). |
 | `Str_By_James` | `$9E7B` | data, inferred | Screen-code text "BY JAMES" (16 bytes). |
 | `Str_Andreasen` | `$9E8B` | data, inferred | Screen-code text "ANDREASEN" (16 bytes). |
-| `DisplayListGame` | `$9EDF` | data, inferred | Game-screen display list (F-071). |
-| `DisplayListTitle` | `$9F01` | data, inferred | Title/menu display list: score line and 23 mode-4 lines (F-071). |
+| `DisplayListTitle` | `$9EDF` | display list, inferred | Title, menu and game-over display list: score line, text lines in modes 6 and 7, a mode-4 line (5 display-list interrupts); named DisplayListGame before Step 33 (F-071, F-261). |
+| `DisplayListMaze` | `$9F01` | display list, inferred | Maze display list: score line and 23 mode-4 lines (4 display-list interrupts), selected at game start; named DisplayListTitle before Step 33 (F-071, F-261). |
 | `Str_Player_Game` | `$9F24` | data, inferred | Screen-code text "PLAYER GAME" (11 bytes). |
 | `Str_Press_1_2` | `$9F2F` | data, inferred | Screen-code text "PRESS 1-2 PLAYER" (16 bytes). |
 | `Str_Press_Game_Level` | `$9F3F` | data, inferred | Screen-code text "PRESS GAME LEVEL" (16 bytes). |

@@ -210,6 +210,46 @@ if __name__ == "__main__":
                   (1200, KEY_PAUSE), (1500, KEY_RESET)]
             keyw = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a for a in ("21 L3", "79 L1", "63 L10", "F1 L3")]
             print(scenario(1800, pr, keyw, stop, "keys", 500))
+    elif what in ("corr", "twop", "lvl"):
+        w = ar.WORK
+        zp = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a
+              for a in ("21 L29", "4C L92", "DE L22", "202A L6", "2039 L6", "2047 L6")]
+        stop = ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin")]
+        if what == "corr":
+            sticks = [(1000, 1200, 0x20, 0x72), (1200, 1400, 0xC0, 0x72), (1400, 1600, 0x72, 0x20), (1600, 1800, 0x72, 0xC0),
+                      (1800, 2000, 0x20, 0x72), (2000, 2200, 0x72, 0x20), (2200, 2400, 0xC0, 0x72), (2400, 2600, 0x72, 0xC0)]
+            print(scenario(2600, [(700, KEY_START)], regtrace_commands() + zp, stop, "corr", 900, sticks))
+        elif what == "twop":
+            print(scenario(3600, [(400, KEY_PLAYERS), (700, KEY_START)], [".pathrecord on"] + zp, stop + [".pathdump " + ar.q(w + "/paths.txt")], "twop", 900))
+        else:
+            pr = [(400, KEY_LEVEL), (440, KEY_LEVEL), (480, KEY_LEVEL), (700, KEY_START)]
+            print(scenario(2500, pr, [".pathrecord on"] + zp, stop + [".pathdump " + ar.q(w + "/paths.txt")], "lvl", 800))
+    elif what == "clear":
+        w = ar.WORK
+        zp = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a
+              for a in ("21 L29", "4C L92", "DE L22", "202A L6", "2039 L6", "2047 L6")]
+        # scripted edge case: make the dot counter one short of a cleared board ($3E:$3C = $0103; the board is
+        # cleared when the counter reaches $0104, F-240), then let the player eat the next dot
+        force = 'bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"'
+        print(scenario(4200, [(700, KEY_START)], [force, ".pathrecord on"] + zp,
+                       ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin"), ".pathdump " + ar.q(w + "/paths.txt")], "clear", 1200))
+    elif what == "clear2":
+        w = ar.WORK
+        zp = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a
+              for a in ("21 L29", "4C L92", "DE L22", "202A L6", "2039 L6", "2047 L6")]
+        # two scripted board clears: the second one in the board that follows the first
+        f1 = 'bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"'
+        f2 = 'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"'
+        print(scenario(3400, [(700, KEY_START)], [f1, f2, ".pathrecord on"] + zp,
+                       ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin"), ".pathdump " + ar.q(w + "/paths.txt")], "clear2", 1200))
+    elif what == "seq":
+        w = ar.WORK
+        f1 = 'bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"'
+        f2 = 'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"'
+        hw = ['bta -q w E800 L8 "H %04X %02X %04X %d" address value pc @frame',
+              'bta -q w 231E L1 "Z %04X %02X %04X %d" address value pc @frame',
+              'bt -q 73E3 "S %d"  @frame']
+        print(scenario(2100, [(700, KEY_START)], [f1, f2] + hw, ["? @frame"], "seq", 900))
     elif what == "fw":
         w = ar.WORK
         setup = ['bta -q w 0 L100 "Z %04X %02X %04X %d" address value pc @frame',

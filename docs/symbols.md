@@ -49,7 +49,14 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `TitleState` | `$21` | game zero page, inferred | 0 = game running, non-zero = title/menu; start-up sets 1, the menu advances it to 2, START clears it (F-150, F-157) |
 | `TwoPlayerFlag` | `$22` | game zero page, inferred | 0/1, toggled only by the 1-2 player key in the menu; read where the game chooses one- or two-player set-up (F-151, F-157) |
 | `GameLevel` | `$23` | game zero page, inferred | game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157) |
-| `PlayerSwitchDelay` | `$2D` | game zero page, inferred | countdown loaded with $30 when a player switch starts; the switch routine waits for it to reach 0 (F-158) |
+| `PlayerSwitchDelay` | `$2D` | game zero page, inferred | general delay counter: loaded with $30 when a player switch starts (48 frames, 64 at level 4) and also used by the start jingle (F-158, F-244) |
+| `BoardCleared` | `$2E` | game zero page, inferred | set to 1 by the 260th dot (`$928D`), cleared when the next board starts (`$8CA4`) (F-241) |
+| `ClearPhase` | `$2F` | game zero page, inferred | phase 1-4 of the board-cleared sequence; phase 3 lasts about 600 frames in the second cleared board (intermission, F-242) |
+| `LevelCount` | `$38` (+2) | game zero page, inferred | boards cleared by each player; incremented at the board change (`$8C9A`) (F-241) |
+| `DotsEatenLo` | `$3C` (+2) | game zero page, inferred | dots eaten by each player, low byte; with `DotsEatenHi` a 16-bit count, the board is cleared at 260 (F-241) |
+| `DotsEatenHi` | `$3E` (+2) | game zero page, inferred | dots eaten by each player, high byte |
+| `RoundParams` | `$57` (+7) | game zero page, inferred | seven per-board parameters loaded at every round start from `LevelParams` column k (index k*4 + `LevelClass`) (F-243) |
+| `LevelClass` | `$E6` | game zero page, inferred | row of `LevelParams` used for the round parameters (F-243) |
 | `DecodeTemp` | `$32` | game zero page, inferred | temporary of the stream decoders (run count / flag byte), $842A and $86CC |
 | `CurrentPlayer` | `$33` | game zero page, inferred | 0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158) |
 | `PlayerLives` | `$34` | game zero page, inferred | lives of each player: set to 3 at the start of a game ($8E07), incremented by the extra-life rule of AddScore (F-196) |
@@ -103,6 +110,7 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `SoundRecords` | `$7EE0` | data, inferred | 59 records of 4 bytes: AUDF1, AUDC1, AUDF2, AUDC2 (F-083). |
 | `PackedStream1` | `$8003` | data, inferred | Compressed stream, decoder B, 808 bytes out at RamFontB (F-084). |
 | `PackedStream2` | `$81E1` | data, inferred | Compressed stream, decoder A, 920 bytes out at TitleMaster (F-084). |
+| `IntermissionSetup` | `$7200` | code, inferred | Builds the intermission screen in the board-cleared sequence of the second cleared board; followed by the sound sequencer and the animation routines (F-242). |
 | `Start` | `$8386` | code, inferred | Game start-up: sets vectors and video, unpacks the streams, builds the screens and runs the game (F-042, F-087). |
 | `DecoderA` | `$842A` | code, inferred | Decoder A loop: literal / run / packed-triple stream, input InPtr, output OutPtr, ends at $FF (F-084). |
 | `WaitFrame_84CF` | `$84CF` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |

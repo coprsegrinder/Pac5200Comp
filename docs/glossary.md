@@ -118,3 +118,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Heat map | The emulator's record of which addresses the CPU read and wrote during a run. |
 | Reference watch | A harmless memory-write tracepoint that every key-injection run must contain, because without one Altirra starts the injected game half-initialised. |
 | Round | One life of the player: from a round start (lives decremented) to the next death. |
+| Board | One maze with its 260 dots; clearing it starts the next board (and, after the second, an intermission). |
+| Intermission | The cut scene with music that plays after the second cleared board (phase 3 of the board-cleared sequence). |
+| Scripted poke | A debugger write that sets one game variable to reach a state, labelled as such in every result. |

@@ -81,7 +81,14 @@ OS_VECTORS = {0x0200: "VINTER", 0x0202: "VVBLKI", 0x0204: "VVBLKD", 0x0206: "VDS
               0x0218: "VTIMR2", 0x021A: "VTIMR4"}
 
 # ---------------------------------------------------------------- game zero-page variables (inferred; evidence in the comment)
-GAME_ZP = {0x20: ("DliStep", 1, "display-list interrupt counter within a frame; cleared by the VBI handler (F-087, $85A2)"),
+GAME_ZP = {0x2E: ("BoardCleared", 1, "set to 1 by the 260th dot ($928D), cleared when the next board starts ($8CA4) (F-241)"),
+           0x2F: ("ClearPhase", 1, "phase 1-4 of the board-cleared sequence; phase 3 lasts about 600 frames in the second cleared board (intermission, F-242)"),
+           0x38: ("LevelCount", 2, "boards cleared by each player; incremented at the board change ($8C9A) (F-241)"),
+           0x3C: ("DotsEatenLo", 2, "dots eaten by each player, low byte; with DotsEatenHi a 16-bit count, the board is cleared at 260 ($0104) (F-241)"),
+           0x3E: ("DotsEatenHi", 2, "dots eaten by each player, high byte"),
+           0x57: ("RoundParams", 7, "seven per-board parameters loaded at every round start from LevelParams column k (index k*4 + LevelClass) (F-243)"),
+           0xE6: ("LevelClass", 1, "row of LevelParams used for the round parameters: 0 for boards 0 and 1, 2 for level setting 4 (F-243)"),
+           0x20: ("DliStep", 1, "display-list interrupt counter within a frame; cleared by the VBI handler (F-087, $85A2)"),
            0x32: ("DecodeTemp", 1, "temporary of the stream decoders (run count / flag byte), $842A and $86CC"),
            0x44: ("InPtr", 2, "stream decoder input pointer (low, high); set from immediates before each stream (F-084)"),
            0x46: ("OutPtr", 2, "stream decoder output pointer"),
@@ -126,6 +133,7 @@ RAM_AREAS = [(0x0480, 0x40, "DlRam", "RAM display list, filled from the ROM temp
 
 # ---------------------------------------------------------------- code names (program addresses; inferred)
 CODE_NAMES = {
+    0x7200: ("IntermissionSetup", "Builds the intermission screen: runs in the board-cleared sequence of the second cleared board, followed by the sound sequencer and the animation routines (F-242)."),
     0x8386: ("Start", "Game start-up: sets vectors and video, unpacks the streams, builds the screens and runs the game (F-042, F-087)."),
     0x85D1: ("VBlankHandler", "Deferred vertical-blank handler installed in VVBLKD: clears DliStep and FrameWait, selects the firmware font, counts frames in VblCount (F-087)."),
     0x85E5: ("KeyboardHandler", "Keyboard continuation handler installed in VKEYPD: debounces with VblCount, stores the key in KeyCode, dispatches on key codes $0A-$0E (F-087)."),

@@ -25,6 +25,7 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   Step 47: vertical_blank $85D1, key_event $85E5, dli_game $854F, dli_title $85A2, dli_intermission $751C, main_pass $850F (to MainLoop $850B or
   IntermissionSetup $7200), title_step $8719, title_setup $8665, clear_scores_one_player $8696, clear_scores_two_players $86B2, easter_egg $9786,
   start_game $8497 as a chain (wait at $84CF).
+  Step 48: boot_cold $8386 and boot_warm $8391 (stopped where the ROM falls into $8497).
   Step 46: intermission_chain: IntermissionSetup $7200 as a chain of frames, one vector per wait point $7228, $72A9, $73A6, $73B4 (X in = the resume
   point, cmp = start or chain, stopped = the wait head the frame ended at, 0 at the final rts).
   The optional eighth field lists the hardware register writes (address:value).
@@ -988,7 +989,29 @@ def start_game_chain(rng):
     return lines
 
 
-HEAVY = ['make_main_pass', 'title_step', 'title_setup', 'start_game_chain', 'game_step', 'copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
+def boot_case(name, entry):
+    def case(rng):
+        pokes = {}
+        sparse(rng, pokes, 0x20, 0xE0, 80)
+        sparse(rng, pokes, 0x2000, 0x100, 60)
+        sparse(rng, pokes, 0x1800, 0x400, 30)
+        sparse(rng, pokes, 0x3000, 0x400, 30)
+        sparse(rng, pokes, 0x0800, 0x400, 30)
+        sparse(rng, pokes, 0x0C00, 0x400, 20)
+        pokes[0x00] = rng.randrange(256)
+        pokes[0x07] = rng.randrange(256)
+        for k in (0x0204, 0x0205, 0x020A, 0x020B, 0x05, 0x06):
+            pokes[k] = rng.randrange(256)
+        return run_case(name, "", entry, regs(rng), pokes, stop_at={0x8497})
+    case.__name__ = name
+    return case
+
+
+boot_cold = boot_case("boot_cold", 0x8386)
+boot_warm = boot_case("boot_warm", 0x8391)
+
+
+HEAVY = ['boot_cold', 'boot_warm', 'make_main_pass', 'title_step', 'title_setup', 'start_game_chain', 'game_step', 'copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
 HEAVY_COUNT = 110
 
 
@@ -1015,7 +1038,8 @@ CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_g
          resume_game, siren_sound, draw_pellets, update_frightened, death_animation_step, draw_death,
          game_step, intermission_chain,
          vertical_blank, key_event, dli_game, dli_title, dli_intermission, make_main_pass, title_step, title_setup, clear_scores_one_player,
-         clear_scores_two_players, easter_egg, start_game_chain]
+         clear_scores_two_players, easter_egg, start_game_chain,
+         boot_cold, boot_warm]
 
 
 def main(argv):

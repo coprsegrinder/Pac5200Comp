@@ -155,3 +155,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Chain (oracle) | A sequence of vectors in which each continues from the ROM's RAM of the previous one, used for routines that run over many frames. |
 | Key action | What a key event asks of the frame driver beyond RAM changes: start a new game (`$8497`) or restart everything (`$8391`). |
 | Main pass | One run of the main loop's body after the vertical-blank handler has cleared `FrameWait`: the title step or the game step. |
+| Coverage table | `docs/function-coverage.md`: each of the 107 functions of the ROM against the C++ function and the vector case that checks it. |

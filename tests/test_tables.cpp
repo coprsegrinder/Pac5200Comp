@@ -113,6 +113,7 @@ PM_TEST(table_addresses_are_starts_of_known_tables) {
                           {"text_press_game_level", pm::table::kTextPressGameLevel, 16},
                           {"text_play_game", pm::table::kTextPlayGame, 9},
                           {"secret_keys", pm::table::kSecretKeys, 7},
+                          {"text_high_score", pm::table::kTextHighScore, 10},
                           {"reverse_direction", pm::table::kReverseDirection, 9},
                           {"phase_seconds_0", pm::table::kPhaseSeconds, 4},
                           {"phase_seconds_1", pm::table::kPhaseSeconds + 4, 4},

@@ -4,6 +4,7 @@
 // of a game (`$8497`) or the start-up (`$8391`), the main pass where it returns to `MainLoop` (`$850B`) or asks for the
 // intermission (`$7200`).
 #include "oracle.hpp"
+#include "pm/boot/boot.hpp"
 #include "pm/frontend/frontend.hpp"
 #include "pm/interrupts/interrupts.hpp"
 #include "pm/main_loop/main_loop.hpp"
@@ -49,6 +50,8 @@ static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Ta
         pm::frontend::clear_scores_two_players(ram);
     } else if (v.name == "easter_egg") {
         pm::frontend::easter_egg(ram, tables);
+    } else if (v.name == "boot_cold" || v.name == "boot_warm") {
+        pm::boot::boot(ram, tables, out, v.name == "boot_cold");
     } else if (v.name == "start_game") {
         if (v.extra != "chain") {
             start_resume = pm::main_loop::StartResume();
@@ -75,7 +78,7 @@ PM_TEST(rom_interrupts_front_end_and_main_pass_equal_the_cpp_translations) {
         PM_CHECK(c.cases >= 100);
         PM_CHECK(c.bad == 0);
     }
-    PM_CHECK(counts.size() == 12);
+    PM_CHECK(counts.size() == 14);
 }
 
 int main(int argc, char **argv) {

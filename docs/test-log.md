@@ -313,3 +313,10 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-305 | 2026-11-30 | 47 | A | Coverage of the 1,000 main-pass vectors | all branches | 576 title steps, 221 paused, 336 game steps, 9 intermission requests | Pass | vector file |
 | T-306 | 2026-11-30 | 47 | A | Table check of the new addresses (character-set table, palette, colours, ten strings, level glyphs, secret keys) | equal | equal | Pass | `test_tables` |
 | T-307 | 2026-11-30 | 47 | A | Regression: all earlier Python checks and the bit-exact rebuild | all PASS | all PASS | Pass | tool commands |
+| T-308 | 2026-11-30 | 48 | A | 45,577 oracle vectors (45,357 earlier and 220 of the start-up): whole RAM image, register writes, the pointers the decoders leave | 0 differences | 0 differences at the first run | Pass | `test_front` and the nine earlier vector tests |
+| T-309 | 2026-11-30 | 48 | A | Mutation tests: the 142 of Steps 38-47 and 13 new faults in the start-up and the decoder; four deliberate faults of `tools/coverage.py` (a missing function, a missing C++ function, a missing vector case, an unknown covering entry) | each detected | 159 of 159 mutations and 4 of 4 checker faults detected | Pass | `build_port.py --mutations`, `coverage.py` |
+| T-310 | 2026-11-30 | 48 | A | The oracle vector file is reproducible; the first 32,590 lines and the table file equal those of Step 47 | same hashes | `a612342b...`, tables `da85d31d...` | Pass | `oracle_vectors.py` |
+| T-311 | 2026-11-30 | 48 | A | Four presets: warnings as errors, thirteen CTest tests, format (52 files), layout, layers (26 module files) | all pass | all pass | Pass | `build_port.py` |
+| T-312 | 2026-11-30 | 48 | A | `tools/coverage.py --check`: 107 functions accounted for | PASS | PASS (79 translated, 20 parts, 7 replaced, 1 firmware) | Pass | `coverage.py` |
+| T-313 | 2026-11-30 | 48 | A | Table check of the high-score label | equal | equal | Pass | `test_tables` |
+| T-314 | 2026-11-30 | 48 | A | Regression: all earlier Python checks and the bit-exact rebuild | all PASS | all PASS | Pass | tool commands |

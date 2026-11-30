@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and forty-two deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-47)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and fifty-five deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-48)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -240,6 +240,19 @@ SOURCE_MUTATIONS = [
     ("a new game's priority is $12", "src/main_loop/main_loop.cpp", "write_register(out, hw::kPrior, 0x11);", "write_register(out, hw::kPrior, 0x12);", "test_front", "vectors"),
     ("a new game's interrupt vector is $854E", "src/main_loop/main_loop.cpp", "ram_at(ram, 0x0206) = 0x4F;", "ram_at(ram, 0x0206) = 0x4E;", "test_front", "vectors"),
     ("a new game's display list is $9E01", "src/main_loop/main_loop.cpp", "ram_at(ram, 0x06) = 0x9F; // SDLSTH", "ram_at(ram, 0x06) = 0x9E; // SDLSTH", "test_front", "vectors"),
+    ("the interrupt mask shadow is $41", "src/boot/boot.cpp", "ram.pokmsk = 0x40;", "ram.pokmsk = 0x41;", "test_front", "vectors"),
+    ("IRQEN is $41", "src/boot/boot.cpp", "write_register(out, kIrqen, 0x40);", "write_register(out, kIrqen, 0x41);", "test_front", "vectors"),
+    ("the DMA shadow is $3F", "src/boot/boot.cpp", "ram_at(ram, 0x07) = 0x3E;", "ram_at(ram, 0x07) = 0x3F;", "test_front", "vectors"),
+    ("the player/missile memory is at $2100", "src/boot/boot.cpp", "write_register(out, hw::kPmbase, 0x20);", "write_register(out, hw::kPmbase, 0x21);", "test_front", "vectors"),
+    ("the high score's last digit is cleared", "src/boot/boot.cpp", "if (x < 0x39 || x >= 0x3F) {", "if (x < 0x39 || x >= 0x3E) {", "test_front", "vectors"),
+    ("the pass counter shadow is one off", "src/boot/boot.cpp", "ram.pass_counter - 1)", "ram.pass_counter + 1)", "test_front", "vectors"),
+    ("the zero page is cleared from $21", "src/boot/boot.cpp", "for (unsigned x = 0x20; x < 0x100; ++x) {", "for (unsigned x = 0x21; x < 0x100; ++x) {", "test_front", "vectors"),
+    ("decoder B leaves DecodeTemp 2", "src/boot/boot.cpp", "ram.decode_temp = decoder_a ? 0xFF : 0x03;", "ram.decode_temp = decoder_a ? 0xFF : 0x02;", "test_front", "vectors"),
+    ("decoder B's end pointer is one past the terminator", "src/common/decode.cpp", "*end = static_cast<std::uint16_t>(p - 1);", "*end = p;", "test_front", "vectors"),
+    ("the vertical-blank vector is $85D2", "src/boot/boot.cpp", "ram_at(ram, 0x0204) = 0xD1;", "ram_at(ram, 0x0204) = 0xD2;", "test_front", "vectors"),
+    ("a cold start clears the wrong high-score bytes", "src/boot/boot.cpp", "ram.score_line[0x39 + x] = 0;", "ram.score_line[0x3A + x] = 0;", "test_front", "vectors"),
+    ("the raw glyphs go one byte off", "src/boot/boot.cpp", "kRawGlyphsTarget = 0x18A8;", "kRawGlyphsTarget = 0x18A9;", "test_front", "vectors"),
+    ("the title state is set to 2", "src/boot/boot.cpp", "++ram.title_state;", "ram.title_state += 2;", "test_front", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

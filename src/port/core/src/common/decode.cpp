@@ -2,12 +2,16 @@
 
 namespace pm::common {
 
-std::size_t decode_a(const Tables &t, std::uint16_t start, std::uint8_t *out, std::size_t capacity) {
+std::size_t decode_a(const Tables &t, std::uint16_t start, std::uint8_t *out, std::size_t capacity,
+                     std::uint16_t *end) {
     std::size_t n = 0;
     std::uint16_t p = start;
     for (;;) {
         const std::uint8_t b = t.at(p);
         if (b == 0xFF) {
+            if (end != nullptr) {
+                *end = p;
+            }
             return n;
         }
         std::uint8_t pieces[3];
@@ -38,13 +42,17 @@ std::size_t decode_a(const Tables &t, std::uint16_t start, std::uint8_t *out, st
     }
 }
 
-std::size_t decode_b(const Tables &t, std::uint16_t start, std::uint8_t *out, std::size_t capacity) {
+std::size_t decode_b(const Tables &t, std::uint16_t start, std::uint8_t *out, std::size_t capacity,
+                     std::uint16_t *end) {
     std::size_t n = 0;
     std::uint16_t p = start;
     for (;;) {
         const std::uint8_t b = t.at(p);
         p = static_cast<std::uint16_t>(p + 1);
         if (b == 0xFF) {
+            if (end != nullptr) {
+                *end = static_cast<std::uint16_t>(p - 1);
+            }
             return n;
         }
         const std::uint8_t value = t.at(table_address(table::kDictionary, b & 0x3Fu));

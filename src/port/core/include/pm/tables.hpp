@@ -97,6 +97,7 @@ constexpr std::uint16_t kTextPress12 = 0x9F2F;          // 16
 constexpr std::uint16_t kTextPressGameLevel = 0x9F3F;   // 16
 constexpr std::uint16_t kTextPlayGame = 0x9F4F;         // 9
 constexpr std::uint16_t kSecretKeys = 0x97AD;           // 7: the key sequence of the credit screen
+constexpr std::uint16_t kTextHighScore = 0x9DB4;        // 10 screen codes of the high-score label
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {

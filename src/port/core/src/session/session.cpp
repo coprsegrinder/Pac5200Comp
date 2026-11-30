@@ -74,20 +74,21 @@ void clip_sprite(Ram &ram, unsigned object) {
 
 } // namespace
 
-void update_high_score(Ram &ram, unsigned x) {
+std::uint8_t update_high_score(Ram &ram, unsigned x) {
     for (unsigned y = 0; y < kScoreDigits; ++y) {
         const std::uint8_t mine = ram_at(ram, static_cast<std::uint16_t>(0x2000 + x + y));
         const std::uint8_t high = ram.score_line[kHighScoreOffset + y];
         if (mine < high) {
-            return;
+            return static_cast<std::uint8_t>(x + y);
         }
         if (mine > high) {
             for (unsigned k = y; k < kScoreDigits; ++k) {
                 ram.score_line[kHighScoreOffset + k] = ram_at(ram, static_cast<std::uint16_t>(0x2000 + x + k));
             }
-            return;
+            return static_cast<std::uint8_t>(x + kScoreDigits);
         }
     }
+    return static_cast<std::uint8_t>(x + kScoreDigits);
 }
 
 void wrap_sprites_in_tunnel(Ram &ram) {

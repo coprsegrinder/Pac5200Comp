@@ -22,6 +22,9 @@ The C++ test builds a RAM image from zeros plus the pokes, calls its translation
   round_setup $8DBB, draw_level_marks $8CB1, show_start_sprites $8D2C, resume_game $8A33, siren_sound $94B0, draw_pellets $9502,
   update_frightened $8F5F, death_animation_step $8E56, draw_death $8F06 (the nine with long lines make 110 vectors).
   Step 45: game_step $87D3 (the collision registers and RANDOM in the cmp field; stopped where it would call IntermissionSetup $7200).
+  Step 47: vertical_blank $85D1, key_event $85E5, dli_game $854F, dli_title $85A2, dli_intermission $751C, main_pass $850F (to MainLoop $850B or
+  IntermissionSetup $7200), title_step $8719, title_setup $8665, clear_scores_one_player $8696, clear_scores_two_players $86B2, easter_egg $9786,
+  start_game $8497 as a chain (wait at $84CF).
   Step 46: intermission_chain: IntermissionSetup $7200 as a chain of frames, one vector per wait point $7228, $72A9, $73A6, $73B4 (X in = the resume
   point, cmp = start or chain, stopped = the wait head the frame ended at, 0 at the final rts).
   The optional eighth field lists the hardware register writes (address:value).
@@ -760,7 +763,7 @@ def draw_death(rng):
     return run_case("draw_death", "", 0x8F06, regs(rng), pokes)
 
 
-def game_step(rng):
+def game_state(rng):
     """One pass of GameStep $87D3 in a scenario: title and labels, board clear, jingle, player switch, or play (with a
     ghost on the player, the bonus, the death, the eaten ghost)."""
     pokes = house_pokes(rng, [0, 1, 2, 3])
@@ -837,6 +840,11 @@ def game_step(rng):
     rnd = rng.randrange(256)
     cmp_text = "%02X,%02X,%02X,%02X" % (m1, m2, pf, rnd)
     hw = {0xC009: m1, 0xC00A: m2, 0xC002: pf, 0xE80A: rnd}
+    return pokes, hw, cmp_text
+
+
+def game_step(rng):
+    pokes, hw, cmp_text = game_state(rng)
     return run_case("game_step", cmp_text, 0x87D3, regs(rng), pokes, stop_at={0x7200}, hw_map=hw)
 
 
@@ -871,11 +879,124 @@ def intermission_chain(rng):
     return lines
 
 
-HEAVY = ['game_step', 'copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
+def vertical_blank(rng):
+    pokes = {0x20: rng.randrange(256), 0x4A: rng.randrange(256), 0x4B: rng.choice([0, 1, 9, 10, 0x7F, 0x80, 0xFF, rng.randrange(256)])}
+    return run_case("vertical_blank", "", 0x85D1, regs(rng), pokes, stop_at={0x85CB})
+
+
+def key_event(rng):
+    key = rng.choice(list(range(16)) * 2 + [rng.randrange(256)])
+    pokes = {0x4B: rng.choice([0, 5, 9, 10, 11, 0x7F, 0x80, rng.randrange(256)]), 0x21: rng.choice([0, 1, 2, 3, 4, 5, rng.randrange(256)]), 0x22: rng.randrange(2),
+             0x23: rng.choice([0, 1, 2, 3, 4, 5, 11, 12, 13, 0xFF, rng.randrange(256)]), 0x79: rng.choice([0, 0xFF]), 0xF1: rng.randrange(256), 0xF3: rng.randrange(256)}
+    if rng.random() < 0.4:                      # the menu keys on a menu screen with a key that counts
+        key = rng.choice([0x0A, 0x0B, 0x0B, 0x0B, 0x0C, 0x0D])
+        pokes[0x4B] = rng.choice([10, 11, 0x40, 0x80])
+        pokes[0x21] = rng.choice([2, 4, 2, 4, 1, 3, 0])
+        pokes[0x23] = rng.choice([0, 1, 2, 3, 4, 10, 11, 12, 13])
+    return run_case("key_event", "", 0x85E5, {"A": key, "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes, stop_at={0x85CB, 0x8391, 0x8497})
+
+
+def dli_game(rng):
+    pokes = {0x20: rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8]), 0x7E: rng.randrange(256), 0x53: rng.randrange(256), 0x54: rng.randrange(256), 0x55: rng.randrange(256), 0x56: rng.randrange(256)}
+    return run_case("dli_game", "", 0x854F, regs(rng), pokes, stop_at={0x859C})
+
+
+def dli_title(rng):
+    pokes = {0x20: rng.choice([0, 1, 2, 3, 4, 5, 6, 7]), 0x53: rng.randrange(256), 0x54: rng.randrange(256)}
+    return run_case("dli_title", "", 0x85A2, regs(rng), pokes, stop_at={0x85CB})
+
+
+def dli_intermission(rng):
+    pokes = {0x4C0: rng.choice([0, 1, 2, 3, 4, 5, rng.randrange(8)])}
+    return run_case("dli_intermission", "", 0x751C, regs(rng), pokes, stop_at={0x754A})
+
+
+def make_main_pass(rng):
+    pokes, hw, cmp_text = game_state(rng)
+    pokes[0x21] = rng.choice([0, 0, 0, 0, 1, 2, 3, 4, 5])
+    pokes[0x79] = rng.choice([0, 0, 0, 0, 0xFF])
+    pokes[0x4A] = 0
+    pokes[0x26] = rng.choice([0, 0, 1, 5])
+    for k in range(0x2000 + 0x39, 0x2000 + 0x3F):
+        pokes[k] = rng.choice([0, 0x10 + rng.randrange(10)])
+    for k in range(6):
+        pokes[0x2000 + 0x2A + k] = rng.choice([0, 0x10 + rng.randrange(10)])
+        pokes[0x2000 + 0x47 + k] = rng.choice([0, 0x10 + rng.randrange(10)])
+    if rng.random() < 0.3:                      # equal prefixes make the high-score compare walk
+        for k in range(rng.randrange(7)):
+            pokes[0x2000 + 0x39 + k] = pokes.get(0x2000 + 0x2A + k, 0)
+    return run_case("main_pass", cmp_text, 0x850F, {"A": 0, "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes, stop_at={0x850B, 0x7200}, hw_map=hw)   # A = 0: the poll of FrameWait found it clear
+
+
+def title_pokes(rng):
+    p = {0x21: rng.choice([1, 2, 3, 4, 5, 0, rng.randrange(256)]), 0x26: rng.choice([0, 0, 1, 5]), 0x22: rng.randrange(2), 0x23: rng.choice([0, 1, 2, 3, 4, 6, 8, 10, 12, 13, rng.randrange(256)]),
+         0xF1: rng.choice([0, 7, 2, 6, rng.randrange(256)]), 0xF3: rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, rng.randrange(256)])}
+    sparse(rng, p, 0x1C00, 0x200, 60)
+    sparse(rng, p, 0x0F00, 0x100, 30)
+    sparse(rng, p, 0x2000, 0x80, 20)
+    for i in range(4):
+        p[0x0C + i] = rng.randrange(256)
+    return p
+
+
+def title_step(rng):
+    pokes = title_pokes(rng)
+    return run_case("title_step", "", 0x8719, {"A": pokes[0x21] & 0xFF, "X": rng.randrange(256), "Y": rng.randrange(256)}, pokes)
+
+
+def title_setup(rng):
+    pokes = title_pokes(rng)
+    return run_case("title_setup", "", 0x8665, regs(rng), pokes)
+
+
+def clear_scores_one_player(rng):
+    return run_case("clear_scores_one_player", "", 0x8696, regs(rng), title_pokes(rng))
+
+
+def clear_scores_two_players(rng):
+    return run_case("clear_scores_two_players", "", 0x86B2, regs(rng), title_pokes(rng))
+
+
+def easter_egg(rng):
+    p = title_pokes(rng)
+    p[0xF3] = rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 9])
+    p[0xF1] = rng.choice([0, 7, 2, 6, 2, rng.randrange(256)])
+    return run_case("easter_egg", "", 0x9786, regs(rng), p)
+
+
+def start_game_chain(rng):
+    """$8497 as a chain: it waits once for the vertical blank at $84CF when the title state is 0; ends at MainLoop $850B."""
+    pokes = board_pokes(rng)
+    pokes.update({0x21: rng.choice([0, 0, 0, 1, 2, 3]), 0x22: rng.randrange(2), 0x23: rng.choice([0, 2, 4, 6, 8, 10, 12]), 0x4A: rng.randrange(256)})
+    sparse(rng, pokes, 0x0800, 1024, 40)
+    sparse(rng, pokes, 0x2000, 0x80, 20)
+    mem = dict(pokes)
+    lines = []
+    entry, first, point = 0x8497, True, 0
+    resume = {0x84CF: 0x84D3}
+    for _ in range(4):
+        res = S.run(ROM, entry, {"A": rng.randrange(256), "X": point, "Y": rng.randrange(256)}, {}, dict(mem), max_steps=200000, stop_at={0x84CF, 0x850B})
+        stopped = res.stopped_at if res.stopped_at is not None else 0
+        line = "start_game;%s;00,%02X,00;%s;00,00,00,0,0;%s;%04X" % ("start" if first else "chain", point, fmt(pokes) if first else "", fmt(res.writes), stopped)
+        if res.hw_writes:
+            line += ";" + " ".join("%04X:%02X" % (a, v) for a, v in res.hw_writes)
+        lines.append(line)
+        mem.update(res.writes)
+        if stopped != 0x84CF:
+            break
+        entry, point, first = resume[stopped], 1, False
+    return lines
+
+
+HEAVY = ['make_main_pass', 'title_step', 'title_setup', 'start_game_chain', 'game_step', 'copy_master_to_screen', 'save_screen_to_backup_a', 'save_screen_to_backup_b', 'clear_sprite_memory', 'new_game_setup', 'board_setup', 'round_setup', 'resume_game', 'show_start_sprites']
 HEAVY_COUNT = 110
 
 
 def vector_count(name, n):
+    if name == 'start_game_chain':
+        return 120
+    if name == 'make_main_pass':
+        return 1000
     if name == 'intermission_chain':
         return 15                        # 15 runs of the whole movie, about 600 frames each
     if name == 'game_step':
@@ -892,7 +1013,9 @@ CASES = [speed_step, speed_accumulate, step_object, junction_directions, steer_g
          copy_master_to_screen, save_screen_to_backup_a, save_screen_to_backup_b, clear_sprite_memory, copy_palette, clear_below_sprite, init_player_board,
          load_house_waits, set_level_class, new_game_setup, board_setup, round_setup, draw_level_marks, show_start_sprites,
          resume_game, siren_sound, draw_pellets, update_frightened, death_animation_step, draw_death,
-         game_step, intermission_chain]
+         game_step, intermission_chain,
+         vertical_blank, key_event, dli_game, dli_title, dli_intermission, make_main_pass, title_step, title_setup, clear_scores_one_player,
+         clear_scores_two_players, easter_egg, start_game_chain]
 
 
 def main(argv):

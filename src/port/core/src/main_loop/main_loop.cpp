@@ -2,6 +2,7 @@
 
 #include "pm/common/lowlevel.hpp"
 #include "pm/death/death.hpp"
+#include "pm/frontend/frontend.hpp"
 #include "pm/ghosts/ghosts.hpp"
 #include "pm/hardware.hpp"
 #include "pm/player/player.hpp"
@@ -310,5 +311,81 @@ StepResult game_step(Ram &ram, const Tables &t, const HardwareReads &reads, Outp
 }
 
 void finish_intermission(Ram &ram) { ++ram.clear_phase; }
+
+StepResult main_pass(Ram &ram, const Tables &t, const HardwareReads &reads, Output &out) {
+    ram_at(ram, 0x004A) = 0xFF; // FrameWait: re-armed for the next frame
+    write_register(out, hw::kColpf1, 0xFF);
+    write_register(out, hw::kChbase, 0xF8);
+    if (ram.pause_flag != 0) {
+        sound::silence_sound(out);
+        return StepResult::kDone;
+    }
+    session::update_high_score(ram, 0x2A);
+    const std::uint8_t x = session::update_high_score(ram, 0x47);
+    if (ram.var_0028 == 0) {
+        ram_at(ram, 0x04) = x; // ATRACT: the attract-mode counter is kept at the register X the ROM has here
+    }
+    ++ram.pass_counter;
+    if (ram.title_state != 0) {
+        frontend::title_step(ram, t, out);
+        return StepResult::kDone;
+    }
+    if (game_step(ram, t, reads, out) == StepResult::kIntermission) {
+        return StepResult::kIntermission;
+    }
+    finish_pass(ram);
+    return StepResult::kDone;
+}
+
+void finish_pass(Ram &ram) {
+    if (ram.var_00c3 == 0) {
+        session::wrap_sprites_in_tunnel(ram);
+    }
+}
+
+StartStatus start_game(Ram &ram, const Tables &t, StartResume &resume, Output &out) {
+    if (resume.point == 0) {
+        for (unsigned x = 0x28; x < 0x48; ++x) {
+            ram_at(ram, static_cast<std::uint16_t>(x)) = 0;
+        }
+        sound::silence_sound(out);
+        for (unsigned x = 0; x < 32; ++x) {
+            ram.block0400[x] = 0;
+        }
+        ram.level_count[0] = ram.game_level;
+        ram.level_count[1] = ram.game_level;
+        common::copy_master_to_screen(ram);
+        common::save_screen_to_backup_a(ram);
+        common::save_screen_to_backup_b(ram);
+        for (unsigned x = 4; x-- > 0;) {
+            ram_at(ram, static_cast<std::uint16_t>(0x53 + x)) =
+                t.at(static_cast<std::uint16_t>(table::kDliColours + x));
+        }
+        if (ram.title_state == 0) {
+            ram_at(ram, 0x004A) = 0xFF; // FrameWait: wait for one vertical blank
+            resume.point = 1;
+            return StartStatus::kWaiting;
+        }
+    } else {
+        resume.point = 0;         // `$84D3`: after the wait
+        ram_at(ram, 0x05) = 0x01; // SDLSTL
+        write_register(out, 0xD402, 0x01);
+        ram_at(ram, 0x06) = 0x9F; // SDLSTH
+        write_register(out, 0xD403, 0x9F);
+        ram_at(ram, 0x0206) = 0x4F; // VDSLST -> DliHandler `$854F`
+        ram_at(ram, 0x0207) = 0x85;
+        write_register(out, hw::kPrior, 0x11);
+        session::round_setup(ram, t, out);
+        session::new_game_setup(ram, t, out);
+        if (ram.two_player_flag != 0) {
+            frontend::clear_scores_two_players(ram);
+        } else {
+            frontend::clear_scores_one_player(ram);
+        }
+        ram.var_0024 = 2;
+    }
+    ram_at(ram, 0x004A) = 0xFF; // `$8507`: FrameWait armed for the main loop
+    return StartStatus::kDone;
+}
 
 } // namespace pm::main_loop

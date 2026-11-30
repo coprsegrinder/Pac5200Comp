@@ -82,6 +82,21 @@ constexpr std::uint16_t kIntermissionRecords = 0x7571;
 constexpr std::uint16_t kIntermissionSecondPart = 0x75F5;
 constexpr std::uint16_t kIntermissionImagesA = 0x760E;
 constexpr std::uint16_t kIntermissionImagesB = 0x761A;
+// The title screen and the interrupt handlers (Step 47)
+constexpr std::uint16_t kChBaseTable = 0x9DBE;          // 5 character-set bases of the title display-list interrupts
+constexpr std::uint16_t kPlayfieldColours = 0x7922;     // 4 columns of 6 (COLPF0-3 by intermission scene)
+constexpr std::uint16_t kPaletteFour = 0x9C19;          // 4 colours copied to the colour shadows `$0C-$0F`
+constexpr std::uint16_t kDliColours = 0x9C1D;           // 4 values copied to `$53-$56`
+constexpr std::uint16_t kTextChangeDifficulty = 0x9DC3; // 20 screen codes
+constexpr std::uint16_t kTextPressStart = 0x9DD7;       // 16
+constexpr std::uint16_t kLevelGlyphs = 0x9DEB;          // 14: the game-level glyph by `game_level`
+constexpr std::uint16_t kTextCredit1 = 0x9E7B;          // 16
+constexpr std::uint16_t kTextCredit2 = 0x9E8B;          // 16
+constexpr std::uint16_t kTextPlayers = 0x9F24;          // 11
+constexpr std::uint16_t kTextPress12 = 0x9F2F;          // 16
+constexpr std::uint16_t kTextPressGameLevel = 0x9F3F;   // 16
+constexpr std::uint16_t kTextPlayGame = 0x9F4F;         // 9
+constexpr std::uint16_t kSecretKeys = 0x97AD;           // 7: the key sequence of the credit screen
 } // namespace table
 
 inline std::uint16_t table_address(std::uint16_t base, unsigned index) {

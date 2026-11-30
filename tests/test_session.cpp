@@ -30,7 +30,7 @@ static oracle::Result handle(const oracle::Vector &v, pm::Ram &ram, const pm::Ta
     } else if (v.name == "show_player1_label") {
         pm::session::show_player1_label(ram);
     } else if (v.name == "update_high_score") {
-        pm::session::update_high_score(ram, v.in_x);
+        return pm::session::update_high_score(ram, v.in_x) == v.out_x ? Result::kEqual : Result::kDiffer;
     } else if (v.name == "wrap_sprites_in_tunnel") {
         pm::session::wrap_sprites_in_tunnel(ram);
     } else if (v.name == "extra_life_jingle") {

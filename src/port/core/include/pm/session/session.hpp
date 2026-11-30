@@ -4,6 +4,8 @@
 // below it in the order of tools/architecture.py (checked by tools/check_layers.py). Step 43 translates the small
 // routines of the game step: high score, tunnel wrap of the sprites, score cells and the player labels.
 #include "pm/core.hpp"
+#include <cstdint>
+
 #include "pm/ram.hpp"
 #include "pm/tables.hpp"
 
@@ -11,8 +13,8 @@ namespace pm::session {
 
 // `$8B23` UpdateHighScore: compares the six score digits at `score_line[x ...]` with the high score at
 // `score_line[0x39 ...]` and copies them when larger (`x` is the score's offset, `$2A` or `$47` plus nothing: the
-// ROM passes the register X).
-void update_high_score(Ram &ram, unsigned x);
+// ROM passes the register X). Returns the X the ROM leaves: `x` plus the digits it went through.
+std::uint8_t update_high_score(Ram &ram, unsigned x);
 
 // `$8B45`: every object in the tunnel row (Y `$74`) is clipped at the screen edge (`$8B54`: the sprite's 16 rows in the
 // player/missile memory are masked, shifting out one bit per pixel past `$C0` or before `$39`) and wraps from X

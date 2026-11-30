@@ -42,10 +42,13 @@ add_test(NAME main COMMAND test_main ${PM_ROM_FILE} ${PM_VECTOR_FILE})
 pm_add_test(test_intermission)
 add_test(NAME intermission COMMAND test_intermission ${PM_ROM_FILE} ${PM_VECTOR_FILE})
 
+pm_add_test(test_front)
+add_test(NAME front COMMAND test_front ${PM_ROM_FILE} ${PM_VECTOR_FILE})
+
 pm_add_test(test_tables)
 add_test(NAME tables COMMAND test_tables ${PM_ROM_FILE} ${PM_TABLE_FILE})
 
 pm_add_test(test_images)
 add_test(NAME images COMMAND test_images ${PM_ROM_FILE} ${PM_IMAGE_DIR})
 
-set_tests_properties(core rom ram_layout lowlevel ghosts player session game main intermission tables images PROPERTIES SKIP_RETURN_CODE 77)
+set_tests_properties(core rom ram_layout lowlevel ghosts player session game main intermission front tables images PROPERTIES SKIP_RETURN_CODE 77)

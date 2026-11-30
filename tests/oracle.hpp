@@ -68,7 +68,7 @@ inline bool same_writes(const pm::Output &out, const std::string &expected) {
         const unsigned long address = std::strtoul(tok.substr(0, 4).c_str(), nullptr, 16);
         const unsigned long value = std::strtoul(tok.substr(5).c_str(), nullptr, 16);
         // HITCLR (`$C01E`) is a strobe: any value written clears the collisions, so the value is not compared
-        const bool strobe = address == 0xC01E;
+        const bool strobe = address == 0xC01E || address == 0xD40A; // HITCLR and WSYNC
         if (n >= out.count || out.writes[n].address != address || (!strobe && out.writes[n].value != value)) {
             return false;
         }

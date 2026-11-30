@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and twenty deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-46)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and forty-two deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-47)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -218,6 +218,28 @@ SOURCE_MUTATIONS = [
     ("a frame wraps one step late", "src/intermission/intermission.cpp", "c.work(9 + x) >= c.work(0x0B + x)", "c.work(9 + x) > c.work(0x0B + x)", "test_intermission", "vectors"),
     ("the row offset of the sprite is $29", "src/intermission/intermission.cpp", "static_cast<std::uint8_t>(0x28 - c.work(0x0F))", "static_cast<std::uint8_t>(0x29 - c.work(0x0F))", "test_intermission", "vectors"),
     ("the scroll accumulator starts at $FE", "src/intermission/intermission.cpp", "c.work(0x18) = 0xFF;", "c.work(0x18) = 0xFE;", "test_intermission", "vectors"),
+    ("a key needs 11 frames since the last", "src/interrupts/interrupts.cpp", "kKeyDebounce = 10;", "kKeyDebounce = 11;", "test_front", "vectors"),
+    ("the game level wraps at $0E", "src/interrupts/interrupts.cpp", "if (ram.game_level == 0x0D) {", "if (ram.game_level == 0x0E) {", "test_front", "vectors"),
+    ("the game level is made even from level 4", "src/interrupts/interrupts.cpp", "if (ram.game_level >= 3) {", "if (ram.game_level >= 4) {", "test_front", "vectors"),
+    ("the game screen's first interrupt selects font $31", "src/interrupts/interrupts.cpp", "write_register(out, hw::kChbase, 0x30);", "write_register(out, hw::kChbase, 0x31);", "test_front", "vectors"),
+    ("the title screen's first interrupt selects font $19", "src/interrupts/interrupts.cpp", "write_register(out, hw::kChbase, 0x18);", "write_register(out, hw::kChbase, 0x19);", "test_front", "vectors"),
+    ("the intermission interrupt selects font $7D", "src/interrupts/interrupts.cpp", "write_register(out, hw::kChbase, 0x7C);", "write_register(out, hw::kChbase, 0x7D);", "test_front", "vectors"),
+    ("the intermission colours are read with stride 5", "src/interrupts/interrupts.cpp", "table::kPlayfieldColours + column * 6 + scene", "table::kPlayfieldColours + column * 5 + scene", "test_front", "vectors"),
+    ("the vertical blank selects font $F9", "src/interrupts/interrupts.cpp", "write_register(out, hw::kChbase, 0xF8);", "write_register(out, hw::kChbase, 0xF9);", "test_front", "vectors"),
+    ("the pause flag toggles with $7F", "src/interrupts/interrupts.cpp", "ram.pause_flag ^ 0xFF", "ram.pause_flag ^ 0x7F", "test_front", "vectors"),
+    ("the one-player label glyph is $13", "src/frontend/frontend.cpp", "screen(ram, 0x91) = 0x12;", "screen(ram, 0x91) = 0x13;", "test_front", "vectors"),
+    ("the menu's first mark is $27", "src/frontend/frontend.cpp", "screen(ram, 0x8D) = 0x26;", "screen(ram, 0x8D) = 0x27;", "test_front", "vectors"),
+    ("the second player's score marker is $11", "src/frontend/frontend.cpp", "ram.score_line[0x4B] = 0x10;", "ram.score_line[0x4B] = 0x11;", "test_front", "vectors"),
+    ("the 1-2 text is one cell right", "src/frontend/frontend.cpp", "table::kTextPress12, 16, 0x7A);", "table::kTextPress12, 16, 0x7B);", "test_front", "vectors"),
+    ("a wrong credit key restarts the count at 1", "src/frontend/frontend.cpp", "ram.key_events = 0;", "ram.key_events = 1;", "test_front", "vectors"),
+    ("the credit screen shows after the 5th key", "src/frontend/frontend.cpp", "if (events == 6) {", "if (events == 5) {", "test_front", "vectors"),
+    ("the title display list is $DE", "src/frontend/frontend.cpp", "ram_at(ram, 0x05) = 0xDF; // SDLSTL", "ram_at(ram, 0x05) = 0xDE; // SDLSTL", "test_front", "vectors"),
+    ("the pass sets COLPF1 to $FE", "src/main_loop/main_loop.cpp", "write_register(out, hw::kColpf1, 0xFF);", "write_register(out, hw::kColpf1, 0xFE);", "test_front", "vectors"),
+    ("the attract counter is set when the start screen shows", "src/main_loop/main_loop.cpp", "if (ram.var_0028 == 0) {", "if (ram.var_0028 != 0) {", "test_front", "vectors"),
+    ("a new game starts the title run with 3", "src/main_loop/main_loop.cpp", "ram.var_0024 = 2;", "ram.var_0024 = 3;", "test_front", "vectors"),
+    ("a new game's priority is $12", "src/main_loop/main_loop.cpp", "write_register(out, hw::kPrior, 0x11);", "write_register(out, hw::kPrior, 0x12);", "test_front", "vectors"),
+    ("a new game's interrupt vector is $854E", "src/main_loop/main_loop.cpp", "ram_at(ram, 0x0206) = 0x4F;", "ram_at(ram, 0x0206) = 0x4E;", "test_front", "vectors"),
+    ("a new game's display list is $9E01", "src/main_loop/main_loop.cpp", "ram_at(ram, 0x06) = 0x9F; // SDLSTH", "ram_at(ram, 0x06) = 0x9E; // SDLSTH", "test_front", "vectors"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
 ]
 

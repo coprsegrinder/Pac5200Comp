@@ -42,3 +42,6 @@ Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang
 
 ## Console firmware (not a tool, local only)
 `5200.rom` in the project root. See `docs/file-inventory.md`, findings F-019/F-020 and ADR-0003.
+
+## Driving Altirra from scripts (Step 28)
+`tools/altirra_run.py` starts `Altirra64.exe /portable /defprofile:5200 /cart <rom> /debug` with one `/debugcmd:"..."` argument per debugger command and waits for a sentinel file. Rules found by trial: arguments must not contain spaces (a space-free work directory in the temp folder is used); a quoted command string cannot contain nested quotes (use `bt`/`bta` tracepoints for formatted output); the console log is written only by `.logclose`; `.batch` does not run when given on the command line; the process is ended by the driver. Details: `docs/dynamic-analysis.md`.

@@ -111,3 +111,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Scatter / chase | Two ghost behaviours: go to a home corner, or go after the player. |
 | Leading-zero suppression | Showing a blank instead of a zero digit at the left end of a number. |
 | Equivalent mutant | A deliberately broken copy of the code that behaves exactly like the original, so no test can detect it. |
+| Tracepoint | A non-stopping debugger breakpoint that prints a line each time it is reached (`bt`, `bta`). |
+| Path recording | Altirra's record of every instruction the CPU executed; its dump is the executed-code set. |
+| Sentinel file | A file the last debugger command writes so the driver knows the run is finished. |

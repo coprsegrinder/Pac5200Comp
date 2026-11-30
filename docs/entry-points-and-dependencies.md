@@ -52,3 +52,5 @@ The port cannot use or embed the firmware. It must re-implement, from the behavi
 2. The purpose of the most-called subroutines; names pending.
 3. Whether unreached code installs further vectors (e.g. `VVBLKI`).
 4. The entry state of RAM and registers (needs a working breakpoint at `$8386`, e.g. via the debugger's reset-time commands, Stage 53).
+
+**Update (Step 28):** the entry state is now observed: the first cartridge instruction is `SEI` at `$8386` (path recording), seen in frame 260; a breakpoint on `$8386` itself never fires, which explains F-069 (F-203). See `docs/dynamic-analysis.md`.

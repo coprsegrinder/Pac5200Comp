@@ -66,7 +66,7 @@ def kill_altirra():
     time.sleep(1.0)
 
 
-def run(commands, outdir, timeout=120, keep_open=False):
+def run(commands, outdir, timeout=120, keep_open=False, keys=None):
     """Run the debugger commands; return True when the sentinel appeared.
 
     The commands run after power-on with the machine stopped at cycle 0.  The
@@ -82,6 +82,10 @@ def run(commands, outdir, timeout=120, keep_open=False):
     kill_altirra()
     proc = subprocess.Popen(command_line(os.path.join(outdir, "run.cmds")))
     t0 = time.time()
+    if keys:
+        import threading
+        import altirra_keys
+        threading.Thread(target=altirra_keys.play, args=(proc.pid, keys, t0), daemon=True).start()
     ok = False
     while time.time() - t0 < timeout:
         if os.path.exists(flag) and os.path.getsize(flag) >= 1:

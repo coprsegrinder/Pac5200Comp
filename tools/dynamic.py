@@ -314,6 +314,16 @@ if __name__ == "__main__":
         tp = ['bt -q %X "P %%X %%%%d" @frame' % a if False else 'bt -q %X "P %X %%d" @frame' % (a, a) for a in (0x8FEA, 0x903B, 0x903F, 0x905C, 0x967B, 0x99B1)]
         print(scenario(1500, [(700, KEY_START)], [p1, p2, ".pathrecord on"] + tp + zp,
                        ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin"), ".pathdump " + ar.q(w + "/paths.txt")], "pellet", 900))
+    elif what == "realkeys":
+        # Step 35: real window keystrokes; the key handler's trace gives the translated key and KBCODE of every call
+        w = ar.WORK
+        fresh()
+        cand = ['1', 'F2', '5', 'NUM*', '6', '0', '2', 'F4', '3', '4']
+        keys = [(9 + 1.8 * i, k, 0.15) for i, k in enumerate(cand)]
+        cmds = [".logopen " + ar.q(w + "/log.txt"), 'bt -q 85E5 "K %d %02X %02X %d" @frame @a db($e809) db($4b)',
+                'bx "pc=$FCB8 and @frame>=%d" "? @frame; .logclose; %s"' % (1500, ar.finish(w)), "g"]
+        ok = ar.run(cmds, w, 120, keys=keys)
+        print(collect("realkeys") if ok else None)
     elif what == "fw":
         w = ar.WORK
         setup = ['bta -q w 0 L100 "Z %04X %02X %04X %d" address value pc @frame',

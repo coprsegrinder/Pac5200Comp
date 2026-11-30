@@ -131,3 +131,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Scatter / chase | The two ghost behaviours the schedule alternates: go to the home corner, or go after the player. |
 | Speed accumulator | The per-object counter whose carry gives an extra step (positive speed) or a skipped pass (negative speed). |
 | Round parameters | Seven per-board values loaded from the level table at each round start (speeds). |
+| Translated key | The value the firmware passes in A to the game's key handler for a keypad key: 0-9, `$0A` (`*`), `$0B` (`#`), `$0C` START, `$0D` PAUSE, `$0E` RESET, `$FF` no key. |
+| Firmware contract | Everything the cartridge needs from the console: the hand-over, the frame counter, the interrupt dispatch, the pot values, the shadow copies and the key translation. |

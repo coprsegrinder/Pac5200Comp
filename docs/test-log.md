@@ -217,3 +217,13 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-209 | 2026-11-30 | 34 | A | Mutation tests: three of the state machines, seven of the algorithms (tables, steering mask, schedule time, stage threshold, dot test, collision distance, pellet score) | each detected | 10 of 10 detected | Pass | `--mutations` of both tools |
 | T-210 | 2026-11-30 | 34 | A | Regression: all earlier checks (Steps 21-33) | all PASS | all PASS | Pass | tool commands |
 | T-211 | 2026-11-30 | 34 | M | Reading of the code listing for `$97B4`, `$985B`, `$9224`, `$9303`, `$887A-$8998`, `$98E3`, `$99D6` against the descriptions | consistent | consistent | Pass | listing read by eye |
+| T-212 | 2026-11-30 | 35 | A | Every register written in the traced runs is written by a static store | none outside | 35 seen, 55 static, none outside | Pass | `interface.py` |
+| T-213 | 2026-11-30 | 35 | A | POKEY registers written (absolute stores) are audio, `AUDCTL`, `SKCTL`, `IRQEN`; indexed bases at `$E800` | as stated | as stated (first run failed: indexed reach and a wrong premise, see report) | Pass | `interface.py` |
+| T-214 | 2026-11-30 | 35 | A | Registers read are `M1PL`, `M2PL`, `M2PF`, `RANDOM` only; no PIA/serial/cassette access | as stated | as stated | Pass | `interface.py` |
+| T-215 | 2026-11-30 | 35 | A | Shared zero-page and vector locations are the documented closed set | no others | none outside | Pass | `interface.py` |
+| T-216 | 2026-11-30 | 35 | A | Firmware key translation by running the firmware's keyboard routine for all 64 KBCODEs | 16 positions, bit 0 and 5 ignored | as stated | Pass | `interface.py` |
+| T-217 | 2026-11-30 | 35 | A | Real window keystrokes (scenario `realkeys`) against the translation | no difference | 12 pairs, 0 differ | Pass | `interface.py` |
+| T-218 | 2026-11-30 | 35 | A | Title screen: model with minimal firmware against Altirra RAM (3 points) | 0 differences | 0, 0, 0 | Pass | `system.py` |
+| T-219 | 2026-11-30 | 35 | A | After START: model against Altirra RAM (frames 900 and 1200) | 0 differences | 0, 0 | Pass | `system.py` |
+| T-220 | 2026-11-30 | 35 | A | Mutation tests: a firmware table byte, a speed table byte, a ghost corner table byte | each detected | 3 of 3 detected | Pass | `--mutations` of both tools |
+| T-221 | 2026-11-30 | 35 | A | Regression: Step 34 `system.py` model and earlier checks | all PASS | all PASS | Pass | tool commands |

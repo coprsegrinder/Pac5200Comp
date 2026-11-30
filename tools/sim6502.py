@@ -10,6 +10,7 @@ import os
 import sys
 
 sys.dont_write_bytecode = True
+FIRMWARE = None      # optional 2 KB firmware image at $F800 (set by tools that replay firmware code; never stored in the repository)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trace_opcodes as T  # noqa: E402
 
@@ -42,6 +43,8 @@ def run(rom, entry, regs, flags, ram, hw_value=0, max_steps=4000, stop_at=None):
         if addr >= 0xC000 and addr < 0xF800:
             res.hw_access = True
             return hw_value
+        if FIRMWARE is not None and addr >= 0xF800:
+            return FIRMWARE[addr - 0xF800]
         if addr >= 0x4000 and addr < 0xC000:
             return rom[(addr - 0x6000) % 0x4000 if addr >= 0x6000 and addr < 0xA000 else (addr - 0x4000) % 0x2000 + (0 if addr < 0x6000 else 0x2000)]
         if addr < 0x4000:

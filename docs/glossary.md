@@ -116,3 +116,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Sentinel file | A file the last debugger command writes so the driver knows the run is finished. |
 | Key injection | Delivering a key to the game by calling its keyboard handler from the debugger at a chosen frame (deterministic input). |
 | Heat map | The emulator's record of which addresses the CPU read and wrote during a run. |
+| Reference watch | A harmless memory-write tracepoint that every key-injection run must contain, because without one Altirra starts the injected game half-initialised. |
+| Round | One life of the player: from a round start (lives decremented) to the next death. |

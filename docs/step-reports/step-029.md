@@ -9,3 +9,5 @@
 - **Documentation:** `docs/runtime-inspection.md`, findings, test log, glossary, tooling notes.
 - **Outstanding issues:** one scenario only (no joystick, second player, pause, level change, death or game over); 21 functions not reached; `RamGfxC` role; `PlayerLives` meaning; Altirra-only evidence.
 - **Proposed next step:** Step 30 (Stages 57-59): input and output observation (joystick via the pot values `$11/$12`, keys, screen and sound output), state transition observation (title, ready, play, death, game over) and system call/API tracing (firmware services). This extends the key injection with controller input and longer scenarios.
+
+**Correction (added in Step 30):** F-221 (`PlayerLives` stays 0) is disproven: it was an artefact of running key injection without a memory-access tracepoint (F-223). The dump, register-trace and coverage runs were repeated; new numbers: 68 changing zero-page bytes (46 direct, 22 indexed or pointer), 26,678 paired calls of 59 functions, 108 of 136 claimed register changes observed; all Step 29 checks pass; the `docs/runtime-inspection.md` text was updated.

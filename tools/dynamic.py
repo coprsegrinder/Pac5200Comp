@@ -126,10 +126,10 @@ def press(slot, frame, code):
     deferred vertical-blank entry `$85D1` is replaced once by a call of the key handler with the
     translated key in A.  The handler returns through the interrupt exit, so that frame's own
     vertical-blank handler does not run (documented in docs/runtime-inspection.md).  `slot` is the
-    debugger temporary (0-9) that marks the press as done.
+    number of the press (0, 1, ...): the debugger temporary @t0 counts the presses done, so presses must be given in frame order.
     """
-    return ('bx "pc=$85D1 and @frame>=%d and @t%d=0" "r @t%d 1; r a %02x; r pc 85e5; g"'
-            % (frame, slot, slot, code))
+    return ('bx "pc=$85D1 and @frame>=%d and @t0=$%02X" "r @t0 $%02X; r a %02x; r pc 85e5; g"'
+            % (frame, slot, slot + 1, code))
 
 
 def regtrace_commands():
@@ -152,10 +152,32 @@ def regtrace_commands():
     return out
 
 
-def scenario(frame, presses, setup, stop, tag, timeout=None):
+POT_CENTRE, POT_LOW, POT_HIGH = 0x72, 0x20, 0xC0
+# A run with key injection must also contain one memory-access tracepoint.  Without it, Altirra (4.40) runs the
+# injected START differently (the game starts half-initialised: no lives, key event not consumed); with any
+# access breakpoint, or with a code tracepoint that never fires, the outcome differs (tested: T-163).  The
+# reference watch is the frame-pacing flag, which the main loop writes once per pass.
+REFWATCH = 'bta -q w 4A L1 "Z %04X %02X %04X %d" address value pc @frame'
+
+
+def stick(first, last, px, py, port=0):
+    """Hold the controller's analog stick (pot values) from frame `first` up to `last` (exclusive).
+
+    The firmware copies the pots into PADDL0..3 (`$11-$14`) before the game's vertical-blank handler;
+    the debugger overwrites the two bytes of the port at every `$85D1` entry, so the game's main loop
+    reads the injected value (see docs/input-output.md).  Centre is `$72`; the game's decode uses `$40` and `$A0`.
+    """
+    return ('bx -n "pc=$85D1 and @frame>=%d and @frame<%d" "e %02x %02x; e %02x %02x"'
+            % (first, last, 0x11 + 2 * port, px, 0x12 + 2 * port, py))
+
+
+def scenario(frame, presses, setup, stop, tag, timeout=None, sticks=()):
     """Run to `frame` with scripted key presses [(frame, code), ...]."""
     pre = [press(i, f, c) for i, (f, c) in enumerate(presses)]
-    return run_to(frame, setup + pre if False else pre + setup, stop, tag, timeout or 100 + frame // 15)
+    pre += [stick(a, b, x, y) for (a, b, x, y) in sticks]
+    if presses:
+        pre.append(REFWATCH)
+    return run_to(frame, pre + setup, stop, tag, timeout or 100 + frame // 15)
 
 
 if __name__ == "__main__":
@@ -168,6 +190,38 @@ if __name__ == "__main__":
         import breakpoints as B
         frame = int(sys.argv[2]) if len(sys.argv) > 2 else 900
         print(scenario(frame, [(700, KEY_START)], B.commands(B.catalogue()), ["? @frame"], "bpfire", 200 + frame // 4))
+    elif what in ("ioscn", "life", "keys"):
+        import breakpoints as B
+        w = ar.WORK
+        stop = ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin"), ".antic", ".gtia", ".pokey"]
+        hw = ['bta -q w C000 L8 "H %04X %02X %04X %d" address value pc @frame',
+              'bta -q w E800 L8 "H %04X %02X %04X %d" address value pc @frame']
+        zp = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a
+              for a in ("21 L29", "4C L92", "DF L21", "202A L6", "2047 L6")]
+        sticks = [(1000, 1200, 0x20, 0x72), (1200, 1400, 0xC0, 0x72), (1400, 1600, 0x72, 0x20), (1600, 1800, 0x72, 0xC0)]
+        if what == "ioscn":
+            setup = B.commands(B.catalogue(), groups=("named", "instr", "watch")) + hw
+            print(scenario(2000, [(700, KEY_START)], setup, stop, "ioscn", 500, sticks))
+        elif what == "life":
+            print(scenario(4500, [(700, KEY_START)], zp + hw, stop, "life", 900))
+        else:
+            pr = [(400, KEY_PLAYERS), (440, KEY_PLAYERS), (480, KEY_LEVEL), (500, KEY_LEVEL), (520, KEY_LEVEL), (540, KEY_LEVEL),
+                  (560, KEY_LEVEL), (580, KEY_LEVEL), (600, KEY_LEVEL), (620, KEY_LEVEL), (700, KEY_START), (1100, KEY_PAUSE),
+                  (1200, KEY_PAUSE), (1500, KEY_RESET)]
+            keyw = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a for a in ("21 L3", "79 L1", "63 L10", "F1 L3")]
+            print(scenario(1800, pr, keyw, stop, "keys", 500))
+    elif what == "fw":
+        w = ar.WORK
+        setup = ['bta -q w 0 L100 "Z %04X %02X %04X %d" address value pc @frame',
+                 'bta -q w 100 L200 "S %04X %02X %04X %d" address value pc @frame']
+        for name, a in (("NMI", 0xFCA2), ("IRQ", 0xFC03), ("VBI", 0xFCB8), ("KBD", 0xFD02), ("RESET", 0xFD23), ("DLIDEF", 0xFEA1)):
+            setup.append('bt -q %X "F %s %%d" @frame' % (a, name))
+        print(scenario(900, [(700, KEY_START)], [".pathrecord on"] + setup, ["? @frame", ".pathdump " + ar.q(w + "/paths.txt")], "fw", 500))
+    elif what == "probe":
+        w = ar.WORK
+        sticks = [(1000, 1200, 0x20, 0x72), (1200, 1400, 0xC0, 0x72), (1400, 1600, 0x72, 0x20), (1600, 1800, 0x72, 0xC0)]
+        watch = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a for a in ("E0 L10", "63 L5", "68 L5", "6D L5")]
+        print(scenario(1900, [(700, KEY_START)], watch, ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin")], "probe", 400, sticks))
     elif what == "regs":
         frame = int(sys.argv[2]) if len(sys.argv) > 2 else 1500
         print(scenario(frame, [(700, KEY_START)], regtrace_commands(), ["? @frame"], "regs", 300 + frame // 3))

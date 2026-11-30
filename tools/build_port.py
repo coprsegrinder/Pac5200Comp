@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of one hundred and eighty-two deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-50)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of two hundred and eight deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-51)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -262,7 +262,7 @@ SOURCE_MUTATIONS = [
     ("pixel value 2 sets PF2", "hw/src/gtia.cpp", "m2pf_ = static_cast<std::uint8_t>(m2pf_ | 2);", "m2pf_ = static_cast<std::uint8_t>(m2pf_ | 4);", "test_hw", "captures"),
     ("HITCLR leaves M2PF alone", "hw/src/gtia.cpp", "m1pl_ = m2pl_ = m2pf_ = 0;", "m1pl_ = m2pl_ = 0;", "test_hw", "captures"),
     ("the collisions are computed with DMA off", "hw/src/gtia.cpp", "!= 0x0C) {", "== 0x0C) {", "test_hw", "captures"),
-    ("a blank-line instruction skips one line too many", "hw/src/gtia.cpp", "scan += ((instruction >> 4) & 7) + 1;", "scan += ((instruction >> 4) & 7) + 2;", "test_hw", "captures"),
+    ("a blank-line instruction skips one line too many", "hw/src/antic.cpp", "scan += ((instruction >> 4) & 7) + 1;", "scan += ((instruction >> 4) & 7) + 2;", "test_hw", "captures"),
     ("POKEY's feedback taps bit 0 and bit 4", "hw/src/pokey.cpp", "(s ^ (s >> 5)) & 1u", "(s ^ (s >> 4)) & 1u", "test_hw", "captures"),
     ("RANDOM shows bits 8 to 15", "hw/include/pm/hw/pokey.hpp", "state_ >> 9", "state_ >> 8", "test_hw", "captures"),
     ("a frame has 113 cycles a line", "hw/include/pm/hw/pokey.hpp", "kCyclesPerFrame = 262 * 114;", "kCyclesPerFrame = 262 * 113;", "test_hw", "captures"),
@@ -281,6 +281,33 @@ SOURCE_MUTATIONS = [
     ("forced volume applies when the bit is clear", "hw/src/audio.cpp", "(audc_[k] & 0x10) != 0 || high", "(audc_[k] & 0x10) == 0 || high", "test_audio", "captures"),
     ("a write is applied at the cycle of its scan line times 28", "hw/src/audio.cpp", "scan_line) * kPrescaler15;", "scan_line) * kPrescaler64;", "test_audio", "captures"),
     ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
+    # Step 51: the video model against Altirra's pictures (and the synthetic tests of what the game does not show)
+    ("the playfield starts one colour clock late", "hw/src/video.cpp", "kPlayfieldLeft = 2 * 0x30;", "kPlayfieldLeft = 2 * 0x31;", "test_video", "scenes"),
+    ("the playfield ends one colour clock early", "hw/src/video.cpp", "kPlayfieldRight = 2 * 0xD0;", "kPlayfieldRight = 2 * 0xCF;", "test_video", "scenes"),
+    ("mode 4 ignores bit 7 of the character", "hw/src/video.cpp", "value == 3 && (code & 0x80) != 0 ? 3 : value - 1", "value == 3 ? 2 : value - 1", "test_video", "scenes"),
+    ("hires text takes the luminance of playfield 2", "hw/src/video.cpp", "(gtia_[kColpf0 + 1] & 0x0F)", "(gtia_[kColpf0 + 2] & 0x0F)", "test_video", "scenes"),
+    ("mode 7 does not double its lines", "hw/src/video.cpp", "info.glyph_line / 2u : info.glyph_line", "info.glyph_line : info.glyph_line", "test_video", "scenes"),
+    ("mode 6 takes the colour from bits 5-4", "hw/src/video.cpp", "const unsigned which = code >> 6;", "const unsigned which = (code >> 4) & 3u;", "test_video", "scenes"),
+    ("CHACTL bit 1 does not invert", "hw/src/video.cpp", "(((antic_[kChactl] & 2) != 0) ? on ^ 1u : on)", "on", "test_video", "scenes"),
+    ("CHACTL bit 0 does not blank", "hw/src/video.cpp", "(antic_[kChactl] & 1) != 0 ? 0 :", "false ? 0 :", "test_video", "scenes"),
+    ("a player of double width is as wide as a normal one", "hw/src/video.cpp", "(bits & 3) == 1 ? 2 : 1", "(bits & 3) == 1 ? 1 : 1", "test_video", "scenes"),
+    ("a quadruple player is double", "hw/src/video.cpp", "(bits & 3) == 3 ? 4 :", "(bits & 3) == 3 ? 2 :", "test_video", "scenes"),
+    ("a missile takes its pair of bits the wrong way round", "hw/src/video.cpp", "== 0 ? 1u : 0u", "== 0 ? 0u : 1u", "test_video", "scenes"),
+    ("priority 4 puts the players in front", "hw/src/video.cpp", "{PF0, PF1, PF2, PF3, P0, P1, P2, P3, BK},", "{P0, P1, P2, P3, PF0, PF1, PF2, PF3, BK},", "test_video", "scenes"),
+    ("player 1 is in front of player 0", "hw/src/video.cpp", "{P0, P1, P2, P3, PF0, PF1, PF2, PF3, BK},", "{P1, P0, P2, P3, PF0, PF1, PF2, PF3, BK},", "test_video", "scenes"),
+    ("the fifth-player bit does nothing", "hw/src/video.cpp", "if ((gtia_[kPrior] & 0x10) != 0) {", "if (false) {", "test_video", "scenes"),
+    ("player DMA ignores GRACTL", "hw/src/video.cpp", "(antic_[kDmactl] & 8) != 0 && (gtia_[kGractl] & 2) != 0", "(antic_[kDmactl] & 8) != 0", "test_video", "scenes"),
+    ("double-line resolution uses the scan line as the index", "hw/src/video.cpp", "single ? line : line / 2", "line", "test_video", "scenes"),
+    ("the player memory is 128 bytes per player", "hw/src/video.cpp", "0x400u + 0x100u * k", "0x400u + 0x80u * k", "test_video", "scenes"),
+    ("the screen address does not wrap at 4 KB", "hw/src/video.cpp", "(info.row_address & 0xF000u) | ((info.row_address + index) & 0xFFFu)", "(info.row_address + index)", "test_video", "scenes"),
+    ("a register write takes effect one cycle late", "hw/include/pm/hw/video.hpp", "kWriteLatency = 4;", "kWriteLatency = 8;", "test_video", "scenes"),
+    ("the picture starts one colour clock to the right", "hw/include/pm/hw/video.hpp", "kPictureLeft = 88;", "kPictureLeft = 90;", "test_video", "scenes"),
+    ("a blank-lines instruction is one line short", "hw/src/antic.cpp", "scan += ((instruction >> 4) & 7) + 1;", "scan += ((instruction >> 4) & 7);", "test_video", "scenes"),
+    ("a mode-2 row is 20 bytes", "hw/src/antic.cpp", "default:\n        return 40;", "default:\n        return 20;", "test_video", "scenes"),
+    ("the second half of the cartridge is read from the first", "hw/src/antic.cpp", "(address >= 0x8000 ? 0x2000u : 0u)", "0u", "test_video", "scenes"),
+    ("HSCROL does not shift the data", "hw/src/video.cpp", "32u - 2u * (antic_[kHscrol] & 15u)", "32u", "test_video", "scenes"),
+    ("fine scrolling fetches a normal-width row", "hw/src/antic.cpp", "if ((instruction & 0x10) != 0 && fetch < 3) {", "if (false && fetch < 3) {", "test_video", "scenes"),
+    ("the firmware starts one page late", "hw/src/antic.cpp", "address >= 0xF800 && firmware", "address >= 0xF900 && firmware", "test_video", "scenes"),
 ]
 
 
@@ -305,7 +332,8 @@ def source_mutation(rel, old, new, test, which):
     args = {"vectors": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "vectors.txt")],
             "images": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis")],
             "tables": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "tables.txt")],
-            "captures": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step49", "captures.txt")]}[which]
+            "captures": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step49", "captures.txt")],
+            "scenes": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step51")]}[which]
     rc, _ = run([exe] + args)
     return rc == 1
 

@@ -24,6 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALTIRRA = os.path.join(ROOT, "tools", "external", "altirra", "Altirra64.exe")
 CART = os.path.join(ROOT, "Pac-Man.a52")
 SENTINEL = "done.flag"
+MAPPER = 6   # cartridge type of the test cartridges: 5200 16 KB two chip (Atari800 numbering): the game's own mapping
 # Debugger arguments cannot contain spaces, so every run writes into this
 # space-free work directory; results are copied into analysis/ afterwards.
 WORK = os.path.join(tempfile.gettempdir(), "pacman5200_alt")
@@ -49,7 +50,7 @@ def quote_arg(text):
     return "".join(out)
 
 
-def command_line(batch):
+def command_line(batch, cart=None):
     """The fixed Altirra command line used for every run (one string, passed verbatim).
 
     All debugger commands are in a batch file that one /debugcmd:".batch <file>" runs (a command
@@ -57,7 +58,7 @@ def command_line(batch):
     spaces, hence the work directory.  In the file a command is exactly what would be typed in the
     debugger; a quoted command string may not contain quotes.
     """
-    return " ".join(['"%s"' % ALTIRRA, "/portable", "/defprofile:5200", "/cart", '"%s"' % CART, "/debug",
+    return " ".join(['"%s"' % ALTIRRA, "/portable", "/defprofile:5200", "/cart", '"%s"' % (cart or CART)] + (["/cartmapper", str(MAPPER)] if cart else []) + [ "/debug",
                      "/debugcmd:" + quote_arg(".batch " + batch)])
 
 
@@ -78,7 +79,7 @@ def kill_altirra():
     time.sleep(1.0)
 
 
-def run(commands, outdir, timeout=120, keep_open=False, keys=None):
+def run(commands, outdir, timeout=120, keep_open=False, keys=None, cart=None):
     """Run the debugger commands; return True when the sentinel appeared.
 
     The commands run after power-on with the machine stopped at cycle 0.  The
@@ -93,7 +94,7 @@ def run(commands, outdir, timeout=120, keep_open=False, keys=None):
         f.write(chr(10).join(commands) + chr(10))
     ensure_muted()
     kill_altirra()
-    proc = subprocess.Popen(command_line(os.path.join(outdir, "run.cmds")))
+    proc = subprocess.Popen(command_line(os.path.join(outdir, "run.cmds"), cart))
     t0 = time.time()
     if keys:
         import threading

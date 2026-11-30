@@ -161,3 +161,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Divider | One of POKEY's four down-counters that, loaded with AUDF + 1, counts the prescaler's ticks and "fires" at zero; the fires toggle the channel's output. |
 | Prescaler | POKEY's clock divider: a 64 kHz tick every 28 machine cycles (15 kHz: every 114). |
 | Pure tone | AUDC bits 7-5 = 101: the channel's output toggles at every fire (a square wave); the only mode the game uses. |
+| Half colour clock | The unit of the model's picture: 2 per colour clock, 336 per line; the width of a hires pixel. |
+| Fine scrolling (HSCROL) | ANTIC's horizontal shift of a display-list line by 0-15 colour clocks, with a wider row fetched; used by the intermission. |
+| Frame (video model) | 240 scan lines x 336 half clocks of colour values (`pm::hw::Frame`). |

@@ -1,0 +1,11 @@
+# Step 51 report: Subsystems, video (Stage 78, third part)
+
+- **Step completed:** Built the video subsystem: `pm::hw::Video` (ANTIC and GTIA drawing the core's RAM image and timed register writes into a frame of colour values), the shared display-list walk, and Altirra's colour table. Altirra's pictures are the reference.
+- **Approach:** as you chose (pixel-exact, palette from Altirra): a test cartridge measured the colour table and the picture geometry; `tools/capture_video.py` records, for scenes of the original game run muted, Altirra's picture, the RAM and the timed register writes; the C++ test replays them and compares every cell; synthetic tests for what the game does not show; 26 new source mutations.
+- **Findings:** F-383 to F-391; see `docs/video-subsystem.md`. Key results: all 1,035,216 compared cells of 13 scenes (title screens, maze with players, intermission) are equal to Altirra's; the intermission needed fine scrolling, found by the test; 208 of 208 mutations detected.
+- **Decision for you (later):** the status line uses the console firmware's character set (F-388): the port needs those 1,024 bytes from your `5200.rom` or its own font; to be settled with the platform layer.
+- **Files affected:** Created `src/port/hw/include/pm/hw/{antic,video,palette}.hpp`, `src/port/hw/src/{antic,video,palette}.cpp`, `tests/test_video.cpp`, `tools/{altirra_shot,capture_video,make_test_carts,gen_palette}.py`, `docs/video-subsystem.md`, this report. Changed `src/port/hw/src/gtia.cpp` (uses the shared walk), CMake files, `tools/altirra_run.py` (other cartridges), `tools/build_port.py`, findings, test log, glossary, tooling, inventory, project-structure, progress (Step 50 approved). Local only: `analysis/step51/`.
+- **Verification:** T-328 to T-333: four presets pass sixteen tests each, 208 mutation tests detected, `coverage.py --check`, all earlier checks and the bit-exact rebuild pass.
+- **Results:** Passed. No earlier finding contradicted.
+- **Outstanding issues:** F-391: unmodelled modes, tearing, scenes not captured (frightened or eaten ghosts, death).
+- **Proposed next step:** Step 52 (Stage 78 end, Stage 79): the frame driver that ties the core, the hardware subsystems (collisions, RANDOM, audio, video) and the DLI/VBI timing into one `run_frame`, with a checked frame-by-frame replay against Altirra's RAM image and picture.

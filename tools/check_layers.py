@@ -4,7 +4,7 @@
   - the directories under src/port/core/{include/pm,src} are exactly the modules of tools/architecture.py ORDER (the module `main`
     lives in `main_loop`), each with a header and a source file, and all are listed in src/port/core/CMakeLists.txt
   - a module's files include only their own module, modules below it in the order, and the shared headers `pm/ram.hpp`,
-    `pm/rom.hpp`, `pm/core.hpp`, `pm/sha256.hpp` (no upward include)
+    `pm/rom.hpp`, `pm/core.hpp`, `pm/sha256.hpp`, `pm/ram_access.hpp`, `pm/types.hpp`, `pm/tables.hpp`, `pm/views.hpp` (no upward include)
 
 Usage: python -I tools/check_layers.py [--mutations] [root]
 """
@@ -20,7 +20,7 @@ import architecture as AR  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALIAS = {"main": "main_loop"}
 DIRS = [ALIAS.get(m, m) for m in AR.ORDER]
-SHARED = {"ram.hpp", "rom.hpp", "core.hpp", "sha256.hpp"}
+SHARED = {"ram.hpp", "rom.hpp", "core.hpp", "sha256.hpp", "ram_access.hpp", "types.hpp", "tables.hpp", "views.hpp"}
 
 
 def check(root):

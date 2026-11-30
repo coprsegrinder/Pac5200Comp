@@ -140,3 +140,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Oracle | The reference a reimplemented function or frame is compared with: the ROM's own code in the simulator, and Altirra. |
 | Preset | A named CMake configuration (`gcc-debug`, `clang-release`, ...) in `CMakePresets.json`. |
 | Skeleton | The compiling core of Step 38: final structure and interfaces, no translated game function yet. |
+| Oracle vector | One recorded run of a ROM routine in the simulator (inputs, outputs, every write); a C++ translation must reproduce it exactly. |
+| Equivalent mutation | A deliberate change of the code that does not change behaviour, so no test can catch it. |

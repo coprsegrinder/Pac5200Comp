@@ -1,0 +1,113 @@
+// The table addresses of include/pm/tables.hpp against the analysis database (analysis/db/tables.csv, dumped by
+// oracle_vectors.py): each address must be the start of a known table of at least the stated length, and the accessors
+// must read the table's bytes.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "pm/tables.hpp"
+#include "pm_test.hpp"
+
+static const char *g_rom_path = nullptr;
+static const char *g_tables_path = nullptr;
+
+struct Entry {
+    unsigned start;
+    unsigned size;
+    std::vector<std::uint8_t> bytes;
+};
+
+static std::vector<Entry> load_tables(const char *path) {
+    std::vector<Entry> out;
+    std::FILE *f = std::fopen(path, "r");
+    if (f == nullptr) {
+        return out;
+    }
+    char line[8192];
+    while (std::fgets(line, sizeof line, f) != nullptr) {
+        unsigned start = 0, size = 0;
+        char hex[8000];
+        if (std::sscanf(line, "%x;%u;%7999s", &start, &size, hex) != 3) {
+            continue;
+        }
+        Entry e = {start, size, {}};
+        const std::size_t digits = std::strlen(hex);
+        for (std::size_t i = 0; i + 1 < digits; i += 2) {
+            const char pair[3] = {hex[i], hex[i + 1], 0};
+            e.bytes.push_back(static_cast<std::uint8_t>(std::strtoul(pair, nullptr, 16)));
+        }
+        out.push_back(e);
+    }
+    std::fclose(f);
+    return out;
+}
+
+PM_TEST(table_addresses_are_starts_of_known_tables) {
+    if (g_rom_path == nullptr || g_tables_path == nullptr) {
+        PM_SKIP("no ROM or table file given");
+    }
+    const std::vector<Entry> tabs = load_tables(g_tables_path);
+    std::FILE *rf = std::fopen(g_rom_path, "rb");
+    if (tabs.empty() || rf == nullptr) {
+        if (rf != nullptr) {
+            std::fclose(rf);
+        }
+        PM_SKIP("ROM or table file not found (run tools/oracle_vectors.py --write)");
+    }
+    std::vector<std::uint8_t> rom(pm::kRomSize);
+    PM_CHECK(std::fread(rom.data(), 1, rom.size(), rf) == rom.size());
+    std::fclose(rf);
+    const pm::Tables t = {rom.data()};
+    struct Want {
+        const char *name;
+        std::uint16_t address;
+        unsigned length;
+    };
+    const Want wants[] = {{"speed", pm::table::kSpeed, 9},
+                          {"no_reverse", pm::table::kNoReverse, 9},
+                          {"stage_low", pm::table::kStageLow, 15},
+                          {"stage_high", pm::table::kStageHigh, 15},
+                          {"grid_y", pm::table::kGridY, 10},
+                          {"grid_x", pm::table::kGridX, 10},
+                          {"junction", pm::table::kJunction, 154},
+                          {"frequency_a", pm::table::kFrequencyA, 64},
+                          {"frequency_b", pm::table::kFrequencyB, 64},
+                          {"sound_records", pm::table::kSoundRecords, 236},
+                          {"dictionary", pm::table::kDictionary, 63}};
+    for (const Want &w : wants) {
+        const Entry *found = nullptr;
+        for (const Entry &e : tabs) {
+            if (e.start == w.address) {
+                found = &e;
+            }
+        }
+        PM_CHECK(found != nullptr);
+        if (found == nullptr) {
+            std::printf("  no table starts at $%04X (%s)\n", static_cast<unsigned>(w.address), w.name);
+            continue;
+        }
+        PM_CHECK(found->size >= w.length);
+        PM_CHECK(found->bytes.size() == found->size);
+        for (unsigned i = 0; i < w.length && i < found->bytes.size(); ++i) {
+            PM_CHECK(t.at(pm::table_address(w.address, i)) == found->bytes[i]);
+        }
+    }
+    // the typed accessors
+    PM_CHECK(pm::speed_step_value(t, 0) == 0);
+    PM_CHECK(pm::speed_step_value(t, 1) == 0x11);
+    PM_CHECK(pm::speed_step_value(t, 8) == 0x81);
+    PM_CHECK(pm::grid_y(t, 0) == 0x2C);
+    PM_CHECK(pm::grid_y(t, 9) == 0xC4);
+    PM_CHECK(pm::grid_x(t, 0) == 0x3A);
+    PM_CHECK(pm::grid_x(t, 9) == 0xBE);
+}
+
+int main(int argc, char **argv) {
+    if (argc > 2) {
+        g_rom_path = argv[1];
+        g_tables_path = argv[2];
+    }
+    return pmt::run_all();
+}

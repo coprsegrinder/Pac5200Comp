@@ -1,0 +1,59 @@
+#pragma once
+// The ROM-held tables the game reads (ADR-0006 decision 6): the core reads them from the user's ROM; the repository
+// holds only their addresses. Program addresses follow ADR-0004: file offset + `$6000`.
+#include <cstdint>
+
+#include "pm/rom.hpp"
+
+namespace pm {
+
+constexpr std::uint16_t kProgramBase = 0x6000;
+
+struct Tables {
+    const std::uint8_t *rom; // 16,384 bytes, validated by rom_is_valid
+
+    // One byte at a program address (`$6000-$9FFF`; the address is wrapped into the image).
+    std::uint8_t at(std::uint16_t program_address) const {
+        return rom[static_cast<std::uint16_t>(program_address - kProgramBase) & 0x3FFFu];
+    }
+};
+
+namespace table {
+constexpr std::uint16_t kSpeed = 0x99FD; // 9 values 0, $11, ... $81: the accumulator's step by speed magnitude (F-273)
+constexpr std::uint16_t kNoReverse = 0x9852;  // 9 masks by direction: the open directions without turning back (F-274)
+constexpr std::uint16_t kStageLow = 0x9954;   // 15 thresholds by level (dots eaten): below it ghost stage 2 (F-276)
+constexpr std::uint16_t kStageHigh = 0x9963;  // 15 thresholds by level: below it stage 3, else stage 4 (F-276)
+constexpr std::uint16_t kGridY = 0x9BC6;      // 10 vertical coordinates of the junction grid (F-199)
+constexpr std::uint16_t kGridX = 0x9BD0;      // 10 horizontal coordinates of the junction grid
+constexpr std::uint16_t kJunction = 0x9416;   // 10 rows of 16 direction masks (10 used), bit 7 = restricted for ghosts
+constexpr std::uint16_t kFrequencyA = 0x9C83; // 64 values for AUDF1 (start jingle, F-300)
+constexpr std::uint16_t kFrequencyB = 0x9CC3; // 64 values for AUDF2
+constexpr std::uint16_t kSoundRecords = 0x7EE0; // 59 records of 4 bytes (intermission music, F-299)
+constexpr std::uint16_t kDictionary = 0x9D75;   // 63 entries of the stream decoder B (F-084)
+constexpr std::uint16_t kStreamMaze = 0x81E1;   // decoder A: the maze master, 920 bytes (F-295)
+constexpr std::uint16_t kStreamFontB = 0x8003;  // decoder B: font B, 808 bytes
+constexpr std::uint16_t kStreamFontA = 0x9DF9;  // decoder B: font A glyphs 1-20, 160 bytes
+constexpr std::uint16_t kRawFontA = 0x9E5B;     // 32 raw bytes copied to RAM `$18A8`
+} // namespace table
+
+inline std::uint16_t table_address(std::uint16_t base, unsigned index) {
+    return static_cast<std::uint16_t>(base + index);
+}
+
+inline std::uint8_t speed_step_value(const Tables &t, unsigned index) {
+    return t.at(table_address(table::kSpeed, index));
+}
+inline std::uint8_t no_reverse_mask(const Tables &t, unsigned dir) {
+    return t.at(table_address(table::kNoReverse, dir));
+}
+inline std::uint8_t stage_low(const Tables &t, unsigned level) { return t.at(table_address(table::kStageLow, level)); }
+inline std::uint8_t stage_high(const Tables &t, unsigned level) {
+    return t.at(table_address(table::kStageHigh, level));
+}
+inline std::uint8_t grid_y(const Tables &t, unsigned i) { return t.at(table_address(table::kGridY, i)); }
+inline std::uint8_t grid_x(const Tables &t, unsigned i) { return t.at(table_address(table::kGridX, i)); }
+inline std::uint8_t junction_mask(const Tables &t, unsigned index) {
+    return t.at(table_address(table::kJunction, index));
+}
+
+} // namespace pm

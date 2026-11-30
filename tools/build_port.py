@@ -6,7 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of eight deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Step 39)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -97,12 +98,48 @@ def mutations():
     return out
 
 
+SOURCE_MUTATIONS = [
+    ("the speed accumulator tests the carry with < instead of <=", "src/common/lowlevel.cpp", "if (sum <= 0xFF) {", "if (sum < 0xFF) {", "test_lowlevel", "vectors"),
+    ("StepObject moves a ghost right when it should move left", "src/common/lowlevel.cpp", "--ram.actor_x[object];", "++ram.actor_x[object];", "test_lowlevel", "vectors"),
+    ("the junction restriction applies to ghosts in every mode but 2 (the equivalent change of the mask itself is not a fault: every restricted cell is $8D)", "src/common/lowlevel.cpp", "ram.ghost_mode[object] == ghost_mode::kNormal", "ram.ghost_mode[object] != ghost_mode::kNormal", "test_lowlevel", "vectors"),
+    ("SteerGhost prefers the vertical axis on a tie", "src/common/lowlevel.cpp", "dx >= dy ? wish_h : wish_v", "dx > dy ? wish_h : wish_v", "test_lowlevel", "vectors"),
+    ("the ghost stage threshold uses <= instead of <", "src/common/lowlevel.cpp", "if (dots < stage_low(t, level)) {", "if (dots <= stage_low(t, level)) {", "test_lowlevel", "vectors"),
+    ("AddScore blanks a zero digit when the left digit is blank OR nothing carries", "src/common/lowlevel.cpp", "ram.score_line[x - 1] == 0 && carry_digit == 0", "ram.score_line[x - 1] == 0 || carry_digit == 0", "test_lowlevel", "vectors"),
+    ("decoder B repeats a dictionary entry one time too few", "src/common/decode.cpp", "static_cast<std::size_t>(b >> 6) + 1;", "static_cast<std::size_t>(b >> 6);", "test_images", "images"),
+    ("the speed table address is one byte off", "include/pm/tables.hpp", "kSpeed = 0x99FD;", "kSpeed = 0x99FE;", "test_tables", "tables"),
+]
+
+
+def source_mutation(rel, old, new, test, which):
+    """Compile a mutated copy of the core with one test and run it; True when the test fails."""
+    core = os.path.join(ROOT, "src", "port", "core")
+    d = tempfile.mkdtemp(prefix="src_mut_")
+    shutil.copytree(core, os.path.join(d, "core"))
+    f = os.path.join(d, "core", *rel.split("/")) if not rel.startswith("include/") else os.path.join(d, "core", *rel.split("/"))
+    text = open(f, encoding="utf-8").read()
+    if old not in text:
+        return False
+    open(f, "w", encoding="utf-8").write(text.replace(old, new, 1))
+    srcs = glob.glob(os.path.join(d, "core", "src", "*.cpp")) + glob.glob(os.path.join(d, "core", "src", "*", "*.cpp"))
+    exe = os.path.join(d, test + ".exe")
+    rc, o = run(["g++", "-std=c++17", "-O1", "-I", os.path.join(d, "core", "include"), "-I", os.path.join(ROOT, "tests")] + srcs + [os.path.join(ROOT, "tests", test + ".cpp"), "-o", exe])
+    if rc != 0:
+        return False                      # a mutation that does not compile is not a detection of the oracle
+    args = {"vectors": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "vectors.txt")],
+            "images": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis")],
+            "tables": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "tables.txt")]}[which]
+    rc, _ = run([exe] + args)
+    return rc == 1
+
+
 def main(argv):
     presets = PRESETS
     if "--presets" in argv:
         presets = argv[argv.index("--presets") + 1].split(",")
     if "--mutations" in argv:
         out = mutations()
+        for label, rel, old, new, test, which in SOURCE_MUTATIONS:
+            out.append((label + " (caught by " + test + ")", source_mutation(rel, old, new, test, which)))
         for label, ok in out:
             print(("PASS " if ok else "FAIL ") + label)
         return 0 if all(o[1] for o in out) else 1

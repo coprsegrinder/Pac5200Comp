@@ -2,6 +2,8 @@
 set(PM_ROM_FILE ${CMAKE_SOURCE_DIR}/Pac-Man.a52)
 set(PM_EXPECT_FILE ${CMAKE_SOURCE_DIR}/analysis/step38/ram_expect.csv)
 set(PM_IMAGE_DIR ${CMAKE_SOURCE_DIR}/analysis)
+set(PM_VECTOR_FILE ${CMAKE_SOURCE_DIR}/analysis/step39/vectors.txt)
+set(PM_TABLE_FILE ${CMAKE_SOURCE_DIR}/analysis/step39/tables.txt)
 
 function(pm_add_test name)
     add_executable(${name} ${name}.cpp)
@@ -19,4 +21,13 @@ add_test(NAME rom COMMAND test_rom ${PM_ROM_FILE})
 pm_add_test(test_ram_layout)
 add_test(NAME ram_layout COMMAND test_ram_layout ${PM_EXPECT_FILE} ${PM_IMAGE_DIR})
 
-set_tests_properties(core rom ram_layout PROPERTIES SKIP_RETURN_CODE 77)
+pm_add_test(test_lowlevel)
+add_test(NAME lowlevel COMMAND test_lowlevel ${PM_ROM_FILE} ${PM_VECTOR_FILE})
+
+pm_add_test(test_tables)
+add_test(NAME tables COMMAND test_tables ${PM_ROM_FILE} ${PM_TABLE_FILE})
+
+pm_add_test(test_images)
+add_test(NAME images COMMAND test_images ${PM_ROM_FILE} ${PM_IMAGE_DIR})
+
+set_tests_properties(core rom ram_layout lowlevel tables images PROPERTIES SKIP_RETURN_CODE 77)

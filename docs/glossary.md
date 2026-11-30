@@ -135,3 +135,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Firmware contract | Everything the cartridge needs from the console: the hand-over, the frame counter, the interrupt dispatch, the pot values, the shadow copies and the key translation. |
 | Maze master | The 23 x 40 glyph-code image of the maze (decompressed to `$0800`); the working screen `$0C00` is a copy in which eaten dots are cleared. |
 | Screen code | The Atari internal character code used in the screen buffers (`$00` space, `$10-$19` digits, `$21-$3A` letters, bit 7 inverse video). |
+| Core | The deterministic, portable part of the reimplementation: no operating-system calls, no allocation, one `step_frame` per video frame, state in a 16 KB RAM image. |
+| Platform layer | The part of the port that supplies the console to the core: video and audio models, input, the ROM file and the window. |
+| Oracle | The reference a reimplemented function or frame is compared with: the ROM's own code in the simulator, and Altirra. |

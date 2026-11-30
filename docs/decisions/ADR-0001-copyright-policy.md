@@ -13,3 +13,4 @@
   Tools must be deterministic, and verified by hash of their output.
 - **Open point (to raise later):** The portable reimplementation (`src/port/`) is tracked for now. If it embeds
   tables copied from the ROM, those must be generated from the ROM by the tool instead. To be decided at Stage 71.
+- **Update (Step 37):** the open point is proposed to be resolved by ADR-0006 decision 6: `src/port/` contains no ROM-derived byte; the core reads tables, fonts, maze, shapes, texts and music from the user's own ROM at run time. Takes effect when Step 37 is approved.

@@ -1,6 +1,6 @@
 # ADR-0006: Target architecture of the portable reimplementation
 
-- **Status:** Proposed with Step 37 (accepted when the user approves the step); open to revision if later evidence requires it.
+- **Status:** Accepted with Step 37 (user approval of the step, 2026-11-30); open to revision if later evidence requires it.
 - **Context:** Deliverable B of the project plan is a portable reimplementation that becomes the basis of the Windows executable (ADR-0002: exact reproduction, bugs and quirks included). Evidence from Phases I-VII: one main-loop pass per frame (F-255); four hardware reads and 55 writes, no other interface (F-269, F-282, F-283); all state in a 16 KB RAM image (F-305); replay equality with Altirra for passes and for a minimal-firmware machine (F-264, F-290); `docs/architecture.md`.
 - **Alternatives considered:**
   1. *Emulate the 6502 and run the user's ROM.* Trivially exact, but it is not a reconstruction of the game, gives no readable source (Stage 77) and no basis for modernisation. Kept only as the **test oracle** (`tools/sim6502.py`, Altirra).

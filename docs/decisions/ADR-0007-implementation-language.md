@@ -1,6 +1,6 @@
 # ADR-0007: Implementation language and standard
 
-- **Status:** Proposed with Step 37 (accepted when the user approves the step); open to revision.
+- **Status:** Accepted with Step 37 (user approval of the step, 2026-11-30); open to revision.
 - **Context:** The core of ADR-0006 must be readable, deterministic, checkable at compile time for layout and table sizes, buildable on this machine without new downloads, and usable later inside a native Windows 11 executable.
 - **Facts (probe, `tools/architecture.py --probe`, F-307):** g++ 14.2.0 and clang 19.1.1 (WinLibs) with CMake 3.30.4 and Ninja are installed; no `cl`, no Rust or Go; .NET has runtimes (3.1, 8.0, 10.0) but **no SDK**; Java 15 and Python 3.14 are present.
 - **Decision:**

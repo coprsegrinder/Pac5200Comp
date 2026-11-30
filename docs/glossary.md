@@ -138,3 +138,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Core | The deterministic, portable part of the reimplementation: no operating-system calls, no allocation, one `step_frame` per video frame, state in a 16 KB RAM image. |
 | Platform layer | The part of the port that supplies the console to the core: video and audio models, input, the ROM file and the window. |
 | Oracle | The reference a reimplemented function or frame is compared with: the ROM's own code in the simulator, and Altirra. |
+| Preset | A named CMake configuration (`gcc-debug`, `clang-release`, ...) in `CMakePresets.json`. |
+| Skeleton | The compiling core of Step 38: final structure and interfaces, no translated game function yet. |

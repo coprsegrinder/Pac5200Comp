@@ -1,0 +1,4 @@
+# Code style chosen by the user at Step 38: LLVM, 4-space indent, 120 columns.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120

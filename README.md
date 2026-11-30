@@ -3,7 +3,7 @@
 Private software-preservation project. Goal: exact reconstruction of the original game, a standalone native
 Windows 11 executable, then optional modernization that never replaces the original behaviour.
 
-**Status:** Phase I, Step 1 complete (workspace skeleton). See `docs/progress.md`.
+**Status:** Phase VIII started: the architecture is decided (ADR-0006, ADR-0007) and the core skeleton builds and tests with g++ and clang++ (Step 38). Progress: `docs/progress.md`. Build: `python -I tools/build_port.py` (see `docs/project-structure.md`).
 
 ## Layout
 | Path | Purpose | In git? |

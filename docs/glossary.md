@@ -127,3 +127,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | DLI | Display-list interrupt: an interrupt ANTIC raises at the last scan line of a flagged display-list entry; the game uses it to change the font and colours down the screen. |
 | Junction mask | The set of directions open at a maze junction point, returned by JunctionDirections. |
 | Request | The direction the stick asks for (`$8A`), as opposed to the direction the player moves in (`ActorDir[4]`). |
+| Frightened | A ghost's state after a power pellet (mode bit 7): it flees, can be eaten and moves slowly. |
+| Scatter / chase | The two ghost behaviours the schedule alternates: go to the home corner, or go after the player. |
+| Speed accumulator | The per-object counter whose carry gives an extra step (positive speed) or a skipped pass (negative speed). |
+| Round parameters | Seven per-board values loaded from the level table at each round start (speeds). |

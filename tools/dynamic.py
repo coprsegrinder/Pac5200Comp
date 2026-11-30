@@ -303,6 +303,17 @@ if __name__ == "__main__":
         setup = ['bta -q w C000 L20 "R %04X %02X %04X %d %d" address value pc @frame vpos',
                  'bta -q w D400 L10 "R %04X %02X %04X %d %d" address value pc @frame vpos']
         print(scenario(1110, [(700, KEY_START)], setup, ["? @frame"], "raster", 900))
+    elif what == "pellet":
+        # Stage 66, scripted pokes (labelled): put the player one pixel right of the bottom-left power pellet, moving left, then
+        # (while the ghosts are frightened) move ghost 0 onto the player; every other step is the game's own code
+        w = ar.WORK
+        zp = ['bta -q w %s "Z %%04X %%02X %%04X %%d" address value pc @frame' % a
+              for a in ("21 L29", "4C L92", "DE L22", "202A L6", "2039 L6", "2047 L6")]
+        p1 = 'bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 6c 3b; e 67 a4; e 71 04; e 52 00"'
+        p2 = 'bx -n "pc=$85D1 and @frame>=1060 and @t1=$01" "r @t1 $02; e 68 3a; e 63 a4"'
+        tp = ['bt -q %X "P %%X %%%%d" @frame' % a if False else 'bt -q %X "P %X %%d" @frame' % (a, a) for a in (0x8FEA, 0x903B, 0x903F, 0x905C, 0x967B, 0x99B1)]
+        print(scenario(1500, [(700, KEY_START)], [p1, p2, ".pathrecord on"] + tp + zp,
+                       ["? @frame", ".writemem %s 0 L4000" % ar.q(w + "/ram.bin"), ".pathdump " + ar.q(w + "/paths.txt")], "pellet", 900))
     elif what == "fw":
         w = ar.WORK
         setup = ['bta -q w 0 L100 "Z %04X %02X %04X %d" address value pc @frame',

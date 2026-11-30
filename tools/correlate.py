@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = os.path.join(ROOT, "analysis", "step29")
 ROM = open(os.path.join(ROOT, "Pac-Man.a52"), "rb").read()
 off = B.off
-RUNS_Z = ("corr", "life", "twop", "lvl", "probe", "keys", "clear", "clear2")
+RUNS_Z = ("corr", "life", "twop", "lvl", "probe", "keys", "clear", "clear2", "pellet")
 MAIN_LO, MAIN_HI = 0x850B, 0x8545          # the main loop (frame wait to the jump back)
 
 
@@ -353,7 +353,7 @@ def checks():
             "%d calls in %d frames, %d records, gaps between records %s, records equal the ROM table: %s" % (len(calls), len(set(calls)), len(frames), dict(gaps), got == want))
     # C3 coverage: union of all runs
     ex = set()
-    for t in ("play", "twop", "lvl", "clear", "clear2"):
+    for t in ("play", "twop", "lvl", "clear", "clear2", "pellet"):
         ex |= path_functions(t)
     for t in ("corr", "regs"):
         if have(t, "log.txt"):
@@ -363,7 +363,7 @@ def checks():
     funcs = {off(f["entry"]) for f in RC.static()["R"]["fj"]["functions"]}
     hit = funcs & ex
     unreached = sorted(f for f in funcs - ex)
-    add("C: the union of all scenarios executes most functions; the rest is listed", len(hit) >= 86, "%d of %d functions executed; not executed: %s" % (len(hit), len(funcs), [hex(f + (0x4000 if f < 0x2000 else 0x6000)) for f in unreached]))
+    add("C: the union of all scenarios executes most functions; the rest is listed", len(hit) >= 101, "%d of %d functions executed; not executed: %s" % (len(hit), len(funcs), [hex(f + (0x4000 if f < 0x2000 else 0x6000)) for f in unreached]))
     return res
 
 
@@ -378,7 +378,7 @@ def table():
                 if e[0] == "E":
                     ex[off(e[1])] += 1
     paths = set()
-    for t in ("play", "twop", "lvl", "clear", "clear2"):
+    for t in ("play", "twop", "lvl", "clear", "clear2", "pellet"):
         paths |= path_functions(t)
     zw = defaultdict(set)
     for t in RUNS_Z:

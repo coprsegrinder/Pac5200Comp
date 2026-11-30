@@ -51,6 +51,27 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `GameLevel` | `$23` | game zero page, inferred | game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157) |
 | `PlayerSwitchDelay` | `$2D` | game zero page, inferred | general delay counter: loaded with $30 when a player switch starts (48 frames, 64 at level 4) and also used by the start jingle (F-158, F-244) |
 | `BoardCleared` | `$2E` | game zero page, inferred | set to 1 by the 260th dot (`$928D`), cleared when the next board starts (`$8CA4`) (F-241) |
+| `PelletMask` | `$3A (+2)` | game zero page, inferred | power pellets left for each player: bit 0 top left, 1 top right, 2 bottom left, 3 bottom right; 15 at the start of a board (F-277) |
+| `StepToggle` | `$4E (+5)` | game zero page, inferred | per object: alternates at each horizontal step so that the horizontal axis moves every second step (F-273) |
+| `EatPause` | `$87` | game zero page, inferred | passes the player waits after eating: 1 after a dot, 3 after a pellet (F-277) |
+| `RequestedDir` | `$8A` | game zero page, inferred | the direction the stick asks for: 0, 1 up, 2 down, 4 left, 8 right (F-266) |
+| `GhostFreeze` | `$8C` | game zero page, inferred | non-zero freezes the ghosts (set by the death sequence) (F-273) |
+| `SpeedAccum` | `$8E (+5)` | game zero page, inferred | per object: speed accumulator of `SpeedStep` (F-273) |
+| `GhostWishV` | `$B4 (+4)` | game zero page, inferred | per ghost: the vertical side wished by `SteerGhost` (F-274) |
+| `GhostWishH` | `$B8 (+4)` | game zero page, inferred | per ghost: the horizontal side wished by `SteerGhost` (F-274) |
+| `EatenGhost` | `$C6` | game zero page, inferred | the ghost eaten last (F-277) |
+| `EatenCount` | `$C7` | game zero page, inferred | ghosts eaten since the last pellet minus one; selects 200, 400, 800, 1600 (F-277) |
+| `DeathPhase` | `$CB` | game zero page, inferred | phase 0-6 of the death sequence (F-271) |
+| `DeathDelay` | `$CC` | game zero page, inferred | passes the first death phase waits (`$60`) (F-271) |
+| `FrightenedTime` | `$DB` | game zero page, inferred | seconds of fright left after a pellet (table `$9C27` by level) (F-277) |
+| `FrightenedTick` | `$DF` | game zero page, inferred | passes left in the current second of the fright (F-277) |
+| `ScheduleTick` | `$E0` | game zero page, inferred | passes counted towards a second of the scatter/chase schedule (F-275) |
+| `ScheduleSecond` | `$E1` | game zero page, inferred | seconds of the schedule (negative = not running) (F-275) |
+| `GhostSpeedStage` | `$E2` | game zero page, inferred | index 2, 3 or 4 into RoundParams: ghost speed by dots eaten (F-276) |
+| `StepsLeft` | `$E5` | game zero page, inferred | steps left in this pass of the object being moved (F-273) |
+| `PhaseFlag` | `$E7` | game zero page, inferred | 0 scatter, 1 chase (F-275) |
+| `StickFlags` | `$EA (+4)` | game zero page, inferred | stick decode: `$EA` up, `$EB` down, `$EC` right, `$ED` left (F-266) |
+| `PrevRequest` | `$EE` | game zero page, inferred | the previous request: breaks a tie of the stick axes (F-266) |
 | `ClearPhase` | `$2F` | game zero page, inferred | phase 1-4 of the board-cleared sequence; phase 3 lasts about 600 frames in the second cleared board (intermission, F-242) |
 | `LevelCount` | `$38` (+2) | game zero page, inferred | boards cleared by each player; incremented at the board change (`$8C9A`) (F-241) |
 | `DotsEatenLo` | `$3C` (+2) | game zero page, inferred | dots eaten by each player, low byte; with `DotsEatenHi` a 16-bit count, the board is cleared at 260 (F-241) |
@@ -111,6 +132,14 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PackedStream1` | `$8003` | data, inferred | Compressed stream, decoder B, 808 bytes out at RamFontB (F-084). |
 | `PackedStream2` | `$81E1` | data, inferred | Compressed stream, decoder A, 920 bytes out at TitleMaster (F-084). |
 | `IntermissionSetup` | `$7200` | code, inferred | Builds the intermission screen in the board-cleared sequence of the second cleared board; followed by the sound sequencer and the animation routines (F-242). |
+| `MovePlayer` | `$7000` | code, inferred | Stick decode, direction rules and the player's steps for this pass (F-266, F-267, F-273). |
+| `StepObject` | `$98E3` | code, inferred | One step of object X in its direction (vertical every call, horizontal every second) (F-273). |
+| `SpeedStep` | `$99D6` | code, inferred | Speed accumulator: extra step or skipped pass on a carry (F-273). |
+| `MoveGhost` | `$9972` | code, inferred | Moves ghost X in this pass: speed, steering at junctions, steps (F-273, F-274). |
+| `SteerGhost` | `$97B4` | code, inferred | A ghost's direction at a junction: no reversing, wished sides, larger distance first (F-274). |
+| `UpdatePhase` | `$985B` | code, inferred | Scatter/chase schedule and the ghost reversal (F-275). |
+| `UpdateGhostStage` | `$9921` | code, inferred | Ghost speed stage from the dots eaten and the level (F-276). |
+| `EatDot` | `$9224` | code, inferred | Eats the dot or power pellet under the player (F-277). |
 | `TitleStep` | `$8719` | code, inferred | Main-loop step while TitleState is not 0: dispatches on the state 1-4 (start-up screen, menu, game-over display) (F-250). |
 | `GameStep` | `$87D3` | code, inferred | Main-loop step while TitleState is 0: jingle, movement, collisions, board-clear sequence (1,255 bytes; F-250, F-257). |
 | `RoundSetup` | `$8DBB` | code, inferred | Round start: clears the sprite memory and `$5E-$FF`, loads RoundParams, ghost modes (F-243, F-254). |

@@ -168,3 +168,5 @@ Columns: static call sites; entries seen in the traced runs (corr and regs: 2,60
 2. Property 3 did not exercise the random branch of ghost 3.
 3. The scripted board clear changes the dot counter by a debugger write; it shows what the code does from that state, not that a player can reach it by play within these runs.
 4. The correlation uses 8 runs of one emulator; the static findings that have no run behind them (above all the 6 functions and the real keyboard path) stay as stated in their own documents.
+
+**Update (Step 34):** with the scripted power-pellet run all 107 functions have executed; the six functions listed as not reached in section 3 are the pellet, frightened-ghost and ghost-eating routines (`docs/state-and-algorithms.md`).

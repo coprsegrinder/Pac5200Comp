@@ -164,3 +164,5 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Half colour clock | The unit of the model's picture: 2 per colour clock, 336 per line; the width of a hires pixel. |
 | Fine scrolling (HSCROL) | ANTIC's horizontal shift of a display-list line by 0-15 colour clocks, with a wider row fetched; used by the intermission. |
 | Frame (video model) | 240 scan lines x 336 half clocks of colour values (`pm::hw::Frame`). |
+| Frame driver (`Machine`) | The platform-side object that runs one video frame of the whole machine: firmware vertical blank, the game's handler and pass, display-list interrupts, picture and sound. |
+| Mid-pass frame | A frame of the original in which a pass was still running at the vertical blank; its RAM is a half-done state the machine never shows. |

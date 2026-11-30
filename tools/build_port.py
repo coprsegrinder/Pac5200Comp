@@ -6,8 +6,8 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of two hundred and eight deliberate faults in the
-              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-51)
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of two hundred and nineteen deliberate faults in the
+              translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-52)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
 """
@@ -305,6 +305,18 @@ SOURCE_MUTATIONS = [
     ("a blank-lines instruction is one line short", "hw/src/antic.cpp", "scan += ((instruction >> 4) & 7) + 1;", "scan += ((instruction >> 4) & 7);", "test_video", "scenes"),
     ("a mode-2 row is 20 bytes", "hw/src/antic.cpp", "default:\n        return 40;", "default:\n        return 20;", "test_video", "scenes"),
     ("the second half of the cartridge is read from the first", "hw/src/antic.cpp", "(address >= 0x8000 ? 0x2000u : 0u)", "0u", "test_video", "scenes"),
+    # Step 52: the frame driver against Altirra's frames (and its pictures)
+    ("the pots are not written to $11-$18", "hw/src/machine.cpp", "= input.pots[i];", "= 0;", "test_machine", "frames"),
+    ("the vertical blank runs only when CRITIC is set", "hw/src/machine.cpp", "ram_at(ram_, kCritic) == 0", "ram_at(ram_, kCritic) != 0", "test_machine", "frames"),
+    ("the START key does not start a game", "hw/src/machine.cpp", "if (action != interrupts::KeyAction::kNone) {", "if (false) {", "test_machine", "frames"),
+    ("the game's display-list handler is not called", "hw/src/machine.cpp", "kHandlerGame = 0x854F;", "kHandlerGame = 0x854E;", "test_machine", "frames"),
+    ("the handler's writes after a wait are made in the middle of the line", "hw/src/machine.cpp", "kCycleAfterWait = 108;", "kCycleAfterWait = 60;", "test_machine", "frames"),
+    ("the handler's writes are a line late", "hw/src/machine.cpp", "line + (group == 0 ? 0 : group - 1)", "line + group", "test_machine", "frames"),
+    ("the game handler's first write is not after a wait", "hw/src/machine.cpp", "out.writes[0].address != kWsync ? 1 : 0", "out.writes[0].address != kWsync ? 0 : 0", "test_machine", "frames"),
+    ("the background colour shadow is read one byte early", "hw/src/machine.cpp", "kShadowColours + 8", "kShadowColours + 7", "test_machine", "frames"),
+    ("the colour shadows start one byte late", "hw/src/machine.cpp", "kShadowColours = 0x08;", "kShadowColours = 0x09;", "test_machine", "frames"),
+    ("the collisions are not shown after the pass", "hw/src/machine.cpp", "hardware_.end_pass(out, ram_, tables_);", "(void)0;", "test_machine", "frames"),
+    ("the sound of a frame is not returned", "hw/src/machine.cpp", "return produced;", "return 0;", "test_machine", "frames"),
     ("HSCROL does not shift the data", "hw/src/video.cpp", "32u - 2u * (antic_[kHscrol] & 15u)", "32u", "test_video", "scenes"),
     ("fine scrolling fetches a normal-width row", "hw/src/antic.cpp", "if ((instruction & 0x10) != 0 && fetch < 3) {", "if (false && fetch < 3) {", "test_video", "scenes"),
     ("the firmware starts one page late", "hw/src/antic.cpp", "address >= 0xF800 && firmware", "address >= 0xF900 && firmware", "test_video", "scenes"),
@@ -333,7 +345,8 @@ def source_mutation(rel, old, new, test, which):
             "images": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis")],
             "tables": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "tables.txt")],
             "captures": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step49", "captures.txt")],
-            "scenes": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step51")]}[which]
+            "scenes": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step51")],
+            "frames": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step28", "entry", "ram.bin"), os.path.join(ROOT, "analysis", "step52"), os.path.join(ROOT, "analysis", "step51")]}[which]
     rc, _ = run([exe] + args)
     return rc == 1
 

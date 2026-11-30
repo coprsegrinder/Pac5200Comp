@@ -50,6 +50,10 @@ class Video {
     // registers stay as the last event left them.
     void render(const Memory &memory, const TimedWrite *events, std::size_t count, Frame &frame);
 
+    // The registers as they stand (for tests): GTIA `$C000 + index`, ANTIC `$D400 + index`.
+    std::uint8_t gtia_register(unsigned index) const { return gtia_[index & 31]; }
+    std::uint8_t antic_register(unsigned index) const { return antic_[index & 15]; }
+
   private:
     std::uint8_t gtia_[32] = {};
     std::uint8_t antic_[16] = {};

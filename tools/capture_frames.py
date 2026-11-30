@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Stage 80, Step 52: the RAM of the original game at every vertical blank, as checksums, to check the frame driver.
+
+Altirra runs the game muted (`altirra_run.py`); at every deferred vertical-blank handler (`$85D1`, frames 250 up to `last`) the
+debugger prints the CRC-32 of six ranges of RAM that the frame driver must reproduce: the ranges leave out the bytes the console
+firmware owns (RTCLOK `$01-$02`, ATRACT `$04`, PCOLR0 `$08`, the pots `$11-$18`), the variables the interrupt handlers
+write (`$20` DliStep, `$4A` FrameWait, `$4B` VblCount: their value at a vertical blank depends on where in the frame the
+snapshot is) and the stack page. START is pressed at frame
+700 as in the earlier captures (the key handler is entered instead of the deferred handler, as `tools/system.py` does).
+`clear2` adds the two scripted board clears of `tools/dynamic.py`, which lead to the intermission.
+
+Output `analysis/step52/frames_<name>.txt` (local, ADR-0001): `F;frame;crc;crc;crc;crc;crc;crc` per frame.
+Usage: python -I tools/capture_frames.py <name> <last frame> [clear2 [frames whose whole RAM is kept]]
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import altirra_run as A  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "analysis", "step52")
+# (first address, length) as the debugger takes them (hexadecimal): the RAM the frame driver reproduces
+RANGES = ((0x00, 0x01), (0x03, 0x01), (0x05, 0x03), (0x09, 0x08), (0x19, 0x07), (0x21, 0x29), (0x4C, 0xB4), (0x200, 0x3E00))
+
+
+def commands(last, clear, dumps=()):
+    W = A.WORK
+    c = [".logopen " + os.path.join(W, "log.txt"),
+         'bx "pc=$85D1 and @frame>=700 and @t0=$00" "r @t0 $01; r a 0c; r pc 85e5; g"']
+    if clear:
+        c += ['bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"',
+              'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"']
+    per_frame = "? @frame; " + "; ".join(".crc %X L%X" % r for r in RANGES) + "; g"
+    for n in dumps:  # the whole RAM at these frames (to find where the frame driver differs), `ram_<frame>.bin` in the work directory
+        c.append('bx "pc=$85D1 and @frame=%d" ".writemem %s 0 L4000; g"' % (n, os.path.join(W, "ram_%d.bin" % n)))
+    c += ['bx "pc=$85D1 and @frame>=250" "%s"' % per_frame,
+          'bx "pc=$85D1 and @frame>=%d" ".logclose; .writemem %s 0 L1"' % (last, os.path.join(W, "done.flag")), "g"]
+    return c
+
+
+def parse(text):
+    frames = {}
+    for block in re.split(r"@frame = ", text)[1:]:
+        number = int(block.split()[0])
+        crcs = re.findall(r"CRC-32\s+\$([0-9A-F]{8})", block)
+        if len(crcs) == len(RANGES):
+            frames[number] = crcs
+    return frames
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 2
+    name, last, clear = argv[1], int(argv[2]), len(argv) > 3 and argv[3] == "clear2"
+    dumps = [int(a) for a in argv[4:]]
+    ok = A.run(commands(last, clear, dumps), A.WORK, timeout=3000)
+    for n in dumps:
+        src = os.path.join(A.WORK, "ram_%d.bin" % n)
+        if os.path.exists(src):
+            os.makedirs(OUT, exist_ok=True)
+            open(os.path.join(OUT, "ram_%s_%d.bin" % (name, n)), "wb").write(open(src, "rb").read())
+    text = open(os.path.join(A.WORK, "log.txt"), errors="replace").read()
+    frames = parse(text)
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "frames_%s.txt" % name), "w", newline=chr(10)) as f:
+        for n in sorted(frames):
+            f.write("F;%d;%s" % (n, ";".join(frames[n])) + chr(10))
+    print(name, "ok" if ok else "TIMEOUT", len(frames), "frames")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -50,6 +50,9 @@ void walk_display_list(const Memory &memory, std::uint16_t list, LineInfo (&line
         const unsigned mode = instruction & 0x0F;
         if (mode == 0) { // blank lines
             scan += ((instruction >> 4) & 7) + 1;
+            if ((instruction & 0x80) != 0 && scan <= kEndDisplayLine) {
+                lines[scan - 1].dli = true;
+            }
             continue;
         }
         if (mode == 1) { // jump, or jump and wait for the vertical blank
@@ -75,6 +78,9 @@ void walk_display_list(const Memory &memory, std::uint16_t list, LineInfo (&line
         unsigned fetch = width;
         if ((instruction & 0x10) != 0 && fetch < 3) {
             ++fetch; // fine scrolling fetches the next wider playfield
+        }
+        if ((instruction & 0x80) != 0 && scan + height <= kEndDisplayLine) {
+            lines[scan + height - 1].dli = true;
         }
         screen =
             static_cast<std::uint16_t>(screen + mode_row_bytes(mode) * (fetch == 3 ? 6u : (fetch == 1 ? 4u : 5u)) / 5u);

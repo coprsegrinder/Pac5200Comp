@@ -16,7 +16,9 @@ struct LineInfo {
     std::uint8_t mode = 0;         // ANTIC mode of the line's instruction (0: blank or none)
     std::uint16_t row_address = 0; // the screen memory of the text row the line belongs to
     std::uint8_t glyph_line = 0;   // the line within the row (0 to the mode's height - 1)
-    bool hscroll = false;          // the instruction has the horizontal fine scrolling bit
+    bool dli =
+        false; // the last scan line of an instruction with the interrupt bit: the display-list interrupt starts here
+    bool hscroll = false; // the instruction has the horizontal fine scrolling bit
 };
 
 // A byte of the 16-bit address space as the game sees it: RAM below `$4000`, the cartridge `$4000-$BFFF`, and, when

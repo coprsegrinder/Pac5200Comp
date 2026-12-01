@@ -6,6 +6,8 @@
 //  checked
 //    against the documented periods and polynomial sequences, the 17-bit counter against the one verified with RANDOM;
 //  - the game's own sound code (the power-pellet siren of the translated core) produces the pitch its AUDF2 says.
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -18,6 +20,7 @@
 #include "pm_test.hpp"
 
 static const char *g_capture_path = nullptr;
+static const char *g_recording_dir = nullptr; // `tools/altirra_record.py`: recording.wav and recording.log
 
 namespace {
 
@@ -332,9 +335,165 @@ PM_TEST(the_games_siren_sounds_at_the_pitch_its_register_says) {
     PM_CHECK(checked == 20);
 }
 
+namespace {
+
+struct PokeyWrite {
+    std::uint64_t cycle;
+    std::uint16_t address;
+    std::uint8_t value;
+};
+
+bool read_recording(const std::string &dir, std::vector<PokeyWrite> &writes, std::vector<std::int16_t> &wave) {
+    std::FILE *log = std::fopen((dir + "/recording.log").c_str(), "r");
+    std::FILE *wav = std::fopen((dir + "/recording.wav").c_str(), "rb");
+    if (log == nullptr || wav == nullptr) {
+        if (log != nullptr) {
+            std::fclose(log);
+        }
+        if (wav != nullptr) {
+            std::fclose(wav);
+        }
+        return false;
+    }
+    char line[256];
+    while (std::fgets(line, sizeof line, log) != nullptr) {
+        unsigned address = 0, value = 0;
+        unsigned long long frame = 0, vpos = 0, hpos = 0;
+        if (std::sscanf(line, "P %x %x f=%llu v=%llu h=%llu", &address, &value, &frame, &vpos, &hpos) == 5) {
+            writes.push_back({(frame * 262 + vpos) * 114 + hpos, static_cast<std::uint16_t>(address),
+                              static_cast<std::uint8_t>(value)});
+        }
+    }
+    std::fclose(log);
+    std::vector<std::uint8_t> bytes;
+    std::uint8_t buffer[4096];
+    std::size_t n = 0;
+    while ((n = std::fread(buffer, 1, sizeof buffer, wav)) > 0) {
+        bytes.insert(bytes.end(), buffer, buffer + n);
+    }
+    std::fclose(wav);
+    // RIFF chunks: find "data" (the format is mono, 16 bit, 44,100 Hz as Altirra writes it)
+    std::size_t at = 12;
+    while (at + 8 <= bytes.size()) {
+        const std::uint32_t size =
+            static_cast<std::uint32_t>(bytes[at + 4]) | static_cast<std::uint32_t>(bytes[at + 5]) << 8 |
+            static_cast<std::uint32_t>(bytes[at + 6]) << 16 | static_cast<std::uint32_t>(bytes[at + 7]) << 24;
+        if (std::memcmp(&bytes[at], "data", 4) == 0) {
+            for (std::size_t i = at + 8; i + 1 < bytes.size() && i < at + 8 + size; i += 2) {
+                wave.push_back(static_cast<std::int16_t>(bytes[i] | bytes[i + 1] << 8));
+            }
+            return true;
+        }
+        at += 8 + size;
+    }
+    return false;
+}
+
+} // namespace
+
+PM_TEST(the_model_follows_the_waveform_altirra_recorded) {
+    std::vector<PokeyWrite> writes;
+    std::vector<std::int16_t> recorded;
+    if (g_recording_dir == nullptr || !read_recording(g_recording_dir, writes, recorded) || writes.size() < 100) {
+        PM_SKIP("no recording (run tools/altirra_record.py)");
+    }
+    // the model is fed the same writes at the same cycles and its samples are compared with the recording
+    pm::hw::Audio audio;
+    std::vector<std::int16_t> model;
+    std::uint64_t cycle = 0;
+    std::vector<std::int16_t> chunk(4096);
+    const auto advance_to = [&](std::uint64_t target) {
+        while (cycle < target) {
+            const std::uint32_t step = static_cast<std::uint32_t>(target - cycle > 20000 ? 20000 : target - cycle);
+            const std::size_t n = audio.run(step, chunk.data(), chunk.size());
+            model.insert(model.end(), chunk.begin(), chunk.begin() + static_cast<std::ptrdiff_t>(n));
+            cycle += step;
+        }
+    };
+    for (const PokeyWrite &w : writes) {
+        advance_to(w.cycle);
+        audio.write(w.address, w.value);
+    }
+    advance_to(writes.back().cycle + 400000);
+    // Altirra's output has no constant level (a high-pass filter) and is smoother than the model's: both are
+    // high-passed (the mean of 100 ms is subtracted) and smoothed (15 samples). The recording's time base is not the
+    // model's cycle count (Altirra's frames are not exactly 29,868 cycles long, so the lag of the recording drifts by
+    // tens of samples over the run): the lag is looked for in every window of 7,359 samples (a tenth of a second)
+    // around the expected one.
+    const auto condition = [](const std::vector<std::int16_t> &in) {
+        const long n = static_cast<long>(in.size());
+        std::vector<double> sum(static_cast<std::size_t>(n) + 1, 0.0), high(static_cast<std::size_t>(n)),
+            out(static_cast<std::size_t>(n));
+        for (long i = 0; i < n; ++i) {
+            sum[static_cast<std::size_t>(i) + 1] = sum[static_cast<std::size_t>(i)] + in[static_cast<std::size_t>(i)];
+        }
+        for (long i = 0; i < n; ++i) {
+            const long lo = std::max(0L, i - 2205), hi = std::min(n, i + 2206);
+            high[static_cast<std::size_t>(i)] =
+                in[static_cast<std::size_t>(i)] -
+                (sum[static_cast<std::size_t>(hi)] - sum[static_cast<std::size_t>(lo)]) / static_cast<double>(hi - lo);
+        }
+        for (long i = 0; i < n; ++i) {
+            double acc = 0;
+            int count = 0;
+            for (long k = std::max(0L, i - 7); k <= std::min(n - 1, i + 7); ++k, ++count) {
+                acc += high[static_cast<std::size_t>(k)];
+            }
+            out[static_cast<std::size_t>(i)] = acc / count;
+        }
+        return out;
+    };
+    const std::vector<double> m = condition(model), r = condition(recorded);
+    unsigned windows = 0, good = 0;
+    std::vector<double> correlations, gains;
+    for (std::size_t first = 725 * 735; first + 7359 + 200 < recorded.size(); first += 50 * 735) {
+        double energy = 0;
+        for (std::size_t i = first; i < first + 7359; ++i) {
+            energy += r[i] * r[i];
+        }
+        if (std::sqrt(energy / 7359.0) < 300.0) {
+            continue; // silence
+        }
+        double best = -2, best_gain = 0;
+        for (long lag = 1350; lag <= 1650; ++lag) {
+            double sxy = 0, sxx = 0, syy = 0;
+            for (std::size_t i = first; i < first + 7359; ++i) {
+                const double x = m[static_cast<std::size_t>(static_cast<long>(i) + lag)], y = r[i];
+                sxy += x * y;
+                sxx += x * x;
+                syy += y * y;
+            }
+            const double c = sxy / std::sqrt(sxx * syy + 1e-9);
+            if (c > best) {
+                best = c;
+                best_gain = std::sqrt(syy / (sxx + 1e-9));
+            }
+        }
+        ++windows;
+        good += best >= 0.85 ? 1u : 0u;
+        if (best < 0.85) {
+            std::printf("  frame %zu: correlation %.3f%c", first / 735, best, 10);
+        }
+        correlations.push_back(best);
+        gains.push_back(best_gain);
+    }
+    std::sort(correlations.begin(), correlations.end());
+    std::sort(gains.begin(), gains.end());
+    std::printf("  %zu POKEY writes, %zu recorded samples; %u loud windows, %u with correlation >= 0.85, median "
+                "correlation %.3f, loudness of "
+                "the recording relative to the model %.2f to %.2f (median %.2f)%c",
+                writes.size(), recorded.size(), windows, good, correlations[correlations.size() / 2], gains.front(),
+                gains.back(), gains[gains.size() / 2], 10);
+    PM_CHECK(windows >= 8);
+    PM_CHECK(good * 10 >= windows * 8); // at least 80% of the windows follow the recording
+}
+
 int main(int argc, char **argv) {
     if (argc > 2) {
         g_capture_path = argv[2];
+    }
+    if (argc > 3) {
+        g_recording_dir = argv[3];
     }
     return pmt::run_all();
 }

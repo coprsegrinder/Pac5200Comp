@@ -34,14 +34,14 @@ Tick what you see against what you remember of the original or of Altirra runnin
 ## 3. What still differs from the original
 | # | Difference | Effect on play | What could be done | Your decision |
 |---|---|---|---|---|
-| D1 | RANDOM is a model: an exact generator, read at a fixed cycle of the frame (F-403). The original reads it at a cycle that varies with the path of the pass by tens of cycles | none you could notice: the fourth ghost's target (when it is near Pac-Man) is another random value; the first difference to Altirra in 2,558 frames of play | leave it, or count the cycles of every pass (a cycle-accurate 6502 timing model of all 107 routines: very large) | **leave (recommended) or cycle model** |
-| D2 | The firmware's attract-mode colour rotation is not modelled: left alone on the title screen the original's colours cycle after a few minutes | cosmetic, idle only | add the rotation (small, once the firmware routine is read) | **add it or leave** |
-| D3 | The waveform of the sound is not compared with the original (only the divider timing, F-380) and the mixer is linear | possibly slightly different loudness or timbre | record a few seconds from Altirra through its menu by hand and compare, or leave | **compare or leave** |
+| D1 | ~~RANDOM is a model~~ **Done in Step 56 (your decision: exact):** the timing shadow runs the original program beside the core and gives the pass the value the original read at the cycle it read it (18 of 18 values, `docs/timing-shadow.md`) | none | none | done |
+| D2 | ~~The firmware's colour rotation is not modelled~~ **Done in Step 56:** the screen saver rotates the colours once ATRACT reaches `$80` (F-416); it shows only in a paused game, as the game resets ATRACT in every pass | none | none | done |
+| D3 | ~~The waveform is not compared~~ **Done in Step 56:** recorded from Altirra by `altirra_record.py` and compared in 12 windows: median correlation 0.969, loudness 0.99 of the recording's (F-417) | none known | none | done |
 | D4 | Key repeat and bounce: a key press is delivered once; the original's keyboard repeats and the game ignores a key within 10 frames of the last | none for the game | none | no decision |
 | D5 | The sprites' hardware positions are written at the top of the frame in the original (lines 1-26) and applied for the whole frame here | none seen in ten pictures (F-400) | none | no decision |
-| D6 | No scanlines, no NTSC colour artifacts: the picture is a crisp square-pixel image in Altirra's palette | looks sharper than a television | optional scanline/CRT filter | **a filter or none** |
-| D7 | No fullscreen switch, no settings file, no recording, no second real controller mapping beyond the keys | convenience | add as wanted | **which to add** |
-| D8 | The program needs your `5200.rom` at build time for the status-line font (ADR-0010); a binary built with it must not be shared | none for you | none | no decision |
+| D6 | No scanlines, no NTSC colour artifacts: the picture is a crisp square-pixel image in Altirra's palette | looks sharper than a television | optional scanline/CRT filter | **Modernization section** (your decision, Step 56) |
+| D7 | No fullscreen switch, no settings file, no recording, no second real controller mapping beyond the keys | convenience | add as wanted | **Modernization section** (your decision, Step 56) |
+| D8 | The program needs your `5200.rom` at build time for the status-line font and, since Step 56, for the firmware the timing shadow runs (all 2,048 bytes, ADR-0011); a binary built with it must not be shared. Without the file the port builds and plays with the earlier model of RANDOM | none for you | none | no decision |
 | D9 | The two-player mode was not compared with the original | unknown | capture a two-player run in Altirra as for one player | add to the next steps |
 
 ## 4. How to repeat the measurements

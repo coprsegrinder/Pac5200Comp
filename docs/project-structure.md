@@ -17,7 +17,7 @@ Tools: `tools/build_port.py` (`--clean`, `--presets`, `--mutations`), `tools/gen
 ```
 CMakeLists.txt, CMakePresets.json, .clang-format, cmake/PmWarnings.cmake
 src/port/core/                       the portable core (library `pm_core`)
-src/port/hw/                         the hardware subsystems for the platform layer (library `pm_hw`: Gtia, Pokey, Hardware, Audio, Antic, Video, Palette, Machine, Controls, ConsoleFont; Steps 49-54; the program in `src/port/app`)
+src/port/hw/                         the hardware subsystems for the platform layer (library `pm_hw`: Gtia, Pokey, Hardware, Audio, Antic, Video, Palette, Machine, Controls, ConsoleFont, Cpu6502, Shadow; Steps 49-56; the program in `src/port/app`)
     include/pm/ram.hpp               GENERATED: the 16 KB RAM image as one plain struct, offsets static_assert-ed
     include/pm/core.hpp              Input, HardwareReads, Output, Status and step_frame (ADR-0006 interfaces; provisional)
     include/pm/rom.hpp, sha256.hpp   the user's ROM as data, hash check
@@ -25,7 +25,7 @@ src/port/hw/                         the hardware subsystems for the platform la
     src/core.cpp, rom.cpp, sha256.cpp
     src/<module>/<module>.cpp        one source per module (empty until Stage 77)
 src/platform-win/                    Windows layer (Phase XI), empty
-tests/                               pm_test.hpp, test_core, test_rom, test_ram_layout, test_lowlevel, test_tables, test_images (Step 39), oracle.hpp, test_ghosts (Step 40), test_player (Step 41), sound and register log (Step 42), test_session (Step 43), test_game (Step 44), test_main (Step 45), test_intermission (Step 46), test_front (Step 47)
+tests/                               pm_test.hpp, test_core, test_rom, test_ram_layout, test_lowlevel, test_tables, test_images (Step 39), oracle.hpp, test_ghosts (Step 40), test_player (Step 41), sound and register log (Step 42), test_session (Step 43), test_game (Step 44), test_main (Step 45), test_intermission (Step 46), test_front (Step 47), test_hw (Step 49), test_audio (Steps 50, 56), test_video (Step 51), test_machine (Steps 52-56), test_shadow (Step 56), random_origin.hpp
 tools/                               build_port.py, gen_ram.py, check_layers.py, architecture.py (+ the analysis tools)
 ```
 - The modules are `interrupts`, `main_loop` (the module `main` of the architecture document), `boot`, `frontend`, `intermission`, `session`, `death`, `player`, `ghosts`, `sound`, `common`. A module may include itself, modules **below** it in that order and the shared headers; `check_layers.py` enforces this.

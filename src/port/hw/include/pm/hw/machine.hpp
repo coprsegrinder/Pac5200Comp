@@ -17,14 +17,16 @@
 //       pass's POKEY writes.
 //
 // A key (the translated code `$00-$0F`) arrives instead of the deferred handler of its frame: the START key starts a
-// new game, RESET the start-up again. Not modelled (the game does not need it, or no capture shows it): the
-// attract-mode colour rotation of the firmware, the key repeat, CRITIC set by the game.
+// new game, RESET the start-up again. The firmware's screen saver (every colour rotated by the frame counter once
+// ATRACT has reached `$80`: the game resets it every pass, so it shows only while the game is paused) is modelled. Not
+// modelled (the game does not need it, or no capture shows it): the key repeat, CRITIC set by the game.
 #include <cstddef>
 #include <cstdint>
 
 #include "pm/core.hpp"
 #include "pm/hw/audio.hpp"
 #include "pm/hw/hardware.hpp"
+#include "pm/hw/shadow.hpp"
 #include "pm/hw/video.hpp"
 #include "pm/intermission/intermission.hpp"
 #include "pm/main_loop/main_loop.hpp"
@@ -43,25 +45,55 @@ class Machine {
     Machine(const Machine &) = delete; // `firmware_` may point into the machine
     Machine &operator=(const Machine &) = delete;
 
-    // The power-on: every part of the machine as new, the RAM as the firmware leaves it at the hand-over (16 KB), then
-    // the cartridge's start-up and the start of a game up to the main loop.
+    // The power-on: every part of the machine as new. The console's firmware runs in the timing shadow from the reset
+    // vector to the hand-over to the cartridge (the RAM it leaves is the core's start); without the firmware's code the
+    // RAM is zero and the model of RANDOM replaces the shadow.
+    void power_on();
+    // The power-on from a RAM image given as the firmware's hand-over (16 KB); the shadow does not run (there was no
+    // start-up to follow).
     void power_on(const Ram &entry);
 
     // One video frame. `samples` (or null) receives up to `capacity` signed 16-bit samples of the frame's sound; the
     // number written is returned.
     std::size_t run_frame(const Input &input, std::uint8_t key, std::int16_t *samples, std::size_t capacity);
 
-    // For replays: the frame in which the next pass reads RANDOM, counted from the power-on of the machine the random
-    // start state belongs to (a pass that outlasts a frame is not modelled, so the machine cannot count the frames
-    // itself).
+    // RANDOM: the timing shadow (`shadow.hpp`) runs the original program beside the core from the hand-over of the
+    // firmware, a video frame at a time, and gives the pass the value the original read at the cycle it read it.
+    // `false` leaves RANDOM to the model of the frame number (`set_pass_frame`), for the tests that compare the model
+    // with the shadow.
+    void use_shadow(bool on) { shadow_on_ = on; }
+    bool shadow_agrees_with_core()
+        const; // the RAM of the shadow and of the core (the shadow is a frame behind the pot reads: see the test)
+    const Shadow &shadow() const { return shadow_; }
+    bool shadow_on() const { return shadow_on_; }
+    // The original has reached its main loop (its first pass has started): earlier the cartridge is still starting up,
+    // no key is taken and the core's state is that of the first pass. Always true without the shadow.
+    bool started() const { return !shadow_on_ || shadow_started_; }
+    // The core's state is a state of the original's: started, and not waiting for the original to finish the start of a
+    // game.
+    bool settled() const { return started() && !start_pending_; }
+    // The number of the video frame (from power-on) whose vertical blank the next `run_frame` runs.
+    std::uint64_t next_vbi_frame() const { return shadow_frame_; }
+    // The value of RANDOM the shadow found the last frame's pass reading (valid when `random_read()`).
+    bool random_read() const { return shadow_random_; }
+    std::uint8_t random_value() const { return shadow_random_value_; }
+
+    // For replays without the shadow: the frame in which the next pass reads RANDOM, counted from the power-on of the
+    // machine the random start state belongs to (a pass that outlasts a frame is not modelled by the model).
     void set_pass_frame(std::uint64_t frame) { hardware_.set_frame(frame); }
+
+    // The firmware's screen saver: a colour as the vertical blank writes it to the chip.
+    static std::uint8_t attract_colour(std::uint8_t shadow, bool attract, std::uint8_t rtclok_high);
 
     const Ram &ram() const { return ram_; }
     const Frame &picture() const { return frame_; }
     const Video &video() const { return video_; }
 
     // Changes a byte of the RAM between frames, as the debugger does in the captures (a test of scripted situations).
-    void poke(std::uint16_t address, std::uint8_t value) { ram_at_(address) = value; }
+    void poke(std::uint16_t address, std::uint8_t value) {
+        ram_at_(address) = value;
+        shadow_.poke(address, value);
+    }
     std::uint64_t frames() const { return frames_; }
 
   private:
@@ -72,6 +104,9 @@ class Machine {
     void run_start_game(Output &out);
     bool run_movie(Output &out);
     void run_display_list_interrupts(TimedWrite *events, std::size_t &count, std::size_t capacity);
+
+    void run_shadow(const Input &input, std::uint8_t key);
+    void start_core(const Ram &entry);
 
     const Pokey random_start_;
     const Tables &tables_;
@@ -86,6 +121,14 @@ class Machine {
     intermission::Resume movie_;
     bool in_intermission_ = false;
     std::uint64_t frames_ = 0;
+    Shadow shadow_;
+    bool shadow_on_ = true;
+    std::uint64_t shadow_frame_ = 0; // the frame (counted from the power-on) whose vertical blank the shadow runs next
+    bool shadow_pass_ = false;       // the shadow started the main pass in the window it ran last
+    bool start_pending_ = false;     // START was pressed and the original has not yet reached its main loop again
+    bool shadow_started_ = false;
+    bool shadow_random_ = false;
+    std::uint8_t shadow_random_value_ = 0; // ... and read RANDOM in it
 };
 
 } // namespace pm::hw

@@ -80,8 +80,23 @@ def palette():
     return header(assemble(prog))
 
 
+def hscroll(n):
+    """Rows of mode 4 with the horizontal scrolling bit and HSCROL = n: for ANTIC's DMA cycles (`dma_patterns.inc`)."""
+    display_list = [0x70, 0x70, 0x70, 0x54, 0x00, 0x04, 0x54, 0x00, 0x04, 0x14, 0x04, 0x04, 0x04, 0x41, 0x00, 0x02]
+    prog = [("sei",), ("cld",), ("ldx", ("#", 0xFF)), ("txs",), ("lda", ("#", 0)), ("sta", 0xD400), ("sta", 0xD40E), ("sta", 0xC01D),
+            ("sta", 0xC01B), ("sta", 0xC01A)]
+    for i, b in enumerate(display_list):
+        prog += [("lda", ("#", b)), ("sta", 0x0200 + i)]
+    prog += [("lda", ("#", 0)), ("sta", 0xD402), ("lda", ("#", 2)), ("sta", 0xD403), ("lda", ("#", n)), ("sta", 0xD404),
+             ("lda", ("#", 0x20)), ("sta", 0xD407), ("lda", ("#", 0x30)), ("sta", 0xD409), ("lda", ("#", 0x3E)), ("sta", 0xD400),
+             "spin", ("jmp", "spin")]
+    return header(assemble(prog))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    for n in range(16):
+        open(os.path.join(OUT, "hscroll%d.a52" % n), "wb").write(hscroll(n))
     for name, fn in (("palette", palette),):
         open(os.path.join(OUT, name + ".a52"), "wb").write(fn())
         print(name, "written")

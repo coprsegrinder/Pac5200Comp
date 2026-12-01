@@ -374,7 +374,7 @@ PM_TEST(fine_scrolling_shifts_the_data_and_fetches_a_wider_row) {
     w.video.write(0xD404, 0);
 }
 
-PM_TEST(the_console_font_built_into_the_port_is_the_first_kilobyte_of_the_firmware) {
+PM_TEST(the_firmware_built_into_the_port_is_the_users_5200_rom) {
     if (g_firmware_path == nullptr) {
         PM_SKIP("no firmware given");
     }
@@ -382,8 +382,8 @@ PM_TEST(the_console_font_built_into_the_port_is_the_first_kilobyte_of_the_firmwa
     if (firmware.size() != 2048) {
         PM_SKIP("5200.rom not found");
     }
-    PM_CHECK(pm::hw::kConsoleFontPresent);
-    PM_CHECK(std::memcmp(pm::hw::kConsoleFont, firmware.data(), sizeof pm::hw::kConsoleFont) == 0);
+    PM_CHECK(pm::hw::kConsoleFirmwarePresent);
+    PM_CHECK(std::memcmp(pm::hw::kConsoleFirmware, firmware.data(), sizeof pm::hw::kConsoleFirmware) == 0);
 }
 
 int main(int argc, char **argv) {

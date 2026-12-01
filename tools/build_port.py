@@ -314,13 +314,34 @@ SOURCE_MUTATIONS = [
     ("the handler's writes after a wait are made in the middle of the line", "hw/src/machine.cpp", "kCycleAfterWait = 108;", "kCycleAfterWait = 60;", "test_machine", "frames"),
     ("the handler's writes are a line late", "hw/src/machine.cpp", "line + (group == 0 ? 0 : group - 1)", "line + group", "test_machine", "frames"),
     ("the game handler's first write is not after a wait", "hw/src/machine.cpp", "out.writes[0].address != kWsync ? 1 : 0", "out.writes[0].address != kWsync ? 0 : 0", "test_machine", "frames"),
-    ("the background colour shadow is read one byte early", "hw/src/machine.cpp", "kShadowColours + 8", "kShadowColours + 7", "test_machine", "frames"),
+    ("the colour shadows are read one byte late in the vertical blank", "hw/src/machine.cpp", "static_cast<std::uint16_t>(kShadowColours + k)", "static_cast<std::uint16_t>(kShadowColours + k + 1)", "test_machine", "frames"),
     ("the colour shadows start one byte late", "hw/src/machine.cpp", "kShadowColours = 0x08;", "kShadowColours = 0x09;", "test_machine", "frames"),
     ("the collisions are not shown after the pass", "hw/src/machine.cpp", "hardware_.end_pass(out, ram_, tables_);", "(void)0;", "test_machine", "frames"),
     ("the sound of a frame is not returned", "hw/src/machine.cpp", "return produced;", "return 0;", "test_machine", "frames"),
     ("HSCROL does not shift the data", "hw/src/video.cpp", "32u - 2u * (antic_[kHscrol] & 15u)", "32u", "test_video", "scenes"),
     ("fine scrolling fetches a normal-width row", "hw/src/antic.cpp", "if ((instruction & 0x10) != 0 && fetch < 3) {", "if (false && fetch < 3) {", "test_video", "scenes"),
     ("the firmware starts one page late", "hw/src/antic.cpp", "address >= 0xF800 && firmware", "address >= 0xF900 && firmware", "test_video", "scenes"),
+    # Step 56: the timing shadow (the original's program run for its timing) against Altirra's checkpoints, and the frame driver against its frames
+    ("the vertical blank's NMI is raised one cycle late", "hw/src/shadow.cpp", "kVbiCycle = 8;", "kVbiCycle = 9;", "test_shadow", "timing"),
+    ("an NMI needs a cycle more of lead", "hw/src/shadow.cpp", "kNmiLead = 2;", "kNmiLead = 3;", "test_shadow", "timing"),
+    ("WSYNC releases the processor a cycle early", "hw/src/shadow.cpp", "kWsyncRelease = 105;", "kWsyncRelease = 104;", "test_shadow", "timing"),
+    ("the memory refresh is one cycle late", "hw/src/shadow.cpp", "dma_[25 + 4 * k] = 1;", "dma_[26 + 4 * k] = 1;", "test_shadow", "timing"),
+    ("the player DMA takes three cycles", "hw/src/shadow.cpp", "for (unsigned k = 2; k < 6; ++k) {", "for (unsigned k = 2; k < 5; ++k) {", "test_shadow", "timing"),
+    ("the missile DMA is not made", "hw/src/shadow.cpp", "dma_[0] = 1; // missile", "dma_[0] = 0; // missile", "test_shadow", "timing"),
+    ("the display-list instruction is fetched for free", "hw/src/shadow.cpp", "dma_[1] = 1; // display list instruction", "dma_[1] = 0; // display list instruction", "test_shadow", "timing"),
+    ("a write does not wait for ANTIC", "hw/src/shadow.cpp", "stall_for_dma_and_wsync(); // the 5200's processor (SALLY) is halted on any bus cycle, not only on reads", "// no stall on a write", "test_shadow", "timing"),
+    ("RANDOM is read one cycle later", "hw/src/shadow.cpp", "return random_at(now_);", "return random_at(now_ + 1);", "test_machine", "frames"),
+    ("the pots read the wrong register", "hw/src/shadow.cpp", "return pots_[reg];", "return pots_[reg ^ 2];", "test_machine", "frames"),
+    ("ADC leaves the carry alone", "hw/src/cpu6502.cpp", "c = t > 0xFF;\n        a = static_cast<std::uint8_t>(t);", "a = static_cast<std::uint8_t>(t);", "test_shadow", "timing"),
+    ("a taken branch costs no extra cycle", "hw/src/cpu6502.cpp", "            bus.dummy_read(pc);\n            if ((target & 0xFF00) != (pc & 0xFF00)) {", "            if ((target & 0xFF00) != (pc & 0xFF00)) {", "test_shadow", "timing"),
+    ("a branch to the same page polls the interrupt as any other", "hw/src/cpu6502.cpp", "                no_interrupt_poll = true;", "                no_interrupt_poll = false;", "test_shadow", "timing"),
+    ("the machine runs a pass in every frame", "hw/src/machine.cpp", "bool pass_due = !in_intermission_ && (!shadow_on_ || shadow_pass_);", "bool pass_due = !in_intermission_;", "test_machine", "frames"),
+    ("START is not delivered to the shadow", "hw/src/machine.cpp", "observer.start_pending = key == kStartKeyCode;", "observer.start_pending = false;", "test_machine", "frames"),
+    ("the shadow does not get the pots", "hw/src/machine.cpp", "shadow_.set_pots(input.pots);", "(void)input;", "test_machine", "frames"),
+    ("RANDOM is not taken from the shadow", "hw/src/machine.cpp", "hardware_.set_random(observer.random);", "(void)observer;", "test_machine", "frames"),
+    ("the core's start does not wait for the original's", "hw/src/machine.cpp", "} else if (start_pending_ && !shadow_pass_) {", "} else if (false) {", "test_machine", "frames"),
+    ("the screen saver does not clamp ATRACT", "hw/src/machine.cpp", "ram_at(ram_, kAtract) = 0x80;", "ram_at(ram_, kAtract) = 0x00;", "test_machine", "frames"),
+    ("the screen saver keeps the low luminance bit", "hw/src/machine.cpp", "(shadow ^ rtclok_high) & 0xF6", "(shadow ^ rtclok_high) & 0xF7", "test_machine", "frames"),
 ]
 
 
@@ -349,7 +370,8 @@ def source_mutation(rel, old, new, test, which):
             "tables": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step39", "tables.txt")],
             "captures": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step49", "captures.txt")],
             "scenes": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step51")],
-            "frames": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step28", "entry", "ram.bin"), os.path.join(ROOT, "analysis", "step52"), os.path.join(ROOT, "analysis", "step51")]}[which]
+            "frames": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step28", "entry", "ram.bin"), os.path.join(ROOT, "analysis", "step52"), os.path.join(ROOT, "analysis", "step51"), os.path.join(ROOT, "analysis", "step49", "captures.txt")],
+            "timing": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step56"), os.path.join(ROOT, "analysis", "step49", "captures.txt"), os.path.join(ROOT, "analysis", "step28", "entry", "ram.bin")]}[which]
     rc, _ = run([exe] + args)
     return rc == 1
 

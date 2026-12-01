@@ -169,3 +169,9 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Console font | The 128 glyphs at `$F800` of the 5200 firmware that the status line is drawn with; built into the port from the user's 5200.rom at build time. |
 | `pacman5200` | The port's program: SDL2 window, sound and input around `Machine`. |
 | Sound-clocked frames | The program runs a frame whenever less than two frames of sound are queued, so picture and sound cannot drift apart. |
+| Timing shadow | A cycle-exact 6502 and a small model of the 5200's processor side (`pm::hw::Shadow`) that runs the original program (cartridge and firmware) beside the core to know when things happen: the cycle of every RANDOM read, whether a pass starts in a frame. `docs/timing-shadow.md`. |
+| Window | The part of the shadow's run that belongs to one video frame: from the start of scan line 248 to the start of line 248 of the next frame. |
+| Hand-over | The moment the console's firmware jumps to the cartridge's start address (`$8386`): frame 260, line 251. |
+| Halted cycle | A machine cycle on which ANTIC owns the bus and the processor waits (display-list, screen, player and missile fetches, refresh) or WSYNC holds it. |
+| `bx -n` | An Altirra breakpoint whose commands run without stopping the machine; the captures use it so that they do not delay the scripted key and pokes (F-423). |
+| Modernization | The later section of the plan for changes that never replace the original behaviour (D6 CRT filter, D7 fullscreen, settings, recording). |

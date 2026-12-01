@@ -19,6 +19,6 @@ Windows 11 executable, then optional modernization that never replaces the origi
 | `build/`, `release/` | Outputs | build: No; release: only with approval |
 
 ## Running the port
-Build (`python -I tools/build_port.py` or `cmake --preset gcc-release && cmake --build --preset gcc-release`; the program needs SDL2 in `tools/external/sdl2`, see `docs/tooling.md`), then `build/gcc-release/src/port/app/pacman5200 Pac-Man.a52`. The console font of the status line is built in from your `5200.rom` (project root) when you build. Keys: Enter = START, P = PAUSE, Backspace = RESET, 0-9, arrow keys or WASD = stick, Escape quits (`docs/platform-program.md`).
+Build (`python -I tools/build_port.py` or `cmake --preset gcc-release && cmake --build --preset gcc-release`; the program needs SDL2 in `tools/external/sdl2`, see `docs/tooling.md`), then `build/gcc-release/src/port/app/pacman5200 Pac-Man.a52`. The console's firmware (the status-line font and the code the timing shadow runs for the exact RANDOM, `docs/timing-shadow.md`) is built in from your `5200.rom` (project root) when you build. Keys: Enter = START, P = PAUSE, Backspace = RESET, 0-9, arrow keys or WASD = stick, Escape quits (`docs/platform-program.md`).
 
 See `docs/decisions/ADR-0001-copyright-policy.md` for what is and is not committed.

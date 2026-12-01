@@ -228,8 +228,8 @@ int main(int argc, char **argv) {
 
     const pm::Tables tables = {rom.data()};
     static pm::hw::Machine machine(tables, firmware.empty() ? nullptr : firmware.data());
-    static pm::Ram hand_over; // the game needs nothing from the firmware's RAM (test_machine): zeros
-    machine.power_on(hand_over);
+    machine.power_on(); // the console's firmware runs first (in the machine's timing shadow) when 5200.rom was found at
+                        // build time
 
     pm::hw::Stick stick;
     pm::hw::Stick stick2; // the second player's keys (IJKL); the first stick serves both players

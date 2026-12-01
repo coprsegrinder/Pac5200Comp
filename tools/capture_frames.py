@@ -32,13 +32,15 @@ def commands(last, clear, dumps=(), window=None):
     if clear:
         c += ['bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"',
               'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"']
-    per_frame = "? @frame; " + "; ".join(".crc %X L%X" % r for r in RANGES) + "; g"
+    per_frame = "? @frame; " + "; ".join(".crc %X L%X" % r for r in RANGES)
     for n in dumps:  # the whole RAM at these frames, `ram_<frame>.bin` in the work directory (the same breakpoint as the checksums)
-        c.append('bx "pc=$85D1 and @frame=%d" ".writemem %s 0 L4000; %s"' % (n, os.path.join(W, "ram_%d.bin" % n), per_frame))
+        c.append('bx -n "pc=$85D1 and @frame=%d" ".writemem %s 0 L4000; %s"' % (n, os.path.join(W, "ram_%d.bin" % n), per_frame))
     if window:  # the bytes themselves (zero page, screen, player/missile memory) as the debugger prints them, in the same breakpoint
-        per_frame = per_frame[:-3] + "; db 0 L100; db C00 L400; db 2300 L500; g"
+        per_frame = per_frame + "; db 0 L100; db C00 L400; db 2300 L500"
     skip = "".join(" and @frame!=%d" % n for n in dumps)
-    c += ['bx "pc=$85D1 and @frame>=250%s" "%s"' % (skip, per_frame),
+    # `bx -n` (a breakpoint that runs its commands without stopping the machine), like the pokes: with a stopping breakpoint the START key and the
+    # scripted pokes of the same address took effect some frames later than the timing captures show (`tools/capture_timing.py`)
+    c += ['bx -n "pc=$85D1 and @frame>=250%s" "%s"' % (skip, per_frame),
           'bx "pc=$85D1 and @frame>=%d" ".logclose; .writemem %s 0 L1"' % (last, os.path.join(W, "done.flag")), "g"]
     return c
 

@@ -23,6 +23,13 @@ class Hardware {
     // state ORs its collisions into the registers; the frame counter advances.
     void end_pass(const Output &out, const Ram &ram, const Tables &t);
 
+    // RANDOM as the timing shadow found it for the next pass (the value the original read at the cycle it read it):
+    // used instead of the model of the frame number until the next `end_pass`.
+    void set_random(std::uint8_t value) {
+        random_ = value;
+        random_given_ = true;
+    }
+
     std::uint64_t frame() const { return frame_; }
     // The number of the frame the next pass reads in, counted from the cycle at which `start` is the state of the
     // counter (a replay of a recorded run sets it to the recorded frame: the time a pass takes is not modelled).
@@ -33,6 +40,8 @@ class Hardware {
     Pokey start_;
     Gtia gtia_;
     std::uint64_t frame_ = 0;
+    std::uint8_t random_ = 0;
+    bool random_given_ = false;
 };
 
 } // namespace pm::hw

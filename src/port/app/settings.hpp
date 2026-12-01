@@ -1,0 +1,153 @@
+#pragma once
+// The settings kept between runs (Step 61, docs/saved-settings.md): a text file `save/settings.ini` in the program's
+// own folder (nothing is written anywhere else), written at once when a setting changes. A line that is not understood
+// leaves the default of that setting, a damaged or empty file leaves all defaults, and none of it ever stops the game
+// from starting. Portable (no SDL): the program decides where the file is.
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <system_error>
+
+namespace pm::app {
+
+struct Settings {
+    bool borderless = true; // display mode: borderless fullscreen (the default) or a window
+    bool unlocked = true;   // FPS: unlocked (the default) or native
+};
+
+// Which settings a text really gave (a line that was not understood is not one of them).
+struct SettingsGiven {
+    bool borderless = false;
+    bool unlocked = false;
+};
+
+namespace settings_detail {
+
+inline std::string lower_trimmed(const std::string &s) {
+    std::size_t a = 0, b = s.size();
+    while (a < b && (s[a] == ' ' || s[a] == '\t' || s[a] == '\r')) {
+        ++a;
+    }
+    while (b > a && (s[b - 1] == ' ' || s[b - 1] == '\t' || s[b - 1] == '\r')) {
+        --b;
+    }
+    std::string out = s.substr(a, b - a);
+    for (char &c : out) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return out;
+}
+
+} // namespace settings_detail
+
+// Reads `text` into `settings` (which holds the defaults, or what is there already). A line is `key=value`; spaces,
+// capitals, CR LF, comment lines (`#`, `;`: their key is not one that is known) and unknown keys are fine; a value that
+// is not one of the choices is ignored; the last good line of a key wins.
+inline SettingsGiven parse_settings(const std::string &text, Settings &settings) {
+    SettingsGiven given;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        std::size_t end = text.find('\n', start);
+        if (end == std::string::npos) {
+            end = text.size();
+        }
+        const std::string line = text.substr(start, end - start);
+        start = end + 1;
+        const std::size_t eq = line.find('=');
+        if (eq == std::string::npos) {
+            continue;
+        }
+        const std::string key = settings_detail::lower_trimmed(line.substr(0, eq));
+        const std::string value = settings_detail::lower_trimmed(line.substr(eq + 1));
+        if (key == "display_mode") {
+            if (value == "fullscreen" || value == "windowed") {
+                settings.borderless = value == "fullscreen";
+                given.borderless = true;
+            }
+        } else if (key == "fps") {
+            if (value == "unlocked" || value == "native") {
+                settings.unlocked = value == "unlocked";
+                given.unlocked = true;
+            }
+        }
+    }
+    return given;
+}
+
+inline std::string format_settings(const Settings &settings) {
+    return std::string("version=1\n") + "display_mode=" + (settings.borderless ? "fullscreen" : "windowed") + "\n" +
+           "fps=" + (settings.unlocked ? "unlocked" : "native") + "\n";
+}
+
+// The file's text, or false when it cannot be read.
+inline bool read_settings_text(const std::string &path, std::string &text) {
+    std::FILE *f = std::fopen(path.c_str(), "rb");
+    if (f == nullptr) {
+        return false;
+    }
+    char buffer[1024];
+    std::size_t n = 0;
+    text.clear();
+    while ((n = std::fread(buffer, 1, sizeof buffer, f)) > 0 && text.size() < 65536) {
+        text.append(buffer, n);
+    }
+    std::fclose(f);
+    return true;
+}
+
+// Writes `settings` to `path` (the folder is made when it is missing): through a temporary file and a rename, so that
+// a power cut never leaves half a file. False when it could not be done.
+inline bool write_settings_file(const std::string &path, const Settings &settings) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path target(path);
+    if (target.has_parent_path()) {
+        fs::create_directories(target.parent_path(), ec);
+        if (ec) {
+            return false;
+        }
+    }
+    const std::string temporary = path + ".tmp";
+    std::FILE *f = std::fopen(temporary.c_str(), "wb");
+    if (f == nullptr) {
+        return false;
+    }
+    const std::string text = format_settings(settings);
+    const bool written = std::fwrite(text.data(), 1, text.size(), f) == text.size();
+    const bool closed = std::fclose(f) == 0;
+    if (!written || !closed) {
+        fs::remove(temporary, ec);
+        return false;
+    }
+    fs::rename(temporary, target, ec); // replaces an existing file
+    if (ec) {
+        fs::remove(temporary, ec);
+        return false;
+    }
+    return true;
+}
+
+// Whether a file could be written in the folder of `path` (made when missing): tried with a file that is removed again.
+inline bool can_write_settings(const std::string &path) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path target(path);
+    if (target.has_parent_path()) {
+        fs::create_directories(target.parent_path(), ec);
+        if (ec) {
+            return false;
+        }
+    }
+    const std::string probe = path + ".probe";
+    std::FILE *f = std::fopen(probe.c_str(), "wb");
+    if (f == nullptr) {
+        return false;
+    }
+    std::fclose(f);
+    fs::remove(probe, ec);
+    return true;
+}
+
+} // namespace pm::app

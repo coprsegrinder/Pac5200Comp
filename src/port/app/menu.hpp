@@ -195,6 +195,9 @@ class Menu {
     // FPS: native (one picture for every update of the game) or unlocked (a picture for every refresh of the display,
     // sprites smoothed).
     bool unlocked() const { return unlocked_; }
+    // The settings cannot be written (the game folder is not writable): the Graphics page says so.
+    void set_save_failed(bool failed) { save_failed_ = failed; }
+    bool save_failed() const { return save_failed_; }
     void set_unlocked(bool on) { unlocked_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
@@ -313,6 +316,9 @@ class Menu {
         }
         case Page::kGraphics: {
             centred(26, "GRAPHICS OPTIONS", 2, kTitle);
+            if (save_failed_) {
+                centred(52, "SETTINGS CANNOT BE SAVED (FOLDER NOT WRITABLE)", 1, 0xFF6060);
+            }
             const std::string mode =
                 std::string("DISPLAY: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
             centred(80, mode, 1, selected_ == 0 ? kSelected : kText);
@@ -387,6 +393,7 @@ class Menu {
     std::size_t selected_ = 0;
     bool borderless_ = true; // the default: borderless fullscreen
     bool unlocked_ = true;   // the default: unlocked
+    bool save_failed_ = false;
 };
 
 } // namespace pm::app

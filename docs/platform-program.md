@@ -35,3 +35,6 @@ Not modelled: the firmware's attract-mode colour rotation, key repeat (a key pre
 Graphics Options has a second option, **FPS: Native / Unlocked** (Left, Right or Enter change it; `--unlocked` starts with it). Native is as before. Unlocked draws a picture for every refresh of the display (the window is vsynced), with every sprite part of the way from where it was in the previous frame to where it is in the newest (`docs/smooth-motion.md`). The game itself keeps its rate in both: it still updates 59.92 times a second, so its logic, its sound and its RANDOM are not changed. `--smooth-shot file.bmp` saves the picture half way between the last two frames (1,344 x 960).
 
 **Intermissions (Step 59):** reached in play they always run at the game's own rate, a picture for every frame, even with FPS Unlocked; Unlocked returns after the movie. `--intermission N` (command line only, a testing aid) plays movie N at once, starting a game if none runs.
+
+## Saved settings (Step 61)
+The display mode and the FPS option are kept in `save/settings.ini` next to the program (`docs/saved-settings.md`); `--no-settings` ignores the file, `--settings FILE` names another.

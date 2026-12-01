@@ -33,3 +33,6 @@ tools/external/
 # The program built for testing by hand (copied here by the release build)
 /pacman5200.exe
 /SDL2.dll
+
+# the program's own saved files (settings, later achievements): per player, never in the repository
+save/

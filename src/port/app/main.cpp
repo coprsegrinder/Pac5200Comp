@@ -28,6 +28,7 @@
 #include "pm/hw/machine.hpp"
 #include "pm/hw/palette.hpp"
 #include "pm/rom.hpp"
+#include "settings.hpp"
 
 namespace {
 
@@ -48,6 +49,10 @@ struct Options {
     unsigned intermission = 0; // play this intermission (1-3) as soon as a game is in play (as the menu's item does)
     std::string smooth_shot;   // for pictures: save the picture half way between the last two frames (unlocked mode)
     bool windowed = false;     // start in a window (the default is borderless fullscreen)
+    bool fps_given = false;    // `--native` or `--unlocked` was on the command line (it wins over the settings file)
+    std::string
+        settings_path; // the settings file (`--settings FILE`; by default save/settings.ini of the program's folder)
+    bool no_settings = false; // `--no-settings`: neither read nor write the file
     std::string
         show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
     std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
@@ -144,8 +149,18 @@ bool parse(int argc, char **argv, Options &o) {
             o.intermission = static_cast<unsigned>(std::atoi(v));
         } else if (a == "--native") {
             o.unlocked = false;
+            o.fps_given = true;
+        } else if (a == "--no-settings") {
+            o.no_settings = true;
+        } else if (a == "--settings") {
+            const char *v = value("--settings");
+            if (v == nullptr) {
+                return false;
+            }
+            o.settings_path = v;
         } else if (a == "--unlocked") {
             o.unlocked = true;
+            o.fps_given = true;
         } else if (a == "--windowed") {
             o.windowed = true;
         } else if (a == "--stats") {
@@ -235,9 +250,46 @@ int main(int argc, char **argv) {
     constexpr int kWidth = static_cast<int>(pm::hw::kFrameWidth);
     constexpr int kHeight = static_cast<int>(pm::hw::kFrameHeight);
     pm::app::Menu menu;
-    const bool start_fullscreen = !options.windowed && !options.headless;
-    menu.set_borderless(start_fullscreen);
-    menu.set_unlocked(options.unlocked);
+    // The settings file (docs/saved-settings.md): read before the window is made; the command line wins over it. The
+    // program's own folder holds it; a headless run (the tests) uses a file only when `--settings` names one.
+    std::string settings_path = options.settings_path;
+    if (settings_path.empty() && !options.headless && !options.no_settings) {
+        char *base = SDL_GetBasePath();
+        if (base != nullptr) {
+            settings_path = std::string(base) + "save/settings.ini";
+            SDL_free(base);
+        }
+    }
+    pm::app::Settings file_settings; // what the file holds (the defaults where it holds nothing)
+    pm::app::SettingsGiven file_given;
+    bool settings_unsaveable = false; // settings are on but nothing can be written: the player is told
+    if (!settings_path.empty() && !options.no_settings) {
+        std::string text;
+        if (pm::app::read_settings_text(settings_path, text)) {
+            file_given = pm::app::parse_settings(text, file_settings);
+        }
+        settings_unsaveable = !pm::app::can_write_settings(settings_path);
+        if (settings_unsaveable) {
+            std::fprintf(stderr, "settings cannot be saved: %s is not writable%c", settings_path.c_str(), 10);
+            std::printf("settings cannot be saved%c", 10);
+        }
+    }
+    const bool settings_on = !settings_path.empty() && !options.no_settings;
+    bool borderless_now = !options.headless; // the default: borderless fullscreen (a headless run has no window)
+    if (settings_on && file_given.borderless) {
+        borderless_now = file_settings.borderless;
+    }
+    if (options.windowed) {
+        borderless_now = false;
+    }
+    bool unlocked_now = options.unlocked; // the default: unlocked
+    if (settings_on && file_given.unlocked && !options.fps_given) {
+        unlocked_now = file_settings.unlocked;
+    }
+    const bool start_fullscreen = borderless_now && !options.headless;
+    menu.set_borderless(borderless_now);
+    menu.set_unlocked(unlocked_now);
+    menu.set_save_failed(settings_unsaveable);
     SDL_Window *window = SDL_CreateWindow(
         "Pac-Man 5200 (port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, kWidth * options.scale,
         kHeight * options.scale,
@@ -309,6 +361,44 @@ int main(int argc, char **argv) {
     unsigned pending_intermission =
         options.intermission;   // 1 to 3: the menu asked for it; played as soon as a game is in play
     bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
+    double notice_until = settings_unsaveable ? 8.0 : 0.0; // seconds after the start: "settings cannot be saved"
+    bool seen_borderless = menu.borderless(), seen_unlocked = menu.unlocked();
+    // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
+    const auto settings_sync = [&]() {
+        if (!settings_on || (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked)) {
+            return;
+        }
+        if (menu.borderless() != seen_borderless) {
+            file_settings.borderless = menu.borderless();
+        }
+        if (menu.unlocked() != seen_unlocked) {
+            file_settings.unlocked = menu.unlocked();
+        }
+        seen_borderless = menu.borderless();
+        seen_unlocked = menu.unlocked();
+        if (!pm::app::write_settings_file(settings_path, file_settings) && !settings_unsaveable) {
+            settings_unsaveable = true;
+            menu.set_save_failed(true);
+            notice_until = static_cast<double>(SDL_GetPerformanceCounter() - started) /
+                               static_cast<double>(SDL_GetPerformanceFrequency()) +
+                           8.0;
+            std::fprintf(stderr, "settings cannot be saved: %s%c", settings_path.c_str(), 10);
+        }
+    };
+    // The notice drawn over the picture (`scale` canvas pixels to a pixel of the machine's picture).
+    const auto draw_notice = [&](std::uint32_t *pixels, int w, int h, int scale, bool always = false) {
+        const double since = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
+        if (!settings_unsaveable || (!always && since > notice_until)) {
+            return false;
+        }
+        const pm::app::Canvas canvas = {pixels, w, h};
+        const std::string line1 = "SETTINGS CANNOT BE SAVED", line2 = "THE GAME FOLDER IS NOT WRITABLE";
+        const int y = h - 22 * scale;
+        canvas.fill(0, y - 2 * scale, w, 20 * scale, 0x300000);
+        canvas.text(4 * scale, y, line1, scale, 0xFFE000);
+        canvas.text(4 * scale, y + 9 * scale, line2, scale, 0xFFFFFF);
+        return true;
+    };
     const auto open_menu = [&]() {
         menu.open();
         stick = pm::hw::Stick();
@@ -371,6 +461,17 @@ int main(int argc, char **argv) {
         }
         SDL_RenderPresent(renderer);
     };
+    std::vector<std::uint32_t> overlay(static_cast<std::size_t>(kWidth) *
+                                       kHeight); // the picture with the menu (or a notice) drawn over it
+    // The picture of the machine as it is, or with the notice of the settings drawn over it.
+    const auto present_surface = [&]() {
+        std::memcpy(overlay.data(), surface->pixels, overlay.size() * sizeof(std::uint32_t));
+        if (draw_notice(overlay.data(), kWidth, kHeight, 1)) {
+            present(overlay.data(), kWidth * static_cast<int>(sizeof(std::uint32_t)));
+        } else {
+            present(surface->pixels, surface->pitch);
+        }
+    };
     pm::hw::Interpolator interpolator;
     interpolator.set_smoothing(0.35); // spreads the game's uneven steps over a few frames (docs/smooth-motion.md)
     std::vector<std::uint32_t> canvas(static_cast<std::size_t>(pm::hw::Interpolator::kCanvasWidth) *
@@ -411,9 +512,7 @@ int main(int argc, char **argv) {
         SDL_RenderPresent(renderer);
         return true;
     };
-    std::vector<std::uint32_t> overlay(static_cast<std::size_t>(kWidth) *
-                                       kHeight); // the picture with the menu drawn over it
-    std::size_t pushed = 0;                      // how much of `--push` has been fed
+    std::size_t pushed = 0; // how much of `--push` has been fed
     unsigned passes_after_push = 0;
     while (running) {
         if (pushed < options.push_keys.size()) { // the next key of `--push`, as the keyboard would send it
@@ -557,6 +656,7 @@ int main(int argc, char **argv) {
                 }
             }
         }
+        settings_sync();
         if (apply_display) {
             apply_display = false;
             if (menu.borderless()) {
@@ -709,8 +809,11 @@ int main(int argc, char **argv) {
             interpolator.compose(playhead - low, canvas.data());
             const double c1 = seconds_now();
             compose_s += c1 - c0;
+            draw_notice(canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
+                        static_cast<int>(pm::hw::Interpolator::kCanvasHeight),
+                        static_cast<int>(pm::hw::Interpolator::kScale));
             if (!present_canvas()) {
-                present(surface->pixels, surface->pitch);
+                present_surface();
             }
             last_present = seconds_now();
             present_s += last_present - c1;
@@ -719,7 +822,7 @@ int main(int argc, char **argv) {
                 SDL_Delay(1);
             }
         } else if (burst > 0) {
-            present(surface->pixels, surface->pitch);
+            present_surface();
         } else {
             SDL_Delay(1);
         }
@@ -755,6 +858,9 @@ int main(int argc, char **argv) {
         std::memcpy(overlay.data(), surface->pixels, overlay.size() * sizeof(std::uint32_t));
         menu.draw({overlay.data(), kWidth, kHeight});
         std::memcpy(surface->pixels, overlay.data(), overlay.size() * sizeof(std::uint32_t));
+    }
+    if (options.show_menu.empty()) { // for pictures: the notice as the player sees it
+        draw_notice(static_cast<std::uint32_t *>(surface->pixels), kWidth, kHeight, 1, true);
     }
     if (!options.smooth_shot.empty() && interpolator.ready()) { // the picture half way between the last two frames
         interpolator.compose(0.5, canvas.data());

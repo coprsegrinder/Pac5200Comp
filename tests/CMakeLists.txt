@@ -70,6 +70,9 @@ add_test(NAME shadow COMMAND test_shadow ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM
 pm_add_test(test_menu)
 add_test(NAME menu COMMAND test_menu)
 
+pm_add_test(test_settings)
+add_test(NAME settings COMMAND test_settings)
+
 pm_add_test(test_interpolator)
 target_link_libraries(test_interpolator PRIVATE pm_hw)
 add_test(NAME interpolator COMMAND test_interpolator ${PM_ROM_FILE} ${PM_FIRMWARE_FILE})

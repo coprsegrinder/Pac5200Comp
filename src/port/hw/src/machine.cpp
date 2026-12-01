@@ -40,8 +40,6 @@ constexpr std::size_t kMaxEvents = 256;
 constexpr std::uint64_t kPowerOnCycle = 2 * kFrameCycles;
 constexpr std::uint16_t kCartridgeStart = 0x8386;
 constexpr unsigned kMaxStartUpFrames = 400;
-constexpr std::uint8_t kStartKeyCode =
-    0x0C; // the code the key handler is entered with to start a game (the captures' key poke)
 constexpr std::uint16_t kKeyHandlerEntry = 0x85E5;
 constexpr std::uint16_t kDeferredHandler = 0x85D1;
 constexpr std::uint16_t kPassStart = 0x850F;
@@ -51,16 +49,16 @@ constexpr std::uint16_t kRandomReadNext = 0x9A4A; // the instruction after the g
 class FrameObserver final : public ShadowObserver {
   public:
     const Shadow *shadow = nullptr;
-    bool start_pending = false;
+    std::uint8_t key = kNoKey; // the key to deliver at the next deferred handler
     bool pass_started = false;
     bool random_seen = false;
     std::uint8_t random = 0;
 
     void boundary(Cpu6502 &cpu, std::uint64_t) override {
-        if (start_pending &&
+        if (key != kNoKey &&
             cpu.pc == kDeferredHandler) { // the key arrives instead of the deferred handler of its frame
-            start_pending = false;
-            cpu.a = kStartKeyCode;
+            cpu.a = key;
+            key = kNoKey;
             cpu.pc = kKeyHandlerEntry;
         }
     }
@@ -223,7 +221,7 @@ void Machine::firmware_shadows() {
 void Machine::run_shadow(const Input &input, std::uint8_t key) {
     FrameObserver observer;
     observer.shadow = &shadow_;
-    observer.start_pending = key == kStartKeyCode;
+    observer.key = key;
     shadow_.set_pots(input.pots);
     shadow_.run((shadow_frame_ + 1) * kFrameCycles + 248ull * kLineCycles, &observer);
     ++shadow_frame_;
@@ -323,6 +321,9 @@ std::size_t Machine::run_frame(const Input &input, std::uint8_t key, std::int16_
         } else {
             run_start_game(out);
         }
+    } else if (key != kNoKey && shadow_on_) {
+        // any key enters the key handler instead of the deferred handler of its frame: no pass is started in it (the
+        // handler does not clear FrameWait)
     } else if (start_pending_ && !shadow_pass_) {
         // the original is starting the game: its start-up has not reached the main loop yet, the core waits
     } else {

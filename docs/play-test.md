@@ -42,7 +42,7 @@ Tick what you see against what you remember of the original or of Altirra runnin
 | D6 | No scanlines, no NTSC colour artifacts: the picture is a crisp square-pixel image in Altirra's palette | looks sharper than a television | optional scanline/CRT filter | **Modernization section** (your decision, Step 56) |
 | D7 | No fullscreen switch, no settings file, no recording, no second real controller mapping beyond the keys | convenience | add as wanted | **Modernization section** (your decision, Step 56) |
 | D8 | The program needs your `5200.rom` at build time for the status-line font and, since Step 56, for the firmware the timing shadow runs (all 2,048 bytes, ADR-0011); a binary built with it must not be shared. Without the file the port builds and plays with the earlier model of RANDOM | none for you | none | no decision |
-| D9 | The two-player mode was not compared with the original | unknown | capture a two-player run in Altirra as for one player | add to the next steps |
+| D9 | ~~The two-player mode was not compared~~ **Done in Step 57:** equal to Altirra for 2,328 frames, the change of player included (F-428) | none | none | done |
 
 ## 4. How to repeat the measurements
 `pacman5200 Pac-Man.a52 --frames 1800 --stats` (title screen, silent); `cmake --preset gcc-ubsan && cmake --build --preset gcc-ubsan && ctest --preset gcc-ubsan`; `pacman5200 Pac-Man.a52 --headless --mute --fuzz 1 --frames 150000 --stats` with the ubsan build.

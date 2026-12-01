@@ -29,6 +29,11 @@ def commands(last, clear, dumps=(), window=None):
     W = A.WORK
     c = [".logopen " + os.path.join(W, "log.txt"),
          'bx "pc=$85D1 and @frame>=700 and @t0=$00" "r @t0 $01; r a 0c; r pc 85e5; g"']
+    # more keys before START: CAPTURE_KEYS="400:0A,..." (frame:code), each entered at the first deferred handler from that frame (the `*` key
+    # chooses two players on the title menu)
+    for i, item in enumerate(k for k in os.environ.get("CAPTURE_KEYS", "").split(",") if k):
+        frame, code = item.split(":")
+        c.append('bx "pc=$85D1 and @frame>=%s and @t%d=$00" "r @t%d $01; r a %s; r pc 85e5; g"' % (frame, 3 + i, 3 + i, code))
     if clear:
         c += ['bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"',
               'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"']

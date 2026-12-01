@@ -35,7 +35,9 @@ constexpr unsigned kRanges = 8;
 const unsigned kRangeStart[kRanges] = {0x00, 0x03, 0x05, 0x09, 0x19, 0x21, 0x4C, 0x200};
 const unsigned kRangeLength[kRanges] = {0x01, 0x01, 0x03, 0x08, 0x07, 0x29, 0xB4, 0x3E00};
 constexpr std::uint8_t kStartKey = 0x0C;
-constexpr unsigned kKeyFrame = 700; // the frame of Altirra's run at which START is pressed
+constexpr std::uint8_t kPlayersKey = 0x0A;
+constexpr unsigned kPlayersFrame = 400; // the frame at which the second capture presses `*`
+constexpr unsigned kKeyFrame = 700;     // the frame of Altirra's run at which START is pressed
 // the two scripted board clears of `clear2`: made at the deferred handler of these frames (the debugger's `e 3e 01; e
 // 3c 03`)
 constexpr unsigned kFirstPokeFrame = 1000;
@@ -188,15 +190,19 @@ struct Replay {
 };
 
 Replay replay(const pm::Tables &tables, const std::uint8_t *firmware, const Reference &ref,
-              const std::vector<Picture> &pictures, unsigned frames, bool clears, std::uint32_t origin) {
+              const std::vector<Picture> &pictures, unsigned frames, bool clears, bool two_players,
+              std::uint32_t origin) {
     pm::hw::Machine machine(tables, firmware, pm::hw::Pokey(origin != 0 ? origin : 1));
     machine.power_on(); // the firmware's start-up runs in the shadow
     const pm::Input input = centred_sticks();
     Replay r;
     bool key_sent = false;
-    unsigned pokes = 0; // the two scripted board clears of the `clear2` capture
+    bool players_sent = !two_players; // the `*` key on the title menu chooses two players (`CAPTURE_KEYS=400:0A`)
+    unsigned pokes = 0;               // the two scripted board clears of the `clear2` capture
     const unsigned last_label = ref.frame.back();
     for (unsigned k = 0; k < frames && machine.next_vbi_frame() <= last_label; ++k) {
+        const bool players = !players_sent && machine.shadow_on() && machine.next_vbi_frame() >= kPlayersFrame;
+        players_sent = players_sent || players;
         const bool key =
             !key_sent && (machine.shadow_on() ? machine.next_vbi_frame() >= kKeyFrame : r.last_frame + 2 >= kKeyFrame);
         key_sent = key_sent || key;
@@ -204,7 +210,7 @@ Replay replay(const pm::Tables &tables, const std::uint8_t *firmware, const Refe
             machine.set_pass_frame(ref.frame[r.matched]); // without the shadow: RANDOM is read at the cycle of the
                                                           // frame the state will be shown in
         }
-        machine.run_frame(input, key ? kStartKey : pm::hw::kNoKey, nullptr, 0);
+        machine.run_frame(input, key ? kStartKey : (players ? kPlayersKey : pm::hw::kNoKey), nullptr, 0);
         if (clears && pokes < 2 && machine.next_vbi_frame() >= (pokes == 0 ? kFirstPokeFrame : kSecondPokeFrame)) {
             machine.poke(0x3E,
                          0x01); // the dot counter one short of a cleared board, as the debugger set it at that frame
@@ -262,7 +268,7 @@ Replay replay(const pm::Tables &tables, const std::uint8_t *firmware, const Refe
 
 namespace {
 
-void check_run(const char *frames_file, bool clears, unsigned last_frame_expected) {
+void check_run(const char *frames_file, bool clears, unsigned last_frame_expected, bool two_players = false) {
     if (g_rom_path == nullptr || g_frames_dir == nullptr) {
         PM_SKIP("no ROM or frames directory given");
     }
@@ -294,7 +300,8 @@ void check_run(const char *frames_file, bool clears, unsigned last_frame_expecte
             }
         }
     }
-    const Replay r = replay(tables, firmware.data(), ref, pictures, 6000, clears, pmt::random_origin(g_capture_path));
+    const Replay r =
+        replay(tables, firmware.data(), ref, pictures, 6000, clears, two_players, pmt::random_origin(g_capture_path));
     std::printf("  %s: %u frames of the machine are the state of Altirra's frame of the same number (up to its frame "
                 "%u); %u frames not compared%c",
                 frames_file, r.matched, r.last_frame, r.skipped, 10);
@@ -530,6 +537,8 @@ PM_TEST(the_firmwares_screen_saver_rotates_the_colours_of_a_game_left_paused) {
     machine.run_frame(input, pm::hw::kNoKey, nullptr, 0);
     PM_CHECK(machine.ram().atract < 0x80);
 }
+
+PM_TEST(the_machine_plays_a_two_player_game_as_altirra_does) { check_run("frames_play2.txt", false, 2500, true); }
 
 PM_TEST(the_machine_runs_two_scripted_board_clears_and_the_intermission_as_altirra_does) {
     check_run("frames_clear2.txt", true, 2550);

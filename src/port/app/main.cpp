@@ -29,6 +29,7 @@
 #include "pm/hw/palette.hpp"
 #include "pm/rom.hpp"
 #include "settings.hpp"
+#include "sound.hpp"
 
 namespace {
 
@@ -290,6 +291,16 @@ int main(int argc, char **argv) {
     menu.set_borderless(borderless_now);
     menu.set_unlocked(unlocked_now);
     menu.set_save_failed(settings_unsaveable);
+    if (settings_on && file_given.volume) {
+        menu.set_volume(file_settings.volume);
+    }
+    if (settings_on && file_given.mute) {
+        menu.set_mute(file_settings.mute);
+    }
+    pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
+    sound.set_volume(menu.volume());
+    sound.set_mute(menu.mute());
+    sound.snap(); // the saved setting from the first sample
     SDL_Window *window = SDL_CreateWindow(
         "Pac-Man 5200 (port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, kWidth * options.scale,
         kHeight * options.scale,
@@ -352,6 +363,7 @@ int main(int argc, char **argv) {
         unsigned underruns = 0;
         unsigned catch_ups = 0;
         unsigned deaths = 0; // Pac-Man's deaths (the death sequence begins)
+        int peak = 0;        // the largest sample handed to the speaker (after the Sound page's volume)
     } stats;
     std::uint8_t last_death_phase = 0;
     const std::uint64_t started = SDL_GetPerformanceCounter();
@@ -363,11 +375,22 @@ int main(int argc, char **argv) {
     bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
     double notice_until = settings_unsaveable ? 8.0 : 0.0; // seconds after the start: "settings cannot be saved"
     bool seen_borderless = menu.borderless(), seen_unlocked = menu.unlocked();
+    int seen_volume = menu.volume();
+    bool seen_mute = menu.mute();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
-        if (!settings_on || (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked)) {
+        if (!settings_on || (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked &&
+                             menu.volume() == seen_volume && menu.mute() == seen_mute)) {
             return;
         }
+        if (menu.volume() != seen_volume) {
+            file_settings.volume = menu.volume();
+        }
+        if (menu.mute() != seen_mute) {
+            file_settings.mute = menu.mute();
+        }
+        seen_volume = menu.volume();
+        seen_mute = menu.mute();
         if (menu.borderless() != seen_borderless) {
             file_settings.borderless = menu.borderless();
         }
@@ -733,6 +756,12 @@ int main(int argc, char **argv) {
                 stats.queued_min = queued < stats.queued_min ? queued : stats.queued_min;
                 stats.queued_max = queued > stats.queued_max ? queued : stats.queued_max;
                 stats.underruns += queued == 0 && frame > 2 ? 1u : 0u;
+                sound.set_volume(menu.volume());
+                sound.set_mute(menu.mute());
+                sound.process(samples.data(), n);
+                for (std::size_t i = 0; i < n; ++i) {
+                    stats.peak = std::max(stats.peak, std::abs(static_cast<int>(samples[i])));
+                }
                 SDL_QueueAudio(audio, samples.data(), static_cast<Uint32>(n * sizeof(std::int16_t)));
             }
             if (menu.unlocked()) { // keep the machine's two newest frames for the pictures in between
@@ -828,12 +857,13 @@ int main(int argc, char **argv) {
         }
     }
     if (!options.push_keys.empty()) {
-        std::printf("menu: %s, page %d, item %zu, display %s, fps %s%c", menu.is_open() ? "open" : "closed",
-                    static_cast<int>(menu.page()), menu.selected(),
+        std::printf("menu: %s, page %d, item %zu, display %s, fps %s, volume %d %%, mute %s%c",
+                    menu.is_open() ? "open" : "closed", static_cast<int>(menu.page()), menu.selected(),
                     menu.borderless() ? "borderless fullscreen" : "windowed", menu.unlocked() ? "unlocked" : "native",
-                    10);
+                    menu.volume() * 10, menu.mute() ? "on" : "off", 10);
     }
     if (options.stats) {
+        std::printf("sound peak %d%c", stats.peak, 10);
         std::printf("deaths %u, unlocked pictures %ld (display %.0f Hz; compose %.2f ms, present %.2f ms each)%c",
                     stats.deaths, pictures, refresh_hz,
                     1000.0 * compose_s / static_cast<double>(pictures > 0 ? pictures : 1),
@@ -851,6 +881,7 @@ int main(int argc, char **argv) {
     }
     if (!options.show_menu.empty()) { // a picture of a page of the menu over the last frame
         const pm::app::Menu::Page page = options.show_menu == "graphics"   ? pm::app::Menu::Page::kGraphics
+                                         : options.show_menu == "sound"    ? pm::app::Menu::Page::kSound
                                          : options.show_menu == "controls" ? pm::app::Menu::Page::kControls
                                          : options.show_menu == "tips"     ? pm::app::Menu::Page::kTips
                                                                            : pm::app::Menu::Page::kMain;

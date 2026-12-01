@@ -24,7 +24,7 @@ std::string scratch_dir() {
 
 PM_TEST(the_defaults_are_borderless_fullscreen_and_unlocked_and_survive_a_round_trip) {
     Settings defaults;
-    PM_CHECK(defaults.borderless && defaults.unlocked);
+    PM_CHECK(defaults.borderless && defaults.unlocked && defaults.volume == 10 && !defaults.mute);
     Settings a;
     a.borderless = false;
     a.unlocked = false;
@@ -111,3 +111,30 @@ PM_TEST(a_folder_that_cannot_be_made_is_reported_not_a_crash) {
 }
 
 int main() { return pmt::run_all(); }
+
+PM_TEST(the_volume_and_the_mute_are_kept_in_percent_and_on_off) {
+    Settings s;
+    s.volume = 6;
+    s.mute = true;
+    const std::string text = pm::app::format_settings(s);
+    PM_CHECK(text.find("volume=60") != std::string::npos && text.find("mute=on") != std::string::npos);
+    Settings back;
+    const SettingsGiven given = pm::app::parse_settings(text, back);
+    PM_CHECK(given.volume && given.mute && back.volume == 6 && back.mute);
+    // rounded to a tenth; the ends; what is not a volume is ignored
+    const struct {
+        const char *text;
+        int tenths;
+        bool given;
+    } cases[] = {{"volume=0", 0, true},     {"volume=100", 10, true},  {"volume=44", 4, true},
+                 {"volume=45", 5, true},    {"volume=101", 10, false}, {"volume=-5", 10, false},
+                 {"volume=abc", 10, false}, {"volume=", 10, false},    {"volume=1000", 10, false},
+                 {"volume=5%", 10, false}};
+    for (const auto &c : cases) {
+        Settings x;
+        const SettingsGiven g = pm::app::parse_settings(c.text, x);
+        PM_CHECK(g.volume == c.given && x.volume == c.tenths);
+    }
+    Settings y;
+    PM_CHECK(!pm::app::parse_settings("mute=maybe", y).mute && !y.mute);
+}

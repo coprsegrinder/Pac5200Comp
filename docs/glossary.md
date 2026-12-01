@@ -180,3 +180,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | FPS Native / Unlocked | The Graphics Options setting: one picture for every update of the game (59.92 a second) or one for every refresh of the display with smoothed sprite motion. |
 | Reference (modernization) | The user's Atari 8-bit port PacAtari8Comp, whose modernization features are brought into this project (`docs/modernization-plan.md`). |
 | Settings file | `save/settings.ini` in the program's folder: the display mode and the FPS option, kept between runs (`docs/saved-settings.md`). |
+| Sound stage | The master volume and mute applied to the samples handed to the speaker, after the game's own sound (`docs/sound-page.md`). |

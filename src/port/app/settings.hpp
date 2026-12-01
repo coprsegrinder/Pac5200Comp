@@ -13,12 +13,16 @@ namespace pm::app {
 struct Settings {
     bool borderless = true; // display mode: borderless fullscreen (the default) or a window
     bool unlocked = true;   // FPS: unlocked (the default) or native
+    int volume = 10;        // master volume in tenths (0 to 10); the file has it in percent
+    bool mute = false;
 };
 
 // Which settings a text really gave (a line that was not understood is not one of them).
 struct SettingsGiven {
     bool borderless = false;
     bool unlocked = false;
+    bool volume = false;
+    bool mute = false;
 };
 
 namespace settings_detail {
@@ -66,6 +70,23 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.borderless = value == "fullscreen";
                 given.borderless = true;
             }
+        } else if (key == "volume") {
+            // 0 to 100 (a number, at most three digits); anything else is not a volume; rounded to a tenth
+            bool digits = !value.empty() && value.size() <= 3;
+            int number = 0;
+            for (const char c : value) {
+                digits = digits && c >= '0' && c <= '9';
+                number = number * 10 + (c - '0');
+            }
+            if (digits && number <= 100) {
+                settings.volume = (number + 5) / 10;
+                given.volume = true;
+            }
+        } else if (key == "mute") {
+            if (value == "on" || value == "off") {
+                settings.mute = value == "on";
+                given.mute = true;
+            }
         } else if (key == "fps") {
             if (value == "unlocked" || value == "native") {
                 settings.unlocked = value == "unlocked";
@@ -78,7 +99,8 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
 
 inline std::string format_settings(const Settings &settings) {
     return std::string("version=1\n") + "display_mode=" + (settings.borderless ? "fullscreen" : "windowed") + "\n" +
-           "fps=" + (settings.unlocked ? "unlocked" : "native") + "\n";
+           "fps=" + (settings.unlocked ? "unlocked" : "native") + "\n" +
+           "volume=" + std::to_string(settings.volume * 10) + "\n" + "mute=" + (settings.mute ? "on" : "off") + "\n";
 }
 
 // The file's text, or false when it cannot be read.

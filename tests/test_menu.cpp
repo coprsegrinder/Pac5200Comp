@@ -44,12 +44,17 @@ PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say)
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 1);
     menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Sound
+    PM_CHECK(menu.page() == Menu::Page::kSound && menu.selected() == 0);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    menu.handle(Command::kDown);
     menu.handle(Command::kSelect); // Help
     PM_CHECK(menu.page() == Menu::Page::kControls);
     menu.handle(Command::kRight);
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kBack);
-    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
     menu.handle(Command::kDown);
     PM_CHECK(menu.handle(Command::kSelect).exit); // Exit Game
 }
@@ -58,7 +63,7 @@ PM_TEST(the_menu_wraps_around_at_both_ends) {
     Menu menu;
     menu.open();
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 3);
+    PM_CHECK(menu.selected() == 4);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
 }
@@ -112,3 +117,38 @@ PM_TEST(text_is_wrapped_at_word_boundaries) {
 }
 
 int main() { return pmt::run_all(); }
+
+PM_TEST(the_sound_page_changes_the_volume_in_tenths_and_the_mute) {
+    Menu menu;
+    PM_CHECK(menu.volume() == 10 && !menu.mute()); // the defaults: 100 %, not muted
+    menu.open();
+    menu.handle(Command::kDown);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Sound
+    PM_CHECK(menu.page() == Menu::Page::kSound);
+    menu.handle(Command::kRight); // already at the top: stays
+    PM_CHECK(menu.volume() == 10);
+    menu.handle(Command::kLeft);
+    menu.handle(Command::kLeft);
+    PM_CHECK(menu.volume() == 8);
+    menu.handle(Command::kSelect); // Enter does nothing on the volume
+    PM_CHECK(menu.volume() == 8);
+    for (int i = 0; i < 20; ++i) {
+        menu.handle(Command::kLeft);
+    }
+    PM_CHECK(menu.volume() == 0); // stops at the bottom
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.volume() == 1);
+    menu.handle(Command::kDown); // Mute
+    PM_CHECK(!menu.mute());
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.mute());
+    menu.handle(Command::kLeft);
+    PM_CHECK(!menu.mute());
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.mute() && menu.volume() == 1);
+    menu.handle(Command::kDown); // Back
+    PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    menu.handle(Command::kSelect); // the settings stay
+    PM_CHECK(menu.volume() == 1 && menu.mute());
+}

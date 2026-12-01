@@ -38,3 +38,6 @@ Graphics Options has a second option, **FPS: Native / Unlocked** (Left, Right or
 
 ## Saved settings (Step 61)
 The display mode and the FPS option are kept in `save/settings.ini` next to the program (`docs/saved-settings.md`); `--no-settings` ignores the file, `--settings FILE` names another.
+
+## Sound page (Step 62)
+The pause menu has a Sound page (after Graphics Options): master volume 0-100 % in tens on an audio taper, and mute; both are kept in the settings file (`docs/sound-page.md`).

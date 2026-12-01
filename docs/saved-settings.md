@@ -9,6 +9,8 @@
 version=1
 display_mode=fullscreen | windowed
 fps=unlocked | native
+volume=0 .. 100          (tens; Step 62)
+mute=on | off
 ```
 More lines will be added with the later steps (sound, controls, shaders).
 

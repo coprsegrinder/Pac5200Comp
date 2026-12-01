@@ -362,8 +362,12 @@ int main(int argc, char **argv) {
     std::vector<std::uint32_t> canvas(static_cast<std::size_t>(pm::hw::Interpolator::kCanvasWidth) *
                                       pm::hw::Interpolator::kCanvasHeight);
     SDL_Texture *canvas_texture = nullptr; // the smoothed picture, drawn smoothly to the size of the window
-    double frame_time = 0;                 // when the newest frame of the machine was made (seconds)
-    double frame_period = kFrameSeconds;   // how long frames really take (averaged)
+    // The unlocked picture follows a steady clock, not the arrival of frames (which jitter with the sound queue and
+    // the scheduler): `playhead` counts in frames, advances at the game's own rate with every refresh, and is nudged
+    // gently so that it stays half a frame behind the newest frame, which absorbs the jitter.
+    long newest_frame = 0;   // number of frames given to the interpolator
+    double playhead = 0;     // position in frames; the picture is playhead - (newest_frame - 1) of the way
+    double last_tick = 0;    // seconds, at the last picture
     const auto present_canvas = [&]() {
         if (canvas_texture == nullptr) {
             SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
@@ -603,11 +607,7 @@ int main(int argc, char **argv) {
             if (menu.unlocked()) { // keep the machine's two newest frames for the pictures in between
                 machine.enable_layers(true);
                 interpolator.push(machine.layers());
-                const double made = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
-                if (frame_time > 0 && made - frame_time < 0.1) {
-                    frame_period += 0.05 * ((made - frame_time) - frame_period); // a slow average of the real interval
-                }
-                frame_time = made;
+                ++newest_frame;
             }
             next_frame += kFrameSeconds;
             ++burst;
@@ -639,8 +639,17 @@ int main(int argc, char **argv) {
         } else if (menu.unlocked() && interpolator.ready()) {
             // a picture for every refresh of the display: the sprites part of the way from the previous frame to the
             // newest
-            const double since = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second - frame_time;
-            interpolator.compose(since / frame_period, canvas.data());
+            const double tick = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
+            const double dt = last_tick > 0 && tick - last_tick < 0.1 ? tick - last_tick : 0;
+            last_tick = tick;
+            const double aim = static_cast<double>(newest_frame) - 0.5;
+            if (playhead < aim - 2 || playhead > aim + 2) {
+                playhead = aim; // first picture, or far off (a pause, the menu)
+            }
+            playhead += dt / kFrameSeconds + 0.03 * dt / kFrameSeconds * (aim - playhead) * 10;
+            const double low = static_cast<double>(newest_frame) - 1, high = static_cast<double>(newest_frame);
+            playhead = playhead < low ? low : playhead > high ? high : playhead;
+            interpolator.compose(playhead - low, canvas.data());
             if (!present_canvas()) {
                 present(surface->pixels, surface->pitch);
             }

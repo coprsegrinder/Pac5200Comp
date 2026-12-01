@@ -18,3 +18,6 @@ A frame costs 0.5 ms to take in and a picture between 0.4 ms to compose (5 MB of
 ## Changes after the first trial (your screenshot)
 - **Cut sprites in the lowest corridor:** a pixel's number was 16 bits and overflowed at scan line 203; fixed (F-437, tested with a sprite at rows 191-200).
 - **Pac-Man's mouth:** a sprite's move is the shift that lays the two frames best over each other, and pixels gained or lost between two frames fade in and out (F-438). The step pattern of the game itself (F-439) stays.
+
+## Steady clock (after your second report)
+The position between two frames no longer comes from when a frame arrived but from a steady playhead (`main.cpp`): it advances at the game's rate with every refresh and is nudged to stay half a frame behind the newest frame. Late or early frames no longer stop or jump the sprites. Still open: the game itself moves Pac-Man only in some frames (F-439), which an interpolation of two frames cannot even out; spreading a move over several frames would do that at the cost of a few frames of delay (your decision).

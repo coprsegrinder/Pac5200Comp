@@ -29,3 +29,7 @@ Thumbs.db
 
 # Third-party tools (versions/URLs/hashes recorded in docs/tooling.md)
 tools/external/
+
+# The program built for testing by hand (copied here by the release build)
+/pacman5200.exe
+/SDL2.dll

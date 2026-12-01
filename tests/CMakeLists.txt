@@ -67,6 +67,9 @@ pm_add_test(test_shadow)
 target_link_libraries(test_shadow PRIVATE pm_hw)
 add_test(NAME shadow COMMAND test_shadow ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_TIMING_DIR} ${PM_CAPTURE_FILE} ${PM_ENTRY_FILE})
 
+pm_add_test(test_menu)
+add_test(NAME menu COMMAND test_menu)
+
 pm_add_test(test_audio)
 target_link_libraries(test_audio PRIVATE pm_hw)
 add_test(NAME audio COMMAND test_audio ${PM_ROM_FILE} ${PM_CAPTURE_FILE} ${PM_RECORDING_DIR})

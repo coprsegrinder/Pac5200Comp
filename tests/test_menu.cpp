@@ -1,0 +1,103 @@
+// The pause menu (Step 58): the order of the items, what each command does, the default display mode and the pictures
+// of the pages.
+#include <cstdint>
+#include <vector>
+
+#include "../src/port/app/menu.hpp"
+#include "pm_test.hpp"
+
+using pm::app::Command;
+using pm::app::Menu;
+
+namespace {
+
+unsigned lit(const Menu &menu) { // pixels of a page that differ from the picture behind it, dimmed
+    std::vector<std::uint32_t> pixels(336 * 240, 0x808080);
+    menu.draw({pixels.data(), 336, 240});
+    unsigned n = 0;
+    for (std::uint32_t p : pixels) {
+        n += p != 0x2A2A2A ? 1u : 0u;
+    }
+    return n;
+}
+
+} // namespace
+
+PM_TEST(the_menu_opens_on_resume_and_borderless_fullscreen_is_the_default) {
+    Menu menu;
+    PM_CHECK(!menu.is_open());
+    PM_CHECK(menu.borderless());
+    menu.open();
+    PM_CHECK(menu.is_open() && menu.page() == Menu::Page::kMain && menu.selected() == 0);
+}
+
+PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say) {
+    Menu menu;
+    menu.open();
+    PM_CHECK(menu.handle(Command::kBack).resume && !menu.is_open());
+    menu.open();
+    PM_CHECK(menu.handle(Command::kSelect).resume && !menu.is_open()); // Resume
+    menu.open();
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Graphics Options
+    PM_CHECK(menu.page() == Menu::Page::kGraphics && menu.selected() == 0);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 1);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Help
+    PM_CHECK(menu.page() == Menu::Page::kControls);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.page() == Menu::Page::kTips);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.handle(Command::kSelect).exit); // Exit Game
+}
+
+PM_TEST(the_menu_wraps_around_at_both_ends) {
+    Menu menu;
+    menu.open();
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 3);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 0);
+}
+
+PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_windowed) {
+    Menu menu;
+    menu.open();
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.borderless());
+    pm::app::Outcome out = menu.handle(Command::kSelect);
+    PM_CHECK(out.display_changed && !menu.borderless());
+    out = menu.handle(Command::kRight);
+    PM_CHECK(out.display_changed && menu.borderless());
+    out = menu.handle(Command::kLeft);
+    PM_CHECK(out.display_changed && !menu.borderless());
+    menu.handle(Command::kDown); // Back
+    PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain);
+}
+
+PM_TEST(commands_do_nothing_while_the_menu_is_closed_and_every_page_draws) {
+    Menu menu;
+    PM_CHECK(!menu.handle(Command::kSelect).exit && !menu.is_open());
+    {
+        std::vector<std::uint32_t> pixels(336 * 240, 0x808080);
+        menu.draw({pixels.data(), 336, 240});
+        PM_CHECK(pixels[0] == 0x808080 &&
+                 pixels[336 * 120 + 168] == 0x808080); // a closed menu leaves the picture alone
+    }
+    for (Menu::Page page : {Menu::Page::kMain, Menu::Page::kGraphics, Menu::Page::kControls, Menu::Page::kTips}) {
+        menu.show(page);
+        PM_CHECK(lit(menu) > 2000);
+    }
+}
+
+PM_TEST(text_is_wrapped_at_word_boundaries) {
+    const std::vector<std::string> lines = pm::app::wrap("ONE TWO THREE FOUR", 11);
+    PM_CHECK(lines.size() == 2 && lines[0] == "ONE TWO" && lines[1] == "THREE FOUR");
+    PM_CHECK(pm::app::font::find('a') == pm::app::font::find('A') && pm::app::font::find('A') != nullptr);
+}
+
+int main() { return pmt::run_all(); }

@@ -12,7 +12,8 @@
 | arrow keys or WASD; controller d-pad or left stick | the stick (also for player 2: the players take turns) |
 | I, J, K, L | a second stick (player 2) |
 | controller Start | START |
-| Escape | quit |
+| Escape | the pause menu (Step 58) |
+| F11 | borderless fullscreen / windowed |
 
 The window is `336 x 240 x scale`, resizable with an integer scale; sound is 44,100 Hz 16-bit mono, queued each frame; frames are paced at 59.92 a second. `--headless` uses SDL's dummy drivers and runs as fast as it can (the tests use it).
 
@@ -21,3 +22,11 @@ The program loads the cartridge image (the SHA-256 of F-002 is checked), makes a
 
 ## Limits
 Not modelled: the firmware's attract-mode colour rotation, key repeat (a key press is delivered once), the second controller and the buttons (the game reads none), RANDOM exactness over long runs (F-403). No settings file, no fullscreen switch, no recording. The program has been run headless and for a short time with a window and the sound device; interactive play has not been tried here.
+
+## The pause menu and the display (Step 58)
+- **Escape** opens the menu and stops the game and its sound: **Resume**, **Graphics Options**, **Help**, **Exit Game** (Up/Down or W/S choose, Enter selects, Escape goes back or resumes; a gamepad's d-pad, A, B/Back and Start do the same, its Back button opens the menu). The menu is `src/port/app/menu.hpp` (no SDL, tested by `tests/test_menu.cpp`); it is drawn into the picture with a 5x7 font of its own, so it looks the same in every window size.
+- **Graphics Options:** the first option is *Display: Borderless Fullscreen / Windowed* (Left, Right or Enter change it; F11 does it at any time). The default is borderless fullscreen (`--windowed` starts in a window). Borderless fullscreen takes the desktop's own resolution (no mode change) and draws the picture as large as fits **in the original's shape** (336 x 240 half colour clocks, as Altirra shows it), centred with black bars. The windowed mode is resizable by dragging any edge; the picture again fills as much of the window as fits.
+- **Scaling:** at a whole multiple the pixels are drawn sharp; at any other size the picture is enlarged by the next whole number with sharp pixels and then reduced smoothly to the exact size (every size gives an even picture, none gives a blur of the original pixels).
+- **Help:** two pages, the controls (movement, START, pause, reset, one or two players with `*`, level with `#`, player 2, keypad, gamepad, the menu, F11) and tips (how to start a two-player game, the screen saver, what Escape does).
+- **Test runs:** `--push ESC,DOWN,ENTER,...` feeds key presses through the program's own event handling and prints the state of the menu (`app_menu_*` tests); `--show-menu main|graphics|controls|tips` draws a page into the screenshot.
+- The release build with g++ copies `pacman5200.exe` and `SDL2.dll` to the main folder; both are git-ignored.

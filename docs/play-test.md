@@ -18,7 +18,7 @@ Tick what you see against what you remember of the original or of Altirra runnin
 | 9 | Clearing the board (260 dots) | the maze flashes, the next board; after the second board the intermission movie with its music |
 | 10 | P (PAUSE), Backspace (RESET) | the game freezes and resumes; RESET returns to the title screen |
 | 11 | Two players (`*` then START) | the players alternate after a death; the first stick (or I J K L) moves the player whose turn it is |
-| 12 | Window | resizing keeps square pixels at whole multiples; closing the window or Escape ends the program |
+| 12 | Window | starts borderless fullscreen; Escape opens the menu (the game stops, the sound stops); Graphics Options switches to a window you can drag to any size, the picture keeps its shape; F11 switches too; closing the window or Exit Game ends the program |
 | 13 | Sound | the siren rises with fewer dots, the pellet sound, the waka-waka; no crackle or gaps |
 
 ## 2. Measurements (F-412, F-413)

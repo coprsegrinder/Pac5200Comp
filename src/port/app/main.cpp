@@ -13,6 +13,8 @@
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -20,6 +22,7 @@
 #include <string>
 #include <vector>
 
+#include "menu.hpp"
 #include "pm/hw/controls.hpp"
 #include "pm/hw/machine.hpp"
 #include "pm/hw/palette.hpp"
@@ -40,10 +43,14 @@ struct Options {
     int scale = 3;
     bool mute = false;
     bool headless = false;
-    long frames = -1;   // end after this many frames (-1: until closed)
-    long start_at = -1; // press START at this frame
-    bool stats = false; // print the frame pacing and the sound queue at the end
-    long fuzz = -1;     // random stick and keys from this seed (for sanitizer runs)
+    bool windowed = false; // start in a window (the default is borderless fullscreen)
+    std::string
+        show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
+    std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
+    long frames = -1;      // end after this many frames (-1: until closed)
+    long start_at = -1;    // press START at this frame
+    bool stats = false;    // print the frame pacing and the sound queue at the end
+    long fuzz = -1;        // random stick and keys from this seed (for sanitizer runs)
 };
 
 bool read_file(const std::string &path, std::vector<std::uint8_t> &data) {
@@ -106,6 +113,20 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.fuzz = std::atol(v);
+        } else if (a == "--show-menu") {
+            const char *v = value("--show-menu");
+            if (v == nullptr) {
+                return false;
+            }
+            o.show_menu = v;
+        } else if (a == "--push") {
+            const char *v = value("--push");
+            if (v == nullptr) {
+                return false;
+            }
+            o.push_keys = v;
+        } else if (a == "--windowed") {
+            o.windowed = true;
         } else if (a == "--stats") {
             o.stats = true;
         } else if (a == "--mute") {
@@ -119,10 +140,15 @@ bool parse(int argc, char **argv, Options &o) {
             return false;
         }
     }
-    if (o.rom_path.empty() || o.scale < 1 || o.scale > 10) {
-        std::fprintf(stderr,
-                     "usage: pacman5200 <Pac-Man.a52> [--scale 1-10] [--mute] [--firmware 5200.rom] [--frames N] "
-                     "[--start-at N] [--screenshot file.bmp] [--headless] [--stats] [--fuzz SEED]\n");
+    if (o.rom_path.empty()) {
+        o.rom_path = "Pac-Man.a52"; // next to the program
+    }
+    if (o.scale < 1 || o.scale > 10) {
+        std::fprintf(
+            stderr,
+            "usage: pacman5200 [Pac-Man.a52] [--windowed] [--scale 1-10] [--mute] [--firmware 5200.rom] [--frames N] "
+            "[--start-at N] [--screenshot file.bmp] [--headless] [--stats] [--fuzz SEED] [--show-menu "
+            "main|graphics|controls|tips]\n");
         return false;
     }
     return true;
@@ -186,8 +212,13 @@ int main(int argc, char **argv) {
     }
     constexpr int kWidth = static_cast<int>(pm::hw::kFrameWidth);
     constexpr int kHeight = static_cast<int>(pm::hw::kFrameHeight);
-    SDL_Window *window = SDL_CreateWindow("Pac-Man 5200 (port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                          kWidth * options.scale, kHeight * options.scale, SDL_WINDOW_RESIZABLE);
+    pm::app::Menu menu;
+    const bool start_fullscreen = !options.windowed && !options.headless;
+    menu.set_borderless(start_fullscreen);
+    SDL_Window *window = SDL_CreateWindow(
+        "Pac-Man 5200 (port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, kWidth * options.scale,
+        kHeight * options.scale,
+        SDL_WINDOW_RESIZABLE | (start_fullscreen ? static_cast<Uint32>(SDL_WINDOW_FULLSCREEN_DESKTOP) : 0u));
     SDL_Renderer *renderer = window != nullptr ? SDL_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC) : nullptr;
     if (renderer == nullptr) {
         renderer = window != nullptr ? SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE) : nullptr;
@@ -196,10 +227,11 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_RenderSetLogicalSize(renderer, kWidth, kHeight);
-    SDL_RenderSetIntegerScale(renderer, SDL_TRUE);
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // the picture itself is enlarged by whole numbers without blurring
     SDL_Texture *texture =
         SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, kWidth, kHeight);
+    SDL_Texture *enlarged = nullptr; // the picture enlarged by a whole number, drawn smoothly to the size of the window
+    int enlarged_by = 0;
     SDL_Surface *surface = SDL_CreateRGBSurface(0, kWidth, kHeight, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0);
     if (texture == nullptr || surface == nullptr) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
@@ -249,7 +281,99 @@ int main(int argc, char **argv) {
     bool running = true;
     const double ticks_per_second = static_cast<double>(SDL_GetPerformanceFrequency());
     double next_frame = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
+    bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
+    const auto open_menu = [&]() {
+        menu.open();
+        stick = pm::hw::Stick();
+        stick2 = pm::hw::Stick();
+        pending_key = pm::hw::kNoKey;
+        if (audio != 0) { // the game stops, and with it the sound
+            SDL_PauseAudioDevice(audio, 1);
+            SDL_ClearQueuedAudio(audio);
+        }
+    };
+    const auto menu_command = [&](pm::app::Command command) {
+        const pm::app::Outcome outcome = menu.handle(command);
+        apply_display = apply_display || outcome.display_changed;
+        if (outcome.exit) {
+            running = false;
+        }
+        if (outcome.resume) {
+            if (audio != 0) {
+                SDL_PauseAudioDevice(audio, 0);
+            }
+            next_frame = static_cast<double>(SDL_GetPerformanceCounter()) /
+                         ticks_per_second; // no catching up for the time spent in the menu
+        }
+    };
+    // The picture of the machine (and the menu over it) on the window, as large as fits and in the original's shape:
+    // enlarged by the next whole number with sharp pixels, then drawn at the exact size smoothly, so that every scale
+    // gives an even picture.
+    const auto present = [&](const void *pixels, int pitch) {
+        SDL_UpdateTexture(texture, nullptr, pixels, pitch);
+        int out_w = 0, out_h = 0;
+        SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
+        const double fit = std::min(static_cast<double>(out_w) / kWidth, static_cast<double>(out_h) / kHeight);
+        const int w = std::max(1, static_cast<int>(kWidth * fit)), h = std::max(1, static_cast<int>(kHeight * fit));
+        const SDL_Rect to = {(out_w - w) / 2, (out_h - h) / 2, w, h};
+        const int by = std::max(1, static_cast<int>(std::ceil(fit)));
+        SDL_SetRenderTarget(renderer, nullptr);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        if (w == kWidth * by) { // a whole number: no smoothing needed
+            SDL_RenderCopy(renderer, texture, nullptr, &to);
+        } else {
+            if (enlarged == nullptr || enlarged_by != by) {
+                if (enlarged != nullptr) {
+                    SDL_DestroyTexture(enlarged);
+                }
+                SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+                enlarged = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, kWidth * by,
+                                             kHeight * by);
+                SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+                enlarged_by = by;
+            }
+            if (enlarged != nullptr) {
+                SDL_SetRenderTarget(renderer, enlarged);
+                SDL_RenderCopy(renderer, texture, nullptr, nullptr);
+                SDL_SetRenderTarget(renderer, nullptr);
+                SDL_RenderCopy(renderer, enlarged, nullptr, &to);
+            } else {
+                SDL_RenderCopy(renderer, texture, nullptr, &to);
+            }
+        }
+        SDL_RenderPresent(renderer);
+    };
+    std::vector<std::uint32_t> overlay(static_cast<std::size_t>(kWidth) *
+                                       kHeight); // the picture with the menu drawn over it
+    std::size_t pushed = 0;                      // how much of `--push` has been fed
+    unsigned passes_after_push = 0;
     while (running) {
+        if (pushed < options.push_keys.size()) { // the next key of `--push`, as the keyboard would send it
+            const std::size_t end = std::min(options.push_keys.find(',', pushed), options.push_keys.size());
+            const std::string name = options.push_keys.substr(pushed, end - pushed);
+            pushed = end + 1;
+            static const struct {
+                const char *name;
+                SDL_Keycode key;
+            } names[] = {{"ESC", SDLK_ESCAPE},  {"DOWN", SDLK_DOWN},    {"UP", SDLK_UP},   {"LEFT", SDLK_LEFT},
+                         {"RIGHT", SDLK_RIGHT}, {"ENTER", SDLK_RETURN}, {"F11", SDLK_F11}, {"P", SDLK_p}};
+            for (const auto &n : names) {
+                if (name == n.name) {
+                    SDL_Event down = {};
+                    down.type = SDL_KEYDOWN;
+                    down.key.keysym.sym = n.key;
+                    SDL_PushEvent(&down);
+                    SDL_Event up = down;
+                    up.type = SDL_KEYUP;
+                    SDL_PushEvent(&up);
+                }
+            }
+        }
+        if (!options.push_keys.empty() && pushed >= options.push_keys.size() && ++passes_after_push > 5 &&
+            menu.is_open()) {
+            running = false; // the keys are used up and the menu holds the game still: a test run ends here
+        }
         SDL_Event e;
         while (SDL_PollEvent(&e) != 0) {
             if (e.type == SDL_QUIT) {
@@ -257,8 +381,29 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
                 const bool down = e.type == SDL_KEYDOWN;
                 const SDL_Keycode k = e.key.keysym.sym;
-                if (down && k == SDLK_ESCAPE) {
-                    running = false;
+                if (down && k == SDLK_F11) {
+                    menu.set_borderless(!menu.borderless());
+                    apply_display = true;
+                } else if (menu.is_open()) {
+                    if (down) {
+                        pm::app::Command c = pm::app::Command::kNone;
+                        if (k == SDLK_UP || k == SDLK_w) {
+                            c = pm::app::Command::kUp;
+                        } else if (k == SDLK_DOWN || k == SDLK_s) {
+                            c = pm::app::Command::kDown;
+                        } else if (k == SDLK_LEFT || k == SDLK_a) {
+                            c = pm::app::Command::kLeft;
+                        } else if (k == SDLK_RIGHT || k == SDLK_d) {
+                            c = pm::app::Command::kRight;
+                        } else if (k == SDLK_RETURN || k == SDLK_KP_ENTER || k == SDLK_SPACE) {
+                            c = pm::app::Command::kSelect;
+                        } else if (k == SDLK_ESCAPE) {
+                            c = pm::app::Command::kBack;
+                        }
+                        menu_command(c);
+                    }
+                } else if (down && k == SDLK_ESCAPE) {
+                    open_menu();
                 } else if (k == SDLK_LEFT || k == SDLK_a) {
                     stick.left = down;
                 } else if (k == SDLK_RIGHT || k == SDLK_d) {
@@ -280,6 +425,41 @@ int main(int argc, char **argv) {
                 }
             } else if (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) {
                 const bool down = e.type == SDL_CONTROLLERBUTTONDOWN;
+                if (menu.is_open() || (down && e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK)) {
+                    if (down) {
+                        pm::app::Command c = pm::app::Command::kNone;
+                        switch (e.cbutton.button) {
+                        case SDL_CONTROLLER_BUTTON_DPAD_UP:
+                            c = pm::app::Command::kUp;
+                            break;
+                        case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+                            c = pm::app::Command::kDown;
+                            break;
+                        case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
+                            c = pm::app::Command::kLeft;
+                            break;
+                        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+                            c = pm::app::Command::kRight;
+                            break;
+                        case SDL_CONTROLLER_BUTTON_A:
+                        case SDL_CONTROLLER_BUTTON_START:
+                            c = pm::app::Command::kSelect;
+                            break;
+                        case SDL_CONTROLLER_BUTTON_B:
+                        case SDL_CONTROLLER_BUTTON_BACK:
+                            c = pm::app::Command::kBack;
+                            break;
+                        default:
+                            break;
+                        }
+                        if (!menu.is_open()) {
+                            open_menu(); // the controller's Back button opens the menu
+                        } else {
+                            menu_command(c);
+                        }
+                    }
+                    continue;
+                }
                 switch (e.cbutton.button) {
                 case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
                     stick.left = down;
@@ -299,7 +479,7 @@ int main(int argc, char **argv) {
                 default:
                     break;
                 }
-            } else if (e.type == SDL_CONTROLLERAXISMOTION) {
+            } else if (e.type == SDL_CONTROLLERAXISMOTION && !menu.is_open()) {
                 constexpr int kDeadZone = 12000;
                 if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) {
                     stick.left = e.caxis.value < -kDeadZone;
@@ -308,6 +488,24 @@ int main(int argc, char **argv) {
                     stick.up = e.caxis.value < -kDeadZone;
                     stick.down = e.caxis.value > kDeadZone;
                 }
+            }
+        }
+        if (apply_display) {
+            apply_display = false;
+            if (menu.borderless()) {
+                SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+            } else {
+                SDL_SetWindowFullscreen(window, 0);
+                SDL_DisplayMode mode = {};
+                int w = kWidth * options.scale, h = kHeight * options.scale;
+                if (SDL_GetDesktopDisplayMode(0, &mode) == 0) { // a window that fits the desktop
+                    while ((w > mode.w * 9 / 10 || h > mode.h * 9 / 10) && w > kWidth) {
+                        w -= kWidth;
+                        h -= kHeight;
+                    }
+                }
+                SDL_SetWindowSize(window, w, h);
+                SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
             }
         }
         const double now = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
@@ -321,7 +519,7 @@ int main(int argc, char **argv) {
         const auto due = [&]() {
             return audio != 0 ? SDL_GetQueuedAudioSize(audio) < kQueueTargetBytes : next_frame <= now;
         };
-        while (running && due() && burst < 4) { // catch up, but not for ever
+        while (running && !menu.is_open() && due() && burst < 4) { // catch up, but not for ever
             std::uint8_t key = pending_key;
             pending_key = pm::hw::kNoKey;
             if (frame == options.start_at) {
@@ -378,14 +576,22 @@ int main(int argc, char **argv) {
                         static_cast<std::uint32_t>(c.r) << 16 | static_cast<std::uint32_t>(c.g) << 8 | c.b;
                 }
             }
-            SDL_UpdateTexture(texture, nullptr, surface->pixels, surface->pitch);
-            SDL_RenderClear(renderer);
-            SDL_RenderCopy(renderer, texture, nullptr, nullptr);
-            SDL_RenderPresent(renderer);
         }
-        if (burst == 0) {
+        if (menu.is_open()) { // the game stands still behind the menu
+            std::memcpy(overlay.data(), surface->pixels, overlay.size() * sizeof(std::uint32_t));
+            menu.draw({overlay.data(), kWidth, kHeight});
+            present(overlay.data(), kWidth * static_cast<int>(sizeof(std::uint32_t)));
+            SDL_Delay(8);
+        } else if (burst > 0) {
+            present(surface->pixels, surface->pitch);
+        } else {
             SDL_Delay(1);
         }
+    }
+    if (!options.push_keys.empty()) {
+        std::printf("menu: %s, page %d, item %zu, display %s%c", menu.is_open() ? "open" : "closed",
+                    static_cast<int>(menu.page()), menu.selected(),
+                    menu.borderless() ? "borderless fullscreen" : "windowed", 10);
     }
     if (options.stats) {
         const double seconds = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
@@ -399,6 +605,16 @@ int main(int argc, char **argv) {
                         static_cast<double>(stats.queued_max) / 2.0 / 44.1, stats.underruns, stats.catch_ups);
         }
     }
+    if (!options.show_menu.empty()) { // a picture of a page of the menu over the last frame
+        const pm::app::Menu::Page page = options.show_menu == "graphics"   ? pm::app::Menu::Page::kGraphics
+                                         : options.show_menu == "controls" ? pm::app::Menu::Page::kControls
+                                         : options.show_menu == "tips"     ? pm::app::Menu::Page::kTips
+                                                                           : pm::app::Menu::Page::kMain;
+        menu.show(page);
+        std::memcpy(overlay.data(), surface->pixels, overlay.size() * sizeof(std::uint32_t));
+        menu.draw({overlay.data(), kWidth, kHeight});
+        std::memcpy(surface->pixels, overlay.data(), overlay.size() * sizeof(std::uint32_t));
+    }
     if (!options.screenshot_path.empty() && SDL_SaveBMP(surface, options.screenshot_path.c_str()) != 0) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
@@ -410,6 +626,9 @@ int main(int argc, char **argv) {
         SDL_CloseAudioDevice(audio);
     }
     SDL_FreeSurface(surface);
+    if (enlarged != nullptr) {
+        SDL_DestroyTexture(enlarged);
+    }
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);

@@ -25,7 +25,7 @@ OUT = os.path.join(ROOT, "analysis", "step52")
 RANGES = ((0x00, 0x01), (0x03, 0x01), (0x05, 0x03), (0x09, 0x08), (0x19, 0x07), (0x21, 0x29), (0x4C, 0xB4), (0x200, 0x3E00))
 
 
-def commands(last, clear, dumps=()):
+def commands(last, clear, dumps=(), window=None):
     W = A.WORK
     c = [".logopen " + os.path.join(W, "log.txt"),
          'bx "pc=$85D1 and @frame>=700 and @t0=$00" "r @t0 $01; r a 0c; r pc 85e5; g"']
@@ -33,9 +33,12 @@ def commands(last, clear, dumps=()):
         c += ['bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"',
               'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"']
     per_frame = "? @frame; " + "; ".join(".crc %X L%X" % r for r in RANGES) + "; g"
-    for n in dumps:  # the whole RAM at these frames (to find where the frame driver differs), `ram_<frame>.bin` in the work directory
-        c.append('bx "pc=$85D1 and @frame=%d" ".writemem %s 0 L4000; g"' % (n, os.path.join(W, "ram_%d.bin" % n)))
-    c += ['bx "pc=$85D1 and @frame>=250" "%s"' % per_frame,
+    for n in dumps:  # the whole RAM at these frames, `ram_<frame>.bin` in the work directory (the same breakpoint as the checksums)
+        c.append('bx "pc=$85D1 and @frame=%d" ".writemem %s 0 L4000; %s"' % (n, os.path.join(W, "ram_%d.bin" % n), per_frame))
+    if window:  # the bytes themselves (zero page, screen, player/missile memory) as the debugger prints them, in the same breakpoint
+        per_frame = per_frame[:-3] + "; db 0 L100; db C00 L400; db 2300 L500; g"
+    skip = "".join(" and @frame!=%d" % n for n in dumps)
+    c += ['bx "pc=$85D1 and @frame>=250%s" "%s"' % (skip, per_frame),
           'bx "pc=$85D1 and @frame>=%d" ".logclose; .writemem %s 0 L1"' % (last, os.path.join(W, "done.flag")), "g"]
     return c
 
@@ -55,8 +58,27 @@ def main(argv):
         print(__doc__)
         return 2
     name, last, clear = argv[1], int(argv[2]), len(argv) > 3 and argv[3] == "clear2"
-    dumps = [int(a) for a in argv[4:]]
-    ok = A.run(commands(last, clear, dumps), A.WORK, timeout=3000)
+    window = None
+    if len(argv) > 4 and argv[4] == "bytes":
+        window = (int(argv[5]), int(argv[6]))
+        dumps = []
+    else:
+        dumps = [int(a) for a in argv[4:]]
+    ok = A.run(commands(last, clear, dumps, window), A.WORK, timeout=3000)
+    if window:
+        text = open(os.path.join(A.WORK, "log.txt"), errors="replace").read()
+        out = []
+        for block in re.split(r"@frame = ", text)[1:]:
+            number = int(block.split()[0])
+            data = bytearray()
+            for m in re.finditer(r"^([0-9A-F]{4}):((?: [0-9A-F]{2}){1,16})", block, re.M):
+                data += bytes(int(x, 16) for x in m.group(2).split())
+            if len(data) == 0x100 + 0x400 + 0x500 and window[0] <= number <= window[1]:
+                out.append("B;%d;%s" % (number, data.hex()))
+        os.makedirs(OUT, exist_ok=True)
+        open(os.path.join(OUT, "bytes_%s.txt" % name), "w", newline=chr(10)).write(chr(10).join(out) + chr(10))
+        print(name, len(out), "frames of bytes")
+        return 0
     for n in dumps:
         src = os.path.join(A.WORK, "ram_%d.bin" % n)
         if os.path.exists(src):

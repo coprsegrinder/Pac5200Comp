@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "pm/hw/machine.hpp"
+#include "pm/hw/pokey.hpp"
 #include "pm/ram_access.hpp"
 #include "pm_test.hpp"
 
@@ -25,6 +26,7 @@ static const char *g_rom_path = nullptr;
 static const char *g_firmware_path = nullptr;
 static const char *g_entry_path = nullptr;
 static const char *g_frames_dir = nullptr;
+static const char *g_capture_path = nullptr; // the RANDOM samples of Step 49 (`captures.txt`)
 static const char *g_scene_dir = nullptr;
 
 namespace {
@@ -130,6 +132,47 @@ std::vector<Picture> load_pictures(const std::string &dir) {
     return pictures;
 }
 
+// The state of POKEY's counter at the first cycle of Altirra's run, from the RANDOM values recorded in Step 49
+// (`captures.txt`, lines `R;cycle;value`): the one phase of the 17-bit sequence that gives every value. 0 when there
+// are no captures.
+std::uint32_t random_origin(const char *captures_path) {
+    std::vector<std::pair<unsigned long long, std::uint8_t>> samples;
+    std::ifstream in(captures_path != nullptr ? captures_path : "");
+    std::string line;
+    while (std::getline(in, line)) {
+        unsigned long long cycle = 0;
+        unsigned value = 0;
+        if (std::sscanf(line.c_str(), "R;%llu;%u", &cycle, &value) == 2) {
+            samples.emplace_back(cycle, static_cast<std::uint8_t>(value));
+        }
+    }
+    if (samples.size() < 20) {
+        return 0;
+    }
+    std::vector<std::uint32_t> sequence(pm::hw::kPolyPeriod);
+    pm::hw::Pokey p(1);
+    for (std::uint32_t i = 0; i < pm::hw::kPolyPeriod; ++i) {
+        sequence[i] = p.state();
+        p.advance(1);
+    }
+    for (std::uint32_t start = 0; start < pm::hw::kPolyPeriod; ++start) {
+        bool ok = true;
+        for (const auto &s : samples) {
+            const std::uint32_t index =
+                static_cast<std::uint32_t>((start + (s.first - samples[0].first)) % pm::hw::kPolyPeriod);
+            if (static_cast<std::uint8_t>(sequence[index] >> 9) != s.second) {
+                ok = false;
+                break;
+            }
+        }
+        if (ok) { // the state `samples[0].first` cycles before the first sample
+            const unsigned long long back = samples[0].first % pm::hw::kPolyPeriod;
+            return sequence[(start + pm::hw::kPolyPeriod - back) % pm::hw::kPolyPeriod];
+        }
+    }
+    return 0;
+}
+
 struct Reference {
     std::vector<unsigned> frame;
     std::vector<Sums> sums;
@@ -184,8 +227,8 @@ struct Replay {
 };
 
 Replay replay(const pm::Tables &tables, const pm::Ram &entry, const std::uint8_t *firmware, const Reference &ref,
-              const std::vector<Picture> &pictures, unsigned frames, bool clears) {
-    pm::hw::Machine machine(tables, firmware);
+              const std::vector<Picture> &pictures, unsigned frames, bool clears, std::uint32_t origin) {
+    pm::hw::Machine machine(tables, firmware, pm::hw::Pokey(origin != 0 ? origin : 1));
     machine.power_on(entry);
     const pm::Input input = centred_sticks();
     Replay r;
@@ -195,6 +238,10 @@ Replay replay(const pm::Tables &tables, const pm::Ram &entry, const std::uint8_t
     for (unsigned k = 0; k < frames; ++k) {
         const bool key = !key_sent && r.last_frame + 2 >= kKeyFrame;
         key_sent = key_sent || key;
+        if (origin != 0 && at < ref.frame.size()) {
+            machine.set_pass_frame(
+                ref.frame[at]); // RANDOM is read at the cycle of the frame the state will be shown in
+        }
         machine.run_frame(input, key ? kStartKey : pm::hw::kNoKey, nullptr, 0);
         if (clears && pokes < 2 && at < ref.frame.size() &&
             ref.frame[at] >= (pokes == 0 ? kFirstPokeFrame : kSecondPokeFrame)) {
@@ -209,7 +256,9 @@ Replay replay(const pm::Tables &tables, const pm::Ram &entry, const std::uint8_t
             ++i;
         }
         if (i >= ref.sums.size() || i >= at + kMaxGap) {
-            r.first_bad = k + 1;
+            if (r.first_bad == 0) {
+                r.first_bad = k + 1;
+            }
             if (at < ref.sums.size()) {
                 for (unsigned q = 0; q < kRanges; ++q) {
                     r.bad_ranges |= ref.sums[at].crc[q] != now.crc[q] ? 1u << q : 0u;
@@ -292,8 +341,8 @@ void check_run(const char *frames_file, bool clears, unsigned last_frame_expecte
             }
         }
     }
-    const Replay r =
-        replay(tables, entry_ram, firmware.size() == 2048 ? firmware.data() : nullptr, ref, pictures, 6000, clears);
+    const Replay r = replay(tables, entry_ram, firmware.size() == 2048 ? firmware.data() : nullptr, ref, pictures, 6000,
+                            clears, random_origin(g_capture_path));
     std::printf("  %s: %u frames of the machine equal a state of Altirra's (to its frame %u); %u of Altirra's frames "
                 "in between, the "
                 "largest gap %u\n",
@@ -306,8 +355,8 @@ void check_run(const char *frames_file, bool clears, unsigned last_frame_expecte
     std::printf("  %u pictures of Altirra's compared with the machine's: %u cells, %u different\n", r.pictures,
                 r.picture_cells, r.picture_bad);
     PM_CHECK(r.picture_bad == 0);
-    PM_CHECK(r.first_bad == 0 ||
-             divergence_known); // the known divergence of the intermission is reported, not hidden (F-398)
+    PM_CHECK(r.first_bad == 0 || divergence_known); // the first use of RANDOM that the modelled read cycle gets wrong
+                                                    // is reported, not hidden (F-403)
     PM_CHECK(r.last_frame >= last_frame_expected);
 }
 
@@ -355,8 +404,8 @@ PM_TEST(the_machine_makes_the_sound_of_the_start_jingle_at_the_rate_of_the_frame
     PM_CHECK(sounded);
 }
 
-PM_TEST(the_machine_runs_the_scripted_board_clear_as_altirra_does_up_to_the_intermission) {
-    check_run("frames_clear2.txt", true, 1198, true);
+PM_TEST(the_machine_runs_two_scripted_board_clears_and_the_intermission_as_altirra_does) {
+    check_run("frames_clear2.txt", true, 2550, true);
 }
 
 int main(int argc, char **argv) {
@@ -368,6 +417,9 @@ int main(int argc, char **argv) {
     }
     if (argc > 5) {
         g_scene_dir = argv[5];
+    }
+    if (argc > 6) {
+        g_capture_path = argv[6];
     }
     return pmt::run_all();
 }

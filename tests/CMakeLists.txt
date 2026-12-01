@@ -60,7 +60,7 @@ add_test(NAME video COMMAND test_video ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_S
 
 pm_add_test(test_machine)
 target_link_libraries(test_machine PRIVATE pm_hw)
-add_test(NAME machine COMMAND test_machine ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_ENTRY_FILE} ${PM_FRAMES_DIR} ${PM_SCENE_DIR})
+add_test(NAME machine COMMAND test_machine ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_ENTRY_FILE} ${PM_FRAMES_DIR} ${PM_SCENE_DIR} ${PM_CAPTURE_FILE})
 
 pm_add_test(test_audio)
 target_link_libraries(test_audio PRIVATE pm_hw)

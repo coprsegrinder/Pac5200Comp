@@ -73,6 +73,18 @@ void Machine::power_on(const Ram &entry) {
     frames_ = 0;
 }
 
+// One step of the intermission up to its next wait; true when it ended (and the pass that called it is finished).
+bool Machine::run_movie(Output &out) {
+    if (intermission::intermission_step(ram_, tables_, movie_, out) != intermission::Status::kDone) {
+        return false;
+    }
+    main_loop::finish_intermission(ram_);
+    main_loop::finish_pass(ram_);
+    in_intermission_ = false;
+    movie_ = intermission::Resume();
+    return true;
+}
+
 void Machine::firmware_tick(const Input &input) {
     std::uint8_t &low = ram_at(ram_, kRtclokLow);
     low = static_cast<std::uint8_t>(low + 1);
@@ -175,16 +187,21 @@ std::size_t Machine::run_frame(const Input &input, std::uint8_t key, std::int16_
             interrupts::vertical_blank(ram_, out);
         }
         const HardwareReads reads = hardware_.reads();
-        bool movie = in_intermission_;
-        if (!movie) {
-            movie = main_loop::main_pass(ram_, tables_, reads, out) == main_loop::StepResult::kIntermission;
-            in_intermission_ = movie;
+        // The main loop starts a pass whenever FrameWait is clear. The vertical blank clears it; a pass re-arms it at
+        // its start. A pass that ends inside the frame it began in therefore waits for the next vertical blank, but the
+        // end of an intermission (whose last wait returned at the vertical blank) leaves it clear: the next pass
+        // follows at once, in the same frame (F-402).
+        bool pass_due = !in_intermission_;
+        if (in_intermission_ && run_movie(out)) {
+            pass_due = true;
         }
-        if (movie && intermission::intermission_step(ram_, tables_, movie_, out) == intermission::Status::kDone) {
-            main_loop::finish_intermission(ram_);
-            main_loop::finish_pass(ram_);
-            in_intermission_ = false;
+        if (pass_due && main_loop::main_pass(ram_, tables_, reads, out) == main_loop::StepResult::kIntermission) {
+            in_intermission_ = true;
             movie_ = intermission::Resume();
+            if (run_movie(out)) {
+                pass_due = true; // a movie that ends at once (a board without one) is followed by the next pass as well
+                main_loop::main_pass(ram_, tables_, reads, out);
+            }
         }
         ran_pass = true;
     }

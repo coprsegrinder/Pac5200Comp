@@ -6,7 +6,7 @@
   layout      tools/gen_ram.py --check: the committed ram.hpp equals the one generated from the symbol table and variable database
   layers      tools/check_layers.py: modules and includes follow the layer order
   mutations   (--mutations) a wrong field offset must break the build, a drifted header must fail the layout check, a badly formatted
-              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of two hundred and nineteen deliberate faults in the
+              file must fail the format check, a flipped ROM bit must fail the ROM test, and each of two hundred and twenty deliberate faults in the
               translated routines, decoders and table addresses must be caught by the oracle tests (Steps 39-52)
 
 Usage: python -I tools/build_port.py [--presets a,b] [--mutations] [--clean]
@@ -306,6 +306,7 @@ SOURCE_MUTATIONS = [
     ("a mode-2 row is 20 bytes", "hw/src/antic.cpp", "default:\n        return 40;", "default:\n        return 20;", "test_video", "scenes"),
     ("the second half of the cartridge is read from the first", "hw/src/antic.cpp", "(address >= 0x8000 ? 0x2000u : 0u)", "0u", "test_video", "scenes"),
     # Step 52: the frame driver against Altirra's frames (and its pictures)
+    ("the pass after an intermission waits for the next frame", "hw/src/machine.cpp", "if (in_intermission_ && run_movie(out)) {", "if (in_intermission_ && run_movie(out) && false) {", "test_machine", "frames"),
     ("the pots are not written to $11-$18", "hw/src/machine.cpp", "= input.pots[i];", "= 0;", "test_machine", "frames"),
     ("the vertical blank runs only when CRITIC is set", "hw/src/machine.cpp", "ram_at(ram_, kCritic) == 0", "ram_at(ram_, kCritic) != 0", "test_machine", "frames"),
     ("the START key does not start a game", "hw/src/machine.cpp", "if (action != interrupts::KeyAction::kNone) {", "if (false) {", "test_machine", "frames"),

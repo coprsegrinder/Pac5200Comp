@@ -17,5 +17,8 @@ A key replaces the vertical-blank handler of its frame; START and RESET restart 
 - The machine's picture after a matched frame equals Altirra's picture of it (the scenes of Step 51), 796,320 cells (F-395).
 - The sound has the rate of the frames and the jingle (F-399).
 
-## 3. Open and limits
-The intermission is not equal frame by frame (F-398). Not modelled: pass duration, the timing of the writes inside a pass, the firmware's attract rotation and key repeat, CRITIC set by the game (F-400).
+## 3. Limits
+Not modelled: pass duration (so RANDOM cannot be exact over long runs, F-403), the timing of the writes inside a pass, the firmware's attract rotation and key repeat, CRITIC set by the game (F-400).
+
+## 4. The intermission (Step 53)
+The main loop starts a pass whenever FrameWait is clear (F-402). A pass re-arms it at its start and the vertical blank clears it, so a pass that ends within its frame waits for the next vertical blank; but the intermission's last wait returns at a vertical blank, and when the routine ends FrameWait is clear: the next pass (the set-up of the new round) follows in the same frame. `Machine::run_frame` does this. The scripted run (two board clears: the first goes straight to the next round, the second shows the movie) is then equal to Altirra for 2,285 frames, to its frame 2,558, where the first RANDOM-dependent value differs (F-403).

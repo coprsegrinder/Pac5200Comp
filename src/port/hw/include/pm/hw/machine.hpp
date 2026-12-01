@@ -48,6 +48,11 @@ class Machine {
     // number written is returned.
     std::size_t run_frame(const Input &input, std::uint8_t key, std::int16_t *samples, std::size_t capacity);
 
+    // For replays: the frame in which the next pass reads RANDOM, counted from the power-on of the machine the random
+    // start state belongs to (a pass that outlasts a frame is not modelled, so the machine cannot count the frames
+    // itself).
+    void set_pass_frame(std::uint64_t frame) { hardware_.set_frame(frame); }
+
     const Ram &ram() const { return ram_; }
     const Frame &picture() const { return frame_; }
     const Video &video() const { return video_; }
@@ -62,6 +67,7 @@ class Machine {
     void firmware_shadows();
     void apply(const Output &out);
     void run_start_game(Output &out);
+    bool run_movie(Output &out);
     void run_display_list_interrupts(TimedWrite *events, std::size_t &count, std::size_t capacity);
 
     const Pokey random_start_;

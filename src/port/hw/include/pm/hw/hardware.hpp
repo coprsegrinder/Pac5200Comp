@@ -24,6 +24,9 @@ class Hardware {
     void end_pass(const Output &out, const Ram &ram, const Tables &t);
 
     std::uint64_t frame() const { return frame_; }
+    // The number of the frame the next pass reads in, counted from the cycle at which `start` is the state of the
+    // counter (a replay of a recorded run sets it to the recorded frame: the time a pass takes is not modelled).
+    void set_frame(std::uint64_t frame) { frame_ = frame; }
     const Gtia &gtia() const { return gtia_; }
 
   private:

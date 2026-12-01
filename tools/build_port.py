@@ -335,6 +335,8 @@ def source_mutation(rel, old, new, test, which):
     if old not in text:
         return False
     open(f, "w", encoding="utf-8").write(text.replace(old, new, 1))
+    # the console font is generated from the user's 5200.rom into the build tree, not the source tree (ADR-0010)
+    run(["cmake", "-DFIRMWARE=" + os.path.join(ROOT, "5200.rom"), "-DOUT=" + os.path.join(d, "hw", "src", "console_font.cpp"), "-P", os.path.join(ROOT, "cmake", "GenConsoleFont.cmake")])
     srcs = []
     for p in ("core", "hw"):
         srcs += glob.glob(os.path.join(d, p, "src", "*.cpp")) + glob.glob(os.path.join(d, p, "src", "*", "*.cpp"))

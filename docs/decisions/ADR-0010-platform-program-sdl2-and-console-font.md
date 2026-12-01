@@ -1,0 +1,8 @@
+# ADR-0010: The platform program: SDL2, and the console font
+
+- **Status:** Accepted (user decisions of Step 54, 2026-12-01)
+- **Decisions:**
+  1. The program `pacman5200` (`src/port/app`) uses **SDL2** for the window, the sound output and the keyboard and game controllers, so that the port is cross-platform. SDL is used only in that program: the core, the hardware library and the tests do not depend on it. SDL2 2.32.10 (mingw development files) was downloaded to `tools/external/sdl2/` (git-ignored; URL, size and SHA-256 in `docs/tooling.md`) with the user's approval (ADR-0003 decision 4).
+  2. The status line is drawn with the console's character set (CHBASE `$F8`, the first 1,024 bytes of the 5200 firmware). User decision: *"integrate the font from the 5200.rom into the port"*. It is integrated **at build time**: `cmake/GenConsoleFont.cmake` writes `console_font.cpp` into the build tree from the user's own `5200.rom` (the file in the project root, or `-DPM_FIRMWARE_FILE=`), and the library compiles it in (`pm/hw/console_font.hpp`). The source tree holds no firmware byte, as ADR-0001 and ADR-0006 decision 6 require. Without the file the build still works and the status line is blank (`kConsoleFontPresent` false); `--firmware <file>` replaces the font at run time.
+  3. The program starts from an all-zero RAM image: the game does not depend on what the firmware leaves in RAM (checked: 1,000 frames from a zero image and from the firmware's image give the same pictures, `test_machine`).
+- **Consequences:** a binary built with the user's `5200.rom` contains 1,024 bytes of the firmware: it must not be distributed (ADR-0001 decision 4: no release without the user's approval). Windows builds copy `SDL2.dll` next to the program.

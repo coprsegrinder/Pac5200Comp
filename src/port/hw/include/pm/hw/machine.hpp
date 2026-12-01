@@ -37,8 +37,11 @@ constexpr std::uint8_t kNoKey = 0xFF;
 
 class Machine {
   public:
-    // `firmware` is the 2 KB of the console's `$F800-$FFFF` (the status line's character set) or null.
+    // `firmware` is the 2 KB of the console's `$F800-$FFFF` (the status line's character set) or null: the font built
+    // into the port (`console_font.hpp`) is then used.
     Machine(const Tables &tables, const std::uint8_t *firmware, const Pokey &random_start = Pokey());
+    Machine(const Machine &) = delete; // `firmware_` may point into the machine
+    Machine &operator=(const Machine &) = delete;
 
     // The power-on: every part of the machine as new, the RAM as the firmware leaves it at the hand-over (16 KB), then
     // the cartridge's start-up and the start of a game up to the main loop.
@@ -72,6 +75,7 @@ class Machine {
 
     const Pokey random_start_;
     const Tables &tables_;
+    std::uint8_t font_[2048] = {};
     const std::uint8_t *firmware_;
     Ram ram_{};
     Hardware hardware_;

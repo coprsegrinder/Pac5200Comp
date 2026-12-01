@@ -1,0 +1,23 @@
+# The program (Step 54, ADR-0010): built when SDL2 is found (tools/external/sdl2 or a system installation); the library and the
+# tests do not need it.
+set(PM_SDL2_ROOT ${CMAKE_SOURCE_DIR}/tools/external/sdl2/SDL2-2.32.10/x86_64-w64-mingw32)
+find_package(SDL2 CONFIG QUIET HINTS ${PM_SDL2_ROOT}/lib/cmake/SDL2)
+if(SDL2_FOUND)
+    add_executable(pacman5200 main.cpp)
+    target_link_libraries(pacman5200 PRIVATE pm_hw SDL2::SDL2)
+    get_target_property(_sdl_inc SDL2::SDL2 INTERFACE_INCLUDE_DIRECTORIES)
+    set_target_properties(SDL2::SDL2 PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_sdl_inc}")
+    target_include_directories(pacman5200 SYSTEM PRIVATE ${_sdl_inc})
+    pm_apply_warnings(pacman5200)
+    # the toolchain's own <intrin.h> (pulled in by SDL_cpuinfo.h) includes a deprecated clang header that carries a #warning
+    target_compile_options(pacman5200 PRIVATE "$<$<CXX_COMPILER_ID:Clang>:-Wno-#warnings>")
+    if(EXISTS ${PM_SDL2_ROOT}/bin/SDL2.dll)
+        add_custom_command(TARGET pacman5200 POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PM_SDL2_ROOT}/bin/SDL2.dll $<TARGET_FILE_DIR:pacman5200>)
+    endif()
+    # a headless game of 1,100 frames with START at frame 440 must run to the end (needs the user's cartridge image)
+    if(EXISTS ${CMAKE_SOURCE_DIR}/Pac-Man.a52)
+        add_test(NAME app_headless COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --start-at 440 --frames 1100)
+    endif()
+else()
+    message(STATUS "SDL2 not found: the program pacman5200 is not built (see docs/tooling.md)")
+endif()

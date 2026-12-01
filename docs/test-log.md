@@ -352,3 +352,10 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-344 | 2026-12-01 | 53 | A | Mutation tests: the 219 of Steps 38-52 and one new fault | each detected | 220 of 220 detected | Pass | `build_port.py --mutations` |
 | T-345 | 2026-12-01 | 53 | A | Four presets: warnings as errors, seventeen CTest tests, format (72 files), layout, layers | all pass | all pass | Pass | `build_port.py` |
 | T-346 | 2026-12-01 | 53 | A | Regression: all earlier Python checks, `coverage.py`, the bit-exact rebuild, `gen_palette.py --check`, the vector hashes | all PASS | all PASS | Pass | tool commands |
+| T-347 | 2026-12-01 | 54 | A | The program runs a headless game of 1,100 frames with START at 440 and ends with status 0; its screenshot shows the maze (read by eye) | runs | runs (about 8 s) | Pass | `ctest app_headless` |
+| T-348 | 2026-12-01 | 54 | A | The four stick directions move the player 10 or more pixels that way in 400 frames of play | all four | all four (left 42, right 42, up and down as the maze allows) | Pass | `test_machine` |
+| T-349 | 2026-12-01 | 54 | A | A zero RAM image and the firmware's image give the same pictures for 1,000 frames | equal | equal | Pass | `test_machine` |
+| T-350 | 2026-12-01 | 54 | A | The console font built into the port equals the first kilobyte of `5200.rom` | equal | equal | Pass | `test_video` |
+| T-351 | 2026-12-01 | 54 | A | Mutation tests: 220 of Steps 38-53 (with the font generated into the temporary tree) | each detected | 224 of 224 detected (220 source, 4 structural) | Pass | `build_port.py --mutations` |
+| T-352 | 2026-12-01 | 54 | A | Four presets (the program included, SDL2 found): warnings as errors, eighteen CTest tests, format (74 files), layout, layers | all pass | all pass | Pass | `build_port.py` |
+| T-353 | 2026-12-01 | 54 | A | Regression: all earlier Python checks, `coverage.py`, the bit-exact rebuild, `gen_palette.py --check`, the vector hashes | all PASS | all PASS | Pass | tool commands |

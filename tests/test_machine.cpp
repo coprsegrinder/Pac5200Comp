@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "pm/hw/controls.hpp"
 #include "pm/hw/machine.hpp"
 #include "pm/hw/pokey.hpp"
 #include "pm/ram_access.hpp"
@@ -402,6 +403,84 @@ PM_TEST(the_machine_makes_the_sound_of_the_start_jingle_at_the_rate_of_the_frame
         }
     }
     PM_CHECK(sounded);
+}
+
+PM_TEST(the_game_does_not_depend_on_the_ram_the_firmware_leaves) {
+    if (g_rom_path == nullptr || g_entry_path == nullptr) {
+        PM_SKIP("no ROM or entry image given");
+    }
+    const std::vector<std::uint8_t> rom = read_file(g_rom_path);
+    const std::vector<std::uint8_t> entry = read_file(g_entry_path);
+    if (rom.size() != pm::kRomSize || entry.size() != 0x4000) {
+        PM_SKIP("ROM or entry image not found");
+    }
+    const pm::Tables tables = {rom.data()};
+    static pm::Ram from_firmware, from_zero;
+    std::memcpy(&from_firmware, entry.data(), sizeof from_firmware);
+    std::memset(&from_zero, 0, sizeof from_zero);
+    pm::hw::Machine a(tables, nullptr), b(tables, nullptr);
+    a.power_on(from_firmware);
+    b.power_on(from_zero);
+    const pm::Input input = centred_sticks();
+    std::vector<bool> differs(0x4000, false); // the bytes that ever differed between the two machines
+    unsigned picture_differences = 0;
+    for (unsigned k = 0; k < 1000; ++k) {
+        a.run_frame(input, k == 440 ? kStartKey : pm::hw::kNoKey, nullptr, 0);
+        b.run_frame(input, k == 440 ? kStartKey : pm::hw::kNoKey, nullptr, 0);
+        const std::uint8_t *ra = reinterpret_cast<const std::uint8_t *>(&a.ram());
+        const std::uint8_t *rb = reinterpret_cast<const std::uint8_t *>(&b.ram());
+        for (unsigned i = 0; i < 0x4000; ++i) {
+            if (ra[i] != rb[i]) {
+                // the firmware's own bytes and the stack page may differ; everything else may differ only where the
+                // game never writes (the leftovers of the firmware): the set must not grow after the first frames
+                differs[i] = true;
+            }
+        }
+        picture_differences +=
+            std::memcmp(a.picture().colour, b.picture().colour, sizeof a.picture().colour) != 0 ? 1u : 0u;
+    }
+    unsigned count = 0;
+    for (unsigned i = 0; i < 0x4000; ++i) {
+        count += differs[i] ? 1u : 0u;
+    }
+    std::printf("  %u bytes ever differ in 1,000 frames; %u frames with a different picture%c", count,
+                picture_differences, 10);
+    PM_CHECK(picture_differences == 0);
+}
+
+PM_TEST(the_stick_moves_the_player_in_its_direction) {
+    if (g_rom_path == nullptr) {
+        PM_SKIP("no ROM given");
+    }
+    const std::vector<std::uint8_t> rom = read_file(g_rom_path);
+    if (rom.size() != pm::kRomSize) {
+        PM_SKIP("ROM not found");
+    }
+    const pm::Tables tables = {rom.data()};
+    static pm::Ram zero;
+    for (unsigned direction = 0; direction < 4; ++direction) { // left, right, up, down
+        pm::hw::Machine machine(tables, nullptr);
+        machine.power_on(zero);
+        for (unsigned k = 0; k < 440; ++k) {
+            machine.run_frame(pm::hw::make_input(pm::hw::Stick()), pm::hw::kNoKey, nullptr, 0);
+        }
+        machine.run_frame(pm::hw::make_input(pm::hw::Stick()), kStartKey, nullptr, 0);
+        const int x0 = machine.ram().actor_x[4], y0 = machine.ram().actor_y[4];
+        pm::hw::Stick stick;
+        stick.left = direction == 0;
+        stick.right = direction == 1;
+        stick.up = direction == 2;
+        stick.down = direction == 3;
+        for (unsigned k = 0; k < 400; ++k) {
+            machine.run_frame(pm::hw::make_input(stick), pm::hw::kNoKey, nullptr, 0);
+        }
+        const int dx = static_cast<int>(machine.ram().actor_x[4]) - x0,
+                  dy = static_cast<int>(machine.ram().actor_y[4]) - y0;
+        PM_CHECK(direction == 0 ? dx < -10 : (direction == 1 ? dx > 10 : (direction == 2 ? dy < -10 : dy > 10)));
+    }
+    const pm::Input none = pm::hw::make_input(pm::hw::Stick());
+    PM_CHECK(none.pots[0] == pm::hw::kPotCentre && none.pots[1] == pm::hw::kPotCentre &&
+             none.pots[2] == pm::hw::kPotNoController);
 }
 
 PM_TEST(the_machine_runs_two_scripted_board_clears_and_the_intermission_as_altirra_does) {

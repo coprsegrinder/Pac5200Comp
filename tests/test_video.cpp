@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "pm/hw/console_font.hpp"
 #include "pm/hw/palette.hpp"
 #include "pm/hw/video.hpp"
 #include "pm/ram_access.hpp"
@@ -371,6 +372,18 @@ PM_TEST(fine_scrolling_shifts_the_data_and_fetches_a_wider_row) {
     PM_CHECK(w.at(24, 0x30) == 0x0E && w.at(24, 0x30 + 3) == 0x0E && w.at(24, 0x30 + 4 + 4) == 0x44);
     PM_CHECK(w.at(24, 0x30 + 3) == 0x0E);
     w.video.write(0xD404, 0);
+}
+
+PM_TEST(the_console_font_built_into_the_port_is_the_first_kilobyte_of_the_firmware) {
+    if (g_firmware_path == nullptr) {
+        PM_SKIP("no firmware given");
+    }
+    const std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
+    if (firmware.size() != 2048) {
+        PM_SKIP("5200.rom not found");
+    }
+    PM_CHECK(pm::hw::kConsoleFontPresent);
+    PM_CHECK(std::memcmp(pm::hw::kConsoleFont, firmware.data(), sizeof pm::hw::kConsoleFont) == 0);
 }
 
 int main(int argc, char **argv) {

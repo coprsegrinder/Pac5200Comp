@@ -4,6 +4,7 @@
 
 #include "pm/boot/boot.hpp"
 #include "pm/hardware.hpp"
+#include "pm/hw/console_font.hpp"
 #include "pm/interrupts/interrupts.hpp"
 #include "pm/ram_access.hpp"
 
@@ -38,7 +39,12 @@ bool is_video_register(std::uint16_t address) {
 } // namespace
 
 Machine::Machine(const Tables &tables, const std::uint8_t *firmware, const Pokey &random_start)
-    : random_start_(random_start), tables_(tables), firmware_(firmware), hardware_(random_start) {}
+    : random_start_(random_start), tables_(tables), firmware_(firmware), hardware_(random_start) {
+    if (firmware_ == nullptr) {
+        std::memcpy(font_, kConsoleFont, sizeof kConsoleFont);
+        firmware_ = font_;
+    }
+}
 
 void Machine::apply(const Output &out) {
     for (unsigned i = 0; i < out.count; ++i) {

@@ -95,3 +95,15 @@ Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang
 **Update (Step 52):** `tools/capture_frames.py <name> <last frame> [clear2 [dump frames]]` records, at every vertical blank of the original run, 8 CRC-32 of the RAM ranges the frame driver reproduces (`analysis/step52/frames_<name>.txt`, local); `clear2` adds the two scripted board clears. `Machine::poke` is the test's equivalent of the debugger's `e`.
 
 **Update (Step 53):** `tools/capture_frames.py <name> <last> clear2 bytes <from> <to>` also records the zero page, the screen and the player/missile memory of the frames from..to, in the same breakpoint as the checksums (`analysis/step52/bytes_<name>.txt`); a whole-RAM dump through a second breakpoint is not on the same timeline (F-404).
+
+## SDL2 (window, sound and input of the program; ADR-0010)
+
+| Item | Value |
+|---|---|
+| Release | SDL2 2.32.10, `SDL2-devel-2.32.10-mingw.zip` (14,260,563 bytes, downloaded 2026-12-01) |
+| URL | https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-mingw.zip |
+| SHA-256 | `f15cff5fca62ec9381a016ef1d42a95c638cd72d2f226ba5781c76fe43dbd1ac` (computed here: the release publishes none) |
+| Extracted to | `tools/external/sdl2/` (git-ignored); the build uses `SDL2-2.32.10/x86_64-w64-mingw32` through its CMake package file and copies `SDL2.dll` next to the program |
+| Licence | zlib |
+
+**Update (Step 54):** `cmake/GenConsoleFont.cmake` makes the console font of the build from `5200.rom`; `tools/build_port.py --mutations` runs it into its temporary tree.

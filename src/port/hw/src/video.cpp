@@ -70,6 +70,7 @@ std::uint8_t compose_pixel(std::uint8_t priority_register, unsigned sprite_bits,
         }
     }
     if ((sprite_bits & 0x10u) != 0) { // the missiles of the fifth player are one object with playfield 3's colour
+        present[pf] = false;          // in place of what the playfield has there
         present[PF3] = true;
         colour[PF3] = sprite_colour[4];
     }
@@ -196,6 +197,8 @@ void Video::render(const Memory &memory, const TimedWrite *events, std::size_t c
                     if (((missiles >> (2 * k + bit)) & 1u) != 0) {
                         if ((gtia_[kPrior] & 0x10) != 0) { // fifth player: one object with playfield 3's colour
                             fifth = true;
+                            present[pf] =
+                                false; // the missile pixel is playfield 3's in place of what the playfield has there
                             present[PF3] = true;
                             colour[PF3] = gtia_[kColpf0 + 3];
                         } else {

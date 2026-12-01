@@ -347,6 +347,7 @@ SOURCE_MUTATIONS = [
     ("the playfield never hides a sprite", "hw/src/interpolator.cpp", "current_.pf_class[cy][cx],", "4,", "test_interpolator", "play"),
     ("the fifth player's missiles are not a sprite", "hw/src/video.cpp", "bits | (fifth ? 0x10u : 0u)", "bits", "test_interpolator", "play"),
     ("the picture's playfield layer is the whole picture", "hw/src/video.cpp", "layers->background[row][x] = static_cast<std::uint8_t>(pf_colour & 0xFE);", "layers->background[row][x] = static_cast<std::uint8_t>(result & 0xFE);", "test_interpolator", "play"),
+    ("a pixel of a sprite is numbered in 16 bits", "hw/src/interpolator.cpp", "const std::uint32_t cell = stack.back();", "const std::uint16_t cell = stack.back();", "test_interpolator", "play"),
     ("the screen saver does not clamp ATRACT", "hw/src/machine.cpp", "ram_at(ram_, kAtract) = 0x80;", "ram_at(ram_, kAtract) = 0x00;", "test_machine", "frames"),
     ("the screen saver keeps the low luminance bit", "hw/src/machine.cpp", "(shadow ^ rtclok_high) & 0xF6", "(shadow ^ rtclok_high) & 0xF7", "test_machine", "frames"),
 ]

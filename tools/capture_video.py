@@ -38,6 +38,15 @@ def commands(frame, start, clear=False):
     if clear:  # two scripted board clears (the dot counter forced one short of the end, as in tools/dynamic.py): the intermission follows
         c.append('bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"')
         c.append('bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"')
+    # CAPTURE_EXTRA=<file>: debugger command lines to add (a scripted stick: `bx -n` breakpoints that write the pots `$11`/`$12` at the deferred handler)
+    extra = os.environ.get("CAPTURE_EXTRA", "")
+    if extra:
+        c += [line.strip() for line in open(extra, encoding="utf-8") if line.strip()]
+    # CAPTURE_POKES="900:67=BE,63=BE": the debugger writes these bytes (hexadecimal address=value) at the first deferred handler from that frame
+    pokes = os.environ.get("CAPTURE_POKES", "")
+    if pokes:
+        at, items = pokes.split(":")
+        c.append('bx -n "pc=$85D1 and @frame>=%s and @t4=$00" "r @t4 $01; %s"' % (at, "; ".join("e " + i.replace("=", " ") for i in items.split(","))))
     c += ['bx "pc=$85D1 and @frame>=%d" ".writemem %s 0 L4000; .logclose; .writemem %s 0 L1"'
           % (frame, os.path.join(W, "ram.bin"), os.path.join(W, "done.flag")), "g"]
     return c

@@ -17,6 +17,9 @@ namespace pm::hw {
 
 class Interpolator {
   public:
+    Interpolator() = default;
+    Interpolator(const Interpolator &) = delete; // the layers are referred to by the members
+    Interpolator &operator=(const Interpolator &) = delete;
     static constexpr unsigned kScale = 4;
     static constexpr unsigned kCanvasWidth = kFrameWidth * kScale;
     static constexpr unsigned kCanvasHeight = kFrameHeight * kScale;
@@ -25,7 +28,13 @@ class Interpolator {
     struct Sprite {
         unsigned player = 0;
         unsigned left = 0, top = 0, right = 0, bottom = 0; // the box, inclusive, in pixels of the machine's picture
-        std::vector<std::uint16_t> cells;                  // y * kFrameWidth + x of every pixel
+        std::vector<std::uint32_t> cells;                  // y * kFrameWidth + x of every pixel
+        // of a paired sprite: the pixels the previous frame's sprite did not have (they fade in) and the previous
+        // sprite's pixels that this one lacks (they fade out), the latter as a cell of the previous frame and its
+        // colour; both found with the sprite's move
+        std::vector<std::uint32_t> fresh;
+        std::vector<std::uint32_t> faded;
+        std::vector<std::uint8_t> faded_colour;
         bool paired = false;
         double move_x = 0, move_y = 0; // from the paired sprite of the previous frame, in the machine's pixels
     };
@@ -46,9 +55,11 @@ class Interpolator {
   private:
     static void find_sprites(const Layers &layers, std::vector<Sprite> &out);
 
-    Layers current_{};
+    std::vector<Layers> store_ = std::vector<Layers>(2); // on the heap: a Layers is 700 KB
+    Layers &current_ = store_[0];
     std::vector<Sprite> current_sprites_;
     std::vector<Sprite> previous_sprites_;
+    Layers &previous_ = store_[1];
     std::vector<std::uint32_t> base_; // the playfield layer of the newest frame on the canvas
     unsigned frames_ = 0;
     unsigned paired_ = 0, unpaired_ = 0;

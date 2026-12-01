@@ -14,3 +14,7 @@ The maze, dots and text are not moved or blended; only sprites. A sprite that ch
 
 ## Cost and checks
 A frame costs 0.5 ms to take in and a picture between 0.4 ms to compose (5 MB of canvas): about 2 % of a 144 Hz frame. `test_interpolator` checks the sprite drawing on synthetic frames and, in 1,302 frames of play, that the last picture is the machine's frame and that 99.6 % of the sprites are followed; `ctest app_unlocked app_menu_fps` run the program.
+
+## Changes after the first trial (your screenshot)
+- **Cut sprites in the lowest corridor:** a pixel's number was 16 bits and overflowed at scan line 203; fixed (F-437, tested with a sprite at rows 191-200).
+- **Pac-Man's mouth:** a sprite's move is the shift that lays the two frames best over each other, and pixels gained or lost between two frames fade in and out (F-438). The step pattern of the game itself (F-439) stays.

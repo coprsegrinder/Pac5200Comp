@@ -76,6 +76,26 @@ PM_TEST(a_sprite_that_moved_is_drawn_part_of_the_way_between_its_two_places) {
              !lit(110 * s, 52 * s));
 }
 
+PM_TEST(a_sprite_in_the_lowest_corridor_is_whole) {
+    // below scan line 203 the index of a pixel (row * 336 + column) no longer fits in 16 bits: Pac-Man there was cut in
+    // two
+    static pm::hw::Layers a, b;
+    clear(a);
+    clear(b);
+    block(a, 4, 60, 191, 14, 10, 0x2E);
+    block(b, 4, 62, 191, 14, 10, 0x2E);
+    pm::hw::Interpolator interpolator;
+    interpolator.push(a);
+    interpolator.push(b);
+    PM_CHECK(interpolator.paired() == 1);
+    PM_CHECK(interpolator.sprites().size() == 1 && interpolator.sprites()[0].top == 191 &&
+             interpolator.sprites()[0].bottom == 200);
+    std::vector<std::uint32_t> canvas(pm::hw::Interpolator::kCanvasWidth * pm::hw::Interpolator::kCanvasHeight);
+    interpolator.compose(1.0, canvas.data());
+    const unsigned s = pm::hw::Interpolator::kScale;
+    PM_CHECK(canvas[200 * s * pm::hw::Interpolator::kCanvasWidth + 70 * s] == rgb(0x2E));
+}
+
 PM_TEST(a_sprite_that_jumped_far_or_has_no_partner_is_not_moved) {
     static pm::hw::Layers a, b;
     clear(a);

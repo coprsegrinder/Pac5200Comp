@@ -178,3 +178,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Layers | The machine's picture in parts: the playfield alone, and where each sprite is with its colour (`pm::hw::Layers`). |
 | Interpolator | Draws pictures between two frames of the machine with the sprites part of the way from where they were; the game does not change (`docs/smooth-motion.md`). |
 | FPS Native / Unlocked | The Graphics Options setting: one picture for every update of the game (59.92 a second) or one for every refresh of the display with smoothed sprite motion. |
+| Reference (modernization) | The user's Atari 8-bit port PacAtari8Comp, whose modernization features are brought into this project (`docs/modernization-plan.md`). |

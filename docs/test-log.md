@@ -394,3 +394,4 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-386 | 2026-12-01 | 59 | A | A ghost replaced by a smaller score in another colour is not paired and the picture at any moment of the frame equals the machine's | not paired; equal | not paired; equal | Pass | `test_interpolator` |
 | T-387 | 2026-12-01 | 59 | A | The menu has its four items again; an Unlocked game started with `--intermission 1` runs (headless: both paths) | as before | 26 tests pass | Pass | `test_menu`, `app_unlocked` |
 | T-388 | 2026-12-01 | 59 | A | The menu starts with FPS Unlocked and toggles to Native and back; `--native` runs a headless game | as stated | as stated | Pass | `test_menu`, `app_menu_fps`, `app_native` |
+| T-389 | 2026-12-01 | 60 | A | Baseline of the build before the modernization steps: `ctest` in the gcc-release build | all pass | 27 of 27 (110 s) | Pass | `ctest` |

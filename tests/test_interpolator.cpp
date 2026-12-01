@@ -276,3 +276,48 @@ int main(int argc, char **argv) {
     }
     return pmt::run_all();
 }
+
+PM_TEST(uneven_steps_of_the_game_are_spread_over_several_frames_when_smoothing_is_on) {
+    static pm::hw::Layers frame;
+    std::vector<std::uint32_t> canvas(pm::hw::Interpolator::kCanvasWidth * pm::hw::Interpolator::kCanvasHeight);
+    const auto left_edge = [&](double t, pm::hw::Interpolator &in) { // canvas column of the sprite's left edge
+        in.compose(t, canvas.data());
+        for (unsigned x = 0; x < pm::hw::Interpolator::kCanvasWidth; ++x) {
+            if (canvas[55 * pm::hw::Interpolator::kScale * pm::hw::Interpolator::kCanvasWidth + x] == rgb(0x1E)) {
+                return static_cast<double>(x);
+            }
+        }
+        return -1.0;
+    };
+    // the game's pattern: a step of 2 half colour clocks in some frames, a rest in the others
+    const unsigned pattern[] = {2, 0, 2, 2, 0, 0, 2, 0, 2, 2, 0, 2, 0, 0, 2, 2};
+    // the variation of the speed (per frame) of the drawn sprite, with and without smoothing
+    const auto roughness = [&](double k) {
+        pm::hw::Interpolator in;
+        in.set_smoothing(k);
+        unsigned x = 60;
+        double last = -1, sum = 0, sum2 = 0;
+        unsigned n = 0;
+        for (unsigned f = 0; f < 64; ++f) {
+            x += pattern[f % 16];
+            clear(frame);
+            block(frame, 0, x, 50, 8, 10, 0x1E);
+            in.push(frame);
+            if (f < 16) {
+                continue; // the filter settles
+            }
+            const double e = left_edge(1.0, in); // where the picture of this frame ends
+            if (last >= 0) {
+                sum += e - last;
+                sum2 += (e - last) * (e - last);
+                ++n;
+            }
+            last = e;
+        }
+        const double mean = sum / n;
+        return sum2 / n - mean * mean;
+    };
+    const double rough = roughness(1.0), smooth = roughness(0.35);
+    std::printf("speed variance: %.3f exact, %.3f smoothed%c", rough, smooth, 10);
+    PM_CHECK(smooth < 0.5 * rough);
+}

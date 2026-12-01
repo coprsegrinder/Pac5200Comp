@@ -37,6 +37,8 @@ class Interpolator {
         std::vector<std::uint8_t> faded_colour;
         bool paired = false;
         double move_x = 0, move_y = 0; // from the paired sprite of the previous frame, in the machine's pixels
+        // how far the drawn sprite lags behind its real place (smoothing), now and in the previous frame
+        double lag_x = 0, lag_y = 0, prev_lag_x = 0, prev_lag_y = 0;
     };
 
     // The machine's newest frame (and its layers): the previous newest becomes the previous.
@@ -46,6 +48,11 @@ class Interpolator {
     // 0x00RRGGBB.
     void compose(double t, std::uint32_t *out) const;
 
+    // Smoothing of a sprite's motion over several frames: each frame the drawn position moves this part (0 to 1) of the
+    // way to the real one. 1 draws the real positions exactly (the default); a smaller value spreads the uneven steps
+    // the game makes (a step in one frame, a rest in the next) over a few frames, at the cost of a lag of about
+    // (1 - k) / k frames of motion.
+    void set_smoothing(double k) { smoothing_ = k < 0.05 ? 0.05 : k > 1 ? 1 : k; }
     bool ready() const { return frames_ > 0; }
     const std::vector<Sprite> &sprites() const { return current_sprites_; }
     // How many sprites of the newest frame found a partner in the previous one, and how many did not.
@@ -62,6 +69,7 @@ class Interpolator {
     Layers &previous_ = store_[1];
     std::vector<std::uint32_t> base_; // the playfield layer of the newest frame on the canvas
     unsigned frames_ = 0;
+    double smoothing_ = 1.0;
     unsigned paired_ = 0, unpaired_ = 0;
 };
 

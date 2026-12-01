@@ -24,6 +24,7 @@ struct HardwareReads {
     std::uint8_t m2pl;
     std::uint8_t m2pf;
     std::uint8_t random;
+    bool ghosts_pass; // testing aid: Pac-Man passes through ghosts that are not blue (off in the game)
 };
 
 // One hardware register write of the frame, with the scan line it happens on (F-262).

@@ -30,6 +30,7 @@ class Hardware {
         random_given_ = true;
     }
 
+    void set_ghosts_pass(bool on) { ghosts_pass_ = on; }
     std::uint64_t frame() const { return frame_; }
     // The number of the frame the next pass reads in, counted from the cycle at which `start` is the state of the
     // counter (a replay of a recorded run sets it to the recorded frame: the time a pass takes is not modelled).
@@ -42,6 +43,7 @@ class Hardware {
     std::uint64_t frame_ = 0;
     std::uint8_t random_ = 0;
     bool random_given_ = false;
+    bool ghosts_pass_ = false;
 };
 
 } // namespace pm::hw

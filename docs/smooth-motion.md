@@ -21,3 +21,6 @@ A frame costs 0.5 ms to take in and a picture between 0.4 ms to compose (5 MB of
 
 ## Steady clock (after your second report)
 The position between two frames no longer comes from when a frame arrived but from a steady playhead (`main.cpp`): it advances at the game's rate with every refresh and is nudged to stay half a frame behind the newest frame. Late or early frames no longer stop or jump the sprites. Still open: the game itself moves Pac-Man only in some frames (F-439), which an interpolation of two frames cannot even out; spreading a move over several frames would do that at the cost of a few frames of delay (your decision).
+
+## Lag filter (after your third report)
+Each paired sprite is drawn with a lag filter (`Interpolator::set_smoothing`, 0.35 in the program): every frame its drawn position moves 35 % of the way to the real one, so the game's steps and rests (F-439) are spread over about three frames. The cost is a lag of about two frames of motion. The last picture of a frame is then no longer exactly the machine's frame while a sprite moves (the tests use the exact mode, smoothing 1).

@@ -89,6 +89,8 @@ class Machine {
     const Frame &picture() const { return frame_; }
     // The picture's layers (the playfield alone, the sprites) of the last frame, when `enable_layers` was called: for
     // smooth motion.
+    // Testing aid (`--ghosts-pass`, F9): Pac-Man passes through ghosts that are not blue.
+    void set_ghosts_pass(bool on) { hardware_.set_ghosts_pass(on); }
     void enable_layers(bool on) { layers_on_ = on; }
     const Layers &layers() const { return layers_; }
     const Video &video() const { return video_; }

@@ -146,6 +146,18 @@ void Interpolator::push(const Layers &layers) {
         used[p.before] = 1;
         c.move_x = p.shift_x;
         c.move_y = p.shift_y;
+        {
+            // the drawn position follows the real one with a lag: drawn(n) = drawn(n-1) + k (real(n) - drawn(n-1))
+            const Sprite &q = previous_sprites_[p.before];
+            const auto follow = [&](double before, double move) {
+                const double lag = (1.0 - smoothing_) * (before - move);
+                return lag < -8.0 ? -8.0 : lag > 8.0 ? 8.0 : lag;
+            };
+            c.prev_lag_x = q.lag_x;
+            c.prev_lag_y = q.lag_y;
+            c.lag_x = follow(q.lag_x, p.shift_x);
+            c.lag_y = follow(q.lag_y, p.shift_y);
+        }
         // what this sprite has that the previous one had not, and the reverse
         const Sprite &b = previous_sprites_[p.before];
         const auto before_has = [&](int x, int y) {
@@ -221,8 +233,9 @@ void Interpolator::compose(double t, std::uint32_t *out) const {
                        fade_out = t <= 0.0 ? 255 : static_cast<std::uint8_t>(std::lround((1.0 - t) * 254.0));
     for (const Sprite &s : current_sprites_) {
         // a paired sprite is drawn back along its move by the part of the way still to go
-        const int ox = s.paired ? static_cast<int>(std::lround(-(1.0 - t) * s.move_x * kScale)) : 0;
-        const int oy = s.paired ? static_cast<int>(std::lround(-(1.0 - t) * s.move_y * kScale)) : 0;
+        const double dx = s.paired ? -(1.0 - t) * s.move_x + (1.0 - t) * s.prev_lag_x + t * s.lag_x : 0;
+        const double dy = s.paired ? -(1.0 - t) * s.move_y + (1.0 - t) * s.prev_lag_y + t * s.lag_y : 0;
+        const int ox = static_cast<int>(std::lround(dx * kScale)), oy = static_cast<int>(std::lround(dy * kScale));
         for (const std::uint32_t cell : s.cells) {
             const unsigned x = cell % kFrameWidth, y = cell / kFrameWidth;
             add(x, y, ox, oy, s.player, current_.sprite_colour[s.player][y][x], 255);
@@ -233,8 +246,8 @@ void Interpolator::compose(double t, std::uint32_t *out) const {
             const unsigned x = cell % kFrameWidth, y = cell / kFrameWidth;
             add(x, y, ox, oy, s.player, current_.sprite_colour[s.player][y][x], fade_in);
         }
-        const int fx = static_cast<int>(std::lround(t * s.move_x * kScale)),
-                  fy = static_cast<int>(std::lround(t * s.move_y * kScale));
+        const int fx = static_cast<int>(std::lround((dx + s.move_x) * kScale)),
+                  fy = static_cast<int>(std::lround((dy + s.move_y) * kScale));
         for (std::size_t k = 0; k < s.faded.size() && fade_out > 0; ++k) {
             const unsigned x = s.faded[k] % kFrameWidth, y = s.faded[k] / kFrameWidth;
             add(x, y, fx, fy, s.player, s.faded_colour[k], fade_out);

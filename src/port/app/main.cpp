@@ -44,9 +44,10 @@ struct Options {
     int scale = 3;
     bool mute = false;
     bool headless = false;
-    bool unlocked = false;   // start with the unlocked frame rate (smoothed sprite motion)
-    std::string smooth_shot; // for pictures: save the picture half way between the last two frames (unlocked mode)
-    bool windowed = false;   // start in a window (the default is borderless fullscreen)
+    bool ghosts_pass = false; // testing aid: Pac-Man passes through ghosts that are not blue
+    bool unlocked = false;    // start with the unlocked frame rate (smoothed sprite motion)
+    std::string smooth_shot;  // for pictures: save the picture half way between the last two frames (unlocked mode)
+    bool windowed = false;    // start in a window (the default is borderless fullscreen)
     std::string
         show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
     std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
@@ -135,6 +136,8 @@ bool parse(int argc, char **argv, Options &o) {
             }
             o.smooth_shot = v;
             o.unlocked = true;
+        } else if (a == "--ghosts-pass") {
+            o.ghosts_pass = true;
         } else if (a == "--unlocked") {
             o.unlocked = true;
         } else if (a == "--windowed") {
@@ -274,6 +277,8 @@ int main(int argc, char **argv) {
 
     const pm::Tables tables = {rom.data()};
     static pm::hw::Machine machine(tables, firmware.empty() ? nullptr : firmware.data());
+    bool ghosts_pass = options.ghosts_pass;
+    machine.set_ghosts_pass(ghosts_pass);
     machine.power_on(); // the console's firmware runs first (in the machine's timing shadow) when 5200.rom was found at
                         // build time
 
@@ -290,7 +295,9 @@ int main(int argc, char **argv) {
         Uint32 queued_max = 0;
         unsigned underruns = 0;
         unsigned catch_ups = 0;
+        unsigned deaths = 0; // Pac-Man's deaths (the death sequence begins)
     } stats;
+    std::uint8_t last_death_phase = 0;
     const std::uint64_t started = SDL_GetPerformanceCounter();
     bool running = true;
     const double ticks_per_second = static_cast<double>(SDL_GetPerformanceFrequency());
@@ -359,15 +366,16 @@ int main(int argc, char **argv) {
         SDL_RenderPresent(renderer);
     };
     pm::hw::Interpolator interpolator;
+    interpolator.set_smoothing(0.35); // spreads the game's uneven steps over a few frames (docs/smooth-motion.md)
     std::vector<std::uint32_t> canvas(static_cast<std::size_t>(pm::hw::Interpolator::kCanvasWidth) *
                                       pm::hw::Interpolator::kCanvasHeight);
     SDL_Texture *canvas_texture = nullptr; // the smoothed picture, drawn smoothly to the size of the window
     // The unlocked picture follows a steady clock, not the arrival of frames (which jitter with the sound queue and
     // the scheduler): `playhead` counts in frames, advances at the game's own rate with every refresh, and is nudged
     // gently so that it stays half a frame behind the newest frame, which absorbs the jitter.
-    long newest_frame = 0;   // number of frames given to the interpolator
-    double playhead = 0;     // position in frames; the picture is playhead - (newest_frame - 1) of the way
-    double last_tick = 0;    // seconds, at the last picture
+    long newest_frame = 0; // number of frames given to the interpolator
+    double playhead = 0;   // position in frames; the picture is playhead - (newest_frame - 1) of the way
+    double last_tick = 0;  // seconds, at the last picture
     const auto present_canvas = [&]() {
         if (canvas_texture == nullptr) {
             SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
@@ -430,7 +438,11 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
                 const bool down = e.type == SDL_KEYDOWN;
                 const SDL_Keycode k = e.key.keysym.sym;
-                if (down && k == SDLK_F11) {
+                if (down && k == SDLK_F9) {
+                    ghosts_pass = !ghosts_pass;
+                    machine.set_ghosts_pass(ghosts_pass);
+                    std::printf("ghosts pass: %s%c", ghosts_pass ? "on" : "off", 10);
+                } else if (down && k == SDLK_F11) {
                     menu.set_borderless(!menu.borderless());
                     apply_display = true;
                 } else if (menu.is_open()) {
@@ -591,10 +603,13 @@ int main(int argc, char **argv) {
                     key = keys[(r >> 20) % sizeof keys];
                 }
             }
+            machine.set_ghosts_pass(ghosts_pass);
             const std::uint64_t before = SDL_GetPerformanceCounter();
             const std::size_t n =
                 machine.run_frame(pm::hw::make_input(stick, key, &stick2), key, samples.data(), samples.size());
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
+            stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
+            last_death_phase = machine.ram().death_phase;
             stats.frame_ms_max = run_ms > stats.frame_ms_max ? run_ms : stats.frame_ms_max;
             stats.frame_ms_total += run_ms;
             if (audio != 0) {
@@ -667,6 +682,7 @@ int main(int argc, char **argv) {
                     10);
     }
     if (options.stats) {
+        std::printf("deaths %u%c", stats.deaths, 10);
         const double seconds = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
         std::printf("frames %ld in %.2f s = %.2f frames a second (the original: 59.92); the machine takes %.3f ms a "
                     "frame on average, %.3f ms at most\n",

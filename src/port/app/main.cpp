@@ -24,6 +24,7 @@
 
 #include "menu.hpp"
 #include "pm/hw/controls.hpp"
+#include "pm/hw/interpolator.hpp"
 #include "pm/hw/machine.hpp"
 #include "pm/hw/palette.hpp"
 #include "pm/rom.hpp"
@@ -43,7 +44,9 @@ struct Options {
     int scale = 3;
     bool mute = false;
     bool headless = false;
-    bool windowed = false; // start in a window (the default is borderless fullscreen)
+    bool unlocked = false;   // start with the unlocked frame rate (smoothed sprite motion)
+    std::string smooth_shot; // for pictures: save the picture half way between the last two frames (unlocked mode)
+    bool windowed = false;   // start in a window (the default is borderless fullscreen)
     std::string
         show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
     std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
@@ -125,6 +128,15 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.push_keys = v;
+        } else if (a == "--smooth-shot") {
+            const char *v = value("--smooth-shot");
+            if (v == nullptr) {
+                return false;
+            }
+            o.smooth_shot = v;
+            o.unlocked = true;
+        } else if (a == "--unlocked") {
+            o.unlocked = true;
         } else if (a == "--windowed") {
             o.windowed = true;
         } else if (a == "--stats") {
@@ -147,7 +159,8 @@ bool parse(int argc, char **argv, Options &o) {
         std::fprintf(
             stderr,
             "usage: pacman5200 [Pac-Man.a52] [--windowed] [--scale 1-10] [--mute] [--firmware 5200.rom] [--frames N] "
-            "[--start-at N] [--screenshot file.bmp] [--headless] [--stats] [--fuzz SEED] [--show-menu "
+            "[--start-at N] [--screenshot file.bmp] [--headless] [--stats] [--fuzz SEED] [--unlocked] [--smooth-shot "
+            "file.bmp] [--show-menu "
             "main|graphics|controls|tips]\n");
         return false;
     }
@@ -215,6 +228,7 @@ int main(int argc, char **argv) {
     pm::app::Menu menu;
     const bool start_fullscreen = !options.windowed && !options.headless;
     menu.set_borderless(start_fullscreen);
+    menu.set_unlocked(options.unlocked);
     SDL_Window *window = SDL_CreateWindow(
         "Pac-Man 5200 (port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, kWidth * options.scale,
         kHeight * options.scale,
@@ -343,6 +357,37 @@ int main(int argc, char **argv) {
             }
         }
         SDL_RenderPresent(renderer);
+    };
+    pm::hw::Interpolator interpolator;
+    std::vector<std::uint32_t> canvas(static_cast<std::size_t>(pm::hw::Interpolator::kCanvasWidth) *
+                                      pm::hw::Interpolator::kCanvasHeight);
+    SDL_Texture *canvas_texture = nullptr; // the smoothed picture, drawn smoothly to the size of the window
+    double frame_time = 0;                 // when the newest frame of the machine was made (seconds)
+    double frame_period = kFrameSeconds;   // how long frames really take (averaged)
+    const auto present_canvas = [&]() {
+        if (canvas_texture == nullptr) {
+            SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
+            canvas_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+                                               static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
+                                               static_cast<int>(pm::hw::Interpolator::kCanvasHeight));
+            SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+            if (canvas_texture == nullptr) {
+                return false;
+            }
+        }
+        SDL_UpdateTexture(canvas_texture, nullptr, canvas.data(),
+                          static_cast<int>(pm::hw::Interpolator::kCanvasWidth * sizeof(std::uint32_t)));
+        int out_w = 0, out_h = 0;
+        SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
+        const double fit = std::min(static_cast<double>(out_w) / kWidth, static_cast<double>(out_h) / kHeight);
+        const int w = std::max(1, static_cast<int>(kWidth * fit)), h = std::max(1, static_cast<int>(kHeight * fit));
+        const SDL_Rect to = {(out_w - w) / 2, (out_h - h) / 2, w, h};
+        SDL_SetRenderTarget(renderer, nullptr);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_RenderClear(renderer);
+        SDL_RenderCopy(renderer, canvas_texture, nullptr, &to);
+        SDL_RenderPresent(renderer);
+        return true;
     };
     std::vector<std::uint32_t> overlay(static_cast<std::size_t>(kWidth) *
                                        kHeight); // the picture with the menu drawn over it
@@ -555,6 +600,15 @@ int main(int argc, char **argv) {
                 stats.underruns += queued == 0 && frame > 2 ? 1u : 0u;
                 SDL_QueueAudio(audio, samples.data(), static_cast<Uint32>(n * sizeof(std::int16_t)));
             }
+            if (menu.unlocked()) { // keep the machine's two newest frames for the pictures in between
+                machine.enable_layers(true);
+                interpolator.push(machine.layers());
+                const double made = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
+                if (frame_time > 0 && made - frame_time < 0.1) {
+                    frame_period += 0.05 * ((made - frame_time) - frame_period); // a slow average of the real interval
+                }
+                frame_time = made;
+            }
             next_frame += kFrameSeconds;
             ++burst;
             ++frame;
@@ -582,6 +636,15 @@ int main(int argc, char **argv) {
             menu.draw({overlay.data(), kWidth, kHeight});
             present(overlay.data(), kWidth * static_cast<int>(sizeof(std::uint32_t)));
             SDL_Delay(8);
+        } else if (menu.unlocked() && interpolator.ready()) {
+            // a picture for every refresh of the display: the sprites part of the way from the previous frame to the
+            // newest
+            const double since = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second - frame_time;
+            interpolator.compose(since / frame_period, canvas.data());
+            if (!present_canvas()) {
+                present(surface->pixels, surface->pitch);
+            }
+            SDL_Delay(1);
         } else if (burst > 0) {
             present(surface->pixels, surface->pitch);
         } else {
@@ -589,9 +652,10 @@ int main(int argc, char **argv) {
         }
     }
     if (!options.push_keys.empty()) {
-        std::printf("menu: %s, page %d, item %zu, display %s%c", menu.is_open() ? "open" : "closed",
+        std::printf("menu: %s, page %d, item %zu, display %s, fps %s%c", menu.is_open() ? "open" : "closed",
                     static_cast<int>(menu.page()), menu.selected(),
-                    menu.borderless() ? "borderless fullscreen" : "windowed", 10);
+                    menu.borderless() ? "borderless fullscreen" : "windowed", menu.unlocked() ? "unlocked" : "native",
+                    10);
     }
     if (options.stats) {
         const double seconds = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
@@ -615,6 +679,18 @@ int main(int argc, char **argv) {
         menu.draw({overlay.data(), kWidth, kHeight});
         std::memcpy(surface->pixels, overlay.data(), overlay.size() * sizeof(std::uint32_t));
     }
+    if (!options.smooth_shot.empty() && interpolator.ready()) { // the picture half way between the last two frames
+        interpolator.compose(0.5, canvas.data());
+        SDL_Surface *smooth =
+            SDL_CreateRGBSurfaceFrom(canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
+                                     static_cast<int>(pm::hw::Interpolator::kCanvasHeight), 32,
+                                     static_cast<int>(pm::hw::Interpolator::kCanvasWidth * sizeof(std::uint32_t)),
+                                     0x00FF0000, 0x0000FF00, 0x000000FF, 0);
+        if (smooth == nullptr || SDL_SaveBMP(smooth, options.smooth_shot.c_str()) != 0) {
+            std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
+        }
+        SDL_FreeSurface(smooth);
+    }
     if (!options.screenshot_path.empty() && SDL_SaveBMP(surface, options.screenshot_path.c_str()) != 0) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
@@ -628,6 +704,9 @@ int main(int argc, char **argv) {
     SDL_FreeSurface(surface);
     if (enlarged != nullptr) {
         SDL_DestroyTexture(enlarged);
+    }
+    if (canvas_texture != nullptr) {
+        SDL_DestroyTexture(canvas_texture);
     }
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);

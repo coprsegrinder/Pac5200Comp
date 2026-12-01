@@ -87,6 +87,10 @@ class Machine {
 
     const Ram &ram() const { return ram_; }
     const Frame &picture() const { return frame_; }
+    // The picture's layers (the playfield alone, the sprites) of the last frame, when `enable_layers` was called: for
+    // smooth motion.
+    void enable_layers(bool on) { layers_on_ = on; }
+    const Layers &layers() const { return layers_; }
     const Video &video() const { return video_; }
 
     // Changes a byte of the RAM between frames, as the debugger does in the captures (a test of scripted situations).
@@ -117,6 +121,8 @@ class Machine {
     Video video_;
     Audio audio_;
     Frame frame_{};
+    Layers layers_{};
+    bool layers_on_ = false;
     main_loop::StartResume start_;
     intermission::Resume movie_;
     bool in_intermission_ = false;

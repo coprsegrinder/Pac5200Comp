@@ -192,6 +192,10 @@ class Menu {
     Page page() const { return page_; }
     std::size_t selected() const { return selected_; }
     bool borderless() const { return borderless_; }
+    // FPS: native (one picture for every update of the game) or unlocked (a picture for every refresh of the display,
+    // sprites smoothed).
+    bool unlocked() const { return unlocked_; }
+    void set_unlocked(bool on) { unlocked_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
     void open() {
@@ -242,7 +246,9 @@ class Menu {
             }
             break;
         case Page::kGraphics:
-            if (command == Command::kUp || command == Command::kDown) {
+            if (command == Command::kUp) {
+                selected_ = (selected_ + kGraphicsItems - 1) % kGraphicsItems;
+            } else if (command == Command::kDown) {
                 selected_ = (selected_ + 1) % kGraphicsItems;
             } else if (command == Command::kBack) {
                 page_ = Page::kMain;
@@ -251,7 +257,10 @@ class Menu {
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 borderless_ = !borderless_;
                 out.display_changed = true;
-            } else if (selected_ == 1 && command == Command::kSelect) {
+            } else if (selected_ == 1 &&
+                       (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
+                unlocked_ = !unlocked_;
+            } else if (selected_ == 2 && command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 1;
             }
@@ -312,7 +321,14 @@ class Menu {
                                 : "A WINDOW YOU CAN RESIZE BY DRAGGING ITS EDGES",
                     1, kDim);
             centred(108, "F11 SWITCHES AT ANY TIME", 1, kDim);
-            centred(140, "BACK", 2, selected_ == 1 ? kSelected : kText);
+            const std::string fps = std::string("FPS: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
+            centred(128, fps, 1, selected_ == 1 ? kSelected : kText);
+            centred(144,
+                    unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
+                              : "59.92 PICTURES A SECOND, AS THE ORIGINAL",
+                    1, kDim);
+            centred(156, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
+            centred(180, "BACK", 2, selected_ == 2 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
             break;
         }
@@ -365,11 +381,12 @@ class Menu {
 
   private:
     static constexpr std::size_t kMainItems = 4;
-    static constexpr std::size_t kGraphicsItems = 2;
+    static constexpr std::size_t kGraphicsItems = 3;
     bool open_ = false;
     Page page_ = Page::kMain;
     std::size_t selected_ = 0;
     bool borderless_ = true; // the default: borderless fullscreen
+    bool unlocked_ = false;  // the default: native
 };
 
 } // namespace pm::app

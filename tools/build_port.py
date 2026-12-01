@@ -340,6 +340,13 @@ SOURCE_MUTATIONS = [
     ("the shadow does not get the pots", "hw/src/machine.cpp", "shadow_.set_pots(input.pots);", "(void)input;", "test_machine", "frames"),
     ("RANDOM is not taken from the shadow", "hw/src/machine.cpp", "hardware_.set_random(observer.random);", "(void)observer;", "test_machine", "frames"),
     ("the core's start does not wait for the original's", "hw/src/machine.cpp", "} else if (start_pending_ && !shadow_pass_) {", "} else if (false) {", "test_machine", "frames"),
+    # Step 59: the smoothing of motion
+    ("a sprite is drawn forward of where it was instead of back from where it is", "hw/src/interpolator.cpp", "-(1.0 - t) * s.move_x * kScale", "(1.0 - t) * s.move_x * kScale", "test_interpolator", "play"),
+    ("a sprite may move only a pixel between two frames and be the same", "hw/src/interpolator.cpp", "kMaxMoveX = 8.0;", "kMaxMoveX = 0.5;", "test_interpolator", "play"),
+    ("a sprite is paired with a sprite of another player", "hw/src/interpolator.cpp", "if (p.player != c.player) {", "if (false) {", "test_interpolator", "play"),
+    ("the playfield never hides a sprite", "hw/src/interpolator.cpp", "current_.pf_class[cy][cx],", "4,", "test_interpolator", "play"),
+    ("the fifth player's missiles are not a sprite", "hw/src/video.cpp", "bits | (fifth ? 0x10u : 0u)", "bits", "test_interpolator", "play"),
+    ("the picture's playfield layer is the whole picture", "hw/src/video.cpp", "layers->background[row][x] = static_cast<std::uint8_t>(pf_colour & 0xFE);", "layers->background[row][x] = static_cast<std::uint8_t>(result & 0xFE);", "test_interpolator", "play"),
     ("the screen saver does not clamp ATRACT", "hw/src/machine.cpp", "ram_at(ram_, kAtract) = 0x80;", "ram_at(ram_, kAtract) = 0x00;", "test_machine", "frames"),
     ("the screen saver keeps the low luminance bit", "hw/src/machine.cpp", "(shadow ^ rtclok_high) & 0xF6", "(shadow ^ rtclok_high) & 0xF7", "test_machine", "frames"),
 ]
@@ -371,6 +378,7 @@ def source_mutation(rel, old, new, test, which):
             "captures": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "analysis", "step49", "captures.txt")],
             "scenes": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step51")],
             "frames": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step28", "entry", "ram.bin"), os.path.join(ROOT, "analysis", "step52"), os.path.join(ROOT, "analysis", "step51"), os.path.join(ROOT, "analysis", "step49", "captures.txt")],
+            "play": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom")],
             "timing": [os.path.join(ROOT, "Pac-Man.a52"), os.path.join(ROOT, "5200.rom"), os.path.join(ROOT, "analysis", "step56"), os.path.join(ROOT, "analysis", "step49", "captures.txt"), os.path.join(ROOT, "analysis", "step28", "entry", "ram.bin")]}[which]
     rc, _ = run([exe] + args)
     return rc == 1

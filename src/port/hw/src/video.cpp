@@ -56,7 +56,41 @@ void Video::write(std::uint16_t address, std::uint8_t value) {
     }
 }
 
-void Video::render(const Memory &memory, const TimedWrite *events, std::size_t count, Frame &frame) {
+std::uint8_t compose_pixel(std::uint8_t priority_register, unsigned sprite_bits, unsigned pf_class,
+                           std::uint8_t background, const std::uint8_t sprite_colour[5]) {
+    bool present[kObjects] = {};
+    std::uint8_t colour[kObjects] = {};
+    const Object pf = pf_class >= 4 ? BK : static_cast<Object>(PF0 + pf_class);
+    present[pf] = true;
+    colour[pf] = background;
+    for (unsigned k = 0; k < 4; ++k) {
+        if (((sprite_bits >> k) & 1u) != 0) {
+            present[P0 + k] = true;
+            colour[P0 + k] = sprite_colour[k];
+        }
+    }
+    if ((sprite_bits & 0x10u) != 0) { // the missiles of the fifth player are one object with playfield 3's colour
+        present[PF3] = true;
+        colour[PF3] = sprite_colour[4];
+    }
+    unsigned priority = 0;
+    for (unsigned b = 0; b < 4; ++b) {
+        if (((priority_register >> b) & 1) != 0) {
+            priority = b;
+            break;
+        }
+    }
+    std::uint8_t result = background;
+    for (const Object o : kOrder[priority]) {
+        if (present[o]) {
+            result = colour[o];
+            break;
+        }
+    }
+    return static_cast<std::uint8_t>(result & 0xFE);
+}
+
+void Video::render(const Memory &memory, const TimedWrite *events, std::size_t count, Frame &frame, Layers *layers) {
     std::size_t next = 0;
     const auto apply_until = [&](std::uint32_t time) {
         while (next < count && due_time(events[next]) <= time) {
@@ -131,6 +165,7 @@ void Video::render(const Memory &memory, const TimedWrite *events, std::size_t c
             // players and missiles
             bool present[kObjects] = {};
             std::uint8_t colour[kObjects] = {};
+            bool fifth = false;
             present[pf] = true;
             colour[pf] = pf_colour;
             const std::uint8_t pmbase = antic_[kPmbase];
@@ -160,6 +195,7 @@ void Video::render(const Memory &memory, const TimedWrite *events, std::size_t c
                         (clock - mstart) / msize == 0 ? 1u : 0u; // the left pixel is the high bit of the pair
                     if (((missiles >> (2 * k + bit)) & 1u) != 0) {
                         if ((gtia_[kPrior] & 0x10) != 0) { // fifth player: one object with playfield 3's colour
+                            fifth = true;
                             present[PF3] = true;
                             colour[PF3] = gtia_[kColpf0 + 3];
                         } else {
@@ -184,6 +220,20 @@ void Video::render(const Memory &memory, const TimedWrite *events, std::size_t c
                 }
             }
             frame.colour[line - kFirstDisplayLine][x] = static_cast<std::uint8_t>(result & 0xFE);
+            if (layers != nullptr) {
+                const unsigned row = line - kFirstDisplayLine;
+                layers->background[row][x] = static_cast<std::uint8_t>(pf_colour & 0xFE);
+                layers->pf_class[row][x] = static_cast<std::uint8_t>(pf == BK ? 4u : pf - PF0);
+                unsigned bits = 0;
+                for (unsigned k = 0; k < 4; ++k) {
+                    const bool on = present[P0 + k];
+                    bits |= on ? 1u << k : 0u;
+                    layers->sprite_colour[k][row][x] = on ? static_cast<std::uint8_t>(colour[P0 + k] & 0xFE) : 0;
+                }
+                layers->sprite_colour[4][row][x] = fifth ? static_cast<std::uint8_t>(gtia_[kColpf0 + 3] & 0xFE) : 0;
+                layers->sprites[row][x] = static_cast<std::uint8_t>(bits | (fifth ? 0x10u : 0u));
+                layers->priority[row] = gtia_[kPrior];
+            }
         }
     }
     apply_until(0xFFFFFFFFu);

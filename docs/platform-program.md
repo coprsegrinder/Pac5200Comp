@@ -30,3 +30,6 @@ Not modelled: the firmware's attract-mode colour rotation, key repeat (a key pre
 - **Help:** two pages, the controls (movement, START, pause, reset, one or two players with `*`, level with `#`, player 2, keypad, gamepad, the menu, F11) and tips (how to start a two-player game, the screen saver, what Escape does).
 - **Test runs:** `--push ESC,DOWN,ENTER,...` feeds key presses through the program's own event handling and prints the state of the menu (`app_menu_*` tests); `--show-menu main|graphics|controls|tips` draws a page into the screenshot.
 - The release build with g++ copies `pacman5200.exe` and `SDL2.dll` to the main folder; both are git-ignored.
+
+## FPS: Native or Unlocked (Step 59)
+Graphics Options has a second option, **FPS: Native / Unlocked** (Left, Right or Enter change it; `--unlocked` starts with it). Native is as before. Unlocked draws a picture for every refresh of the display (the window is vsynced), with every sprite part of the way from where it was in the previous frame to where it is in the newest (`docs/smooth-motion.md`). The game itself keeps its rate in both: it still updates 59.92 times a second, so its logic, its sound and its RANDOM are not changed. `--smooth-shot file.bmp` saves the picture half way between the last two frames (1,344 x 960).

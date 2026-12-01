@@ -175,3 +175,6 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Halted cycle | A machine cycle on which ANTIC owns the bus and the processor waits (display-list, screen, player and missile fetches, refresh) or WSYNC holds it. |
 | `bx -n` | An Altirra breakpoint whose commands run without stopping the machine; the captures use it so that they do not delay the scripted key and pokes (F-423). |
 | Modernization | The later section of the plan for changes that never replace the original behaviour (D6 CRT filter, D7 fullscreen, settings, recording). |
+| Layers | The machine's picture in parts: the playfield alone, and where each sprite is with its colour (`pm::hw::Layers`). |
+| Interpolator | Draws pictures between two frames of the machine with the sprites part of the way from where they were; the game does not change (`docs/smooth-motion.md`). |
+| FPS Native / Unlocked | The Graphics Options setting: one picture for every update of the game (59.92 a second) or one for every refresh of the display with smoothed sprite motion. |

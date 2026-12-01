@@ -41,6 +41,23 @@ struct TimedWrite {
     std::uint8_t value;
 };
 
+// The picture in its parts, for the smoothing of motion (`interpolator.hpp`): the playfield alone, and where each of
+// the four players (with its missile) is, with its colour. `Video::render` fills it when given one.
+struct Layers {
+    std::uint8_t background[kFrameHeight][kFrameWidth]; // the colour of the playfield and background alone
+    std::uint8_t pf_class[kFrameHeight][kFrameWidth];   // 0-3: playfield colour 0-3; 4: the background
+    std::uint8_t sprites[kFrameHeight]
+                        [kFrameWidth]; // bit k: player k or its missile covers the pixel (hidden or not); bit 4:
+                                       // the missiles of the fifth player (PRIOR bit 4: playfield colour 3)
+    std::uint8_t sprite_colour[5][kFrameHeight][kFrameWidth]; // the colour of player k (of the fifth player: colour 3)
+                                                              // where it covers the pixel
+    std::uint8_t priority[kFrameHeight];                      // GTIA's priority register of the line (bits 0-3 used)
+};
+
+// The colour a pixel has: the objects present hide one another in the order GTIA's priority register says.
+std::uint8_t compose_pixel(std::uint8_t priority_register, unsigned sprite_bits, unsigned pf_class,
+                           std::uint8_t background, const std::uint8_t sprite_colour[5]);
+
 class Video {
   public:
     // A write to a GTIA (`$C000-$C01F`) or ANTIC (`$D400-$D40F`) register; other addresses are ignored.
@@ -48,7 +65,8 @@ class Video {
 
     // Draws the frame whose registers are the current ones and whose changes are `events` (in time order); the
     // registers stay as the last event left them.
-    void render(const Memory &memory, const TimedWrite *events, std::size_t count, Frame &frame);
+    void render(const Memory &memory, const TimedWrite *events, std::size_t count, Frame &frame,
+                Layers *layers = nullptr);
 
     // The registers as they stand (for tests): GTIA `$C000 + index`, ANTIC `$D400 + index`.
     std::uint8_t gtia_register(unsigned index) const { return gtia_[index & 31]; }

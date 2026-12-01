@@ -1,0 +1,16 @@
+# Smooth motion (Step 59)
+
+**Request:** unlock the frame rate without changing the game's logic, for a smoother image (your choice among the options: interpolated sprite motion; FPS Native/Unlocked in Graphics Options).
+
+## What it does
+The game updates 59.92 times a second and that cannot change (its logic, sound and RANDOM follow it). In Unlocked mode the program draws a picture for **every refresh of the display** instead:
+- `Video::render` also fills `Layers`: the playfield alone (colours and which playfield colour it is), and for each of the four players (with its missile) and the fifth player (PRIOR bit 4) which pixels it covers and in which colour, plus the line's priority register.
+- `Interpolator::push` takes the layers of each new frame, finds the sprites (groups of connected pixels per player), and pairs each with the nearest alike sprite of the same player in the previous frame: at most 8 half colour clocks and 6 scan lines apart, size within 8 pixels. Its move is the change of the centre of its box.
+- `Interpolator::compose(t)` makes the picture `t` (0 to 1) of the way: the playfield layer of the newest frame, enlarged four times, with each sprite drawn back along its move by `(1 - t)` of it, on a canvas four times as fine (1,344 x 960), so a sprite can stand between two of the machine's pixels. Sprites with no partner (new, or through the tunnel) are drawn where they are. Where sprite and playfield overlap, GTIA's priority decides, as in the machine's picture (`compose_pixel`, which the machine's own render uses too).
+- At `t` = 1 the picture is the machine's frame exactly (tested in 1,302 frames). The program shows `t = time since the newest frame / frame period`: the newest frame one frame late, so the picture between exists.
+
+## What it does not do
+The maze, dots and text are not moved or blended; only sprites. A sprite that changes shape (the mouth opening) is drawn in its newest shape moving along; it appears and vanishes as in the original (the original's flicker is kept). The window's own scaling (linear) smooths the canvas to the window.
+
+## Cost and checks
+A frame costs 0.5 ms to take in and a picture between 0.4 ms to compose (5 MB of canvas): about 2 % of a 144 Hz frame. `test_interpolator` checks the sprite drawing on synthetic frames and, in 1,302 frames of play, that the last picture is the machine's frame and that 99.6 % of the sprites are followed; `ctest app_unlocked app_menu_fps` run the program.

@@ -365,7 +365,7 @@ std::size_t Machine::run_frame(const Input &input, std::uint8_t key, std::int16_
     std::size_t count = 0;
     run_display_list_interrupts(events, count, kMaxEvents);
     const Memory memory{&ram_, &tables_, firmware_};
-    video_.render(memory, events, count, frame_);
+    video_.render(memory, events, count, frame_, layers_on_ ? &layers_ : nullptr);
     ++frames_;
     return produced;
 }

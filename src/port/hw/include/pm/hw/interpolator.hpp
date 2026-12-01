@@ -1,0 +1,57 @@
+#pragma once
+// Smooth motion (Step 59): the game updates 59.92 times a second and that cannot change (its logic and its RANDOM
+// depend on it), but a display can show more pictures. The interpolator takes the two newest frames of the machine,
+// finds the moving sprites in them (the four players, each with its missile, as connected groups of pixels), pairs each
+// sprite of the newest frame with the one of the previous frame that is nearest and alike, and draws pictures in
+// between with every paired sprite part of the way from where it was to where it is. The playfield (the maze, the dots,
+// the text) is never moved; what the sprites cover or uncover comes from the playfield layer of the newest frame, and
+// the priority between sprites and playfield is GTIA's, as in the machine's own picture. The picture is drawn on a
+// canvas `kScale` times as fine as the machine's, so that a sprite can stand between two of the machine's pixels. At
+// `t` = 1 the picture is exactly the newest frame, enlarged.
+#include <cstdint>
+#include <vector>
+
+#include "pm/hw/video.hpp"
+
+namespace pm::hw {
+
+class Interpolator {
+  public:
+    static constexpr unsigned kScale = 4;
+    static constexpr unsigned kCanvasWidth = kFrameWidth * kScale;
+    static constexpr unsigned kCanvasHeight = kFrameHeight * kScale;
+
+    // A group of connected pixels of one player: its pixels, its box, and where it came from.
+    struct Sprite {
+        unsigned player = 0;
+        unsigned left = 0, top = 0, right = 0, bottom = 0; // the box, inclusive, in pixels of the machine's picture
+        std::vector<std::uint16_t> cells;                  // y * kFrameWidth + x of every pixel
+        bool paired = false;
+        double move_x = 0, move_y = 0; // from the paired sprite of the previous frame, in the machine's pixels
+    };
+
+    // The machine's newest frame (and its layers): the previous newest becomes the previous.
+    void push(const Layers &layers);
+
+    // The picture `t` of the way from the previous frame to the newest, `kCanvasWidth` x `kCanvasHeight` pixels of
+    // 0x00RRGGBB.
+    void compose(double t, std::uint32_t *out) const;
+
+    bool ready() const { return frames_ > 0; }
+    const std::vector<Sprite> &sprites() const { return current_sprites_; }
+    // How many sprites of the newest frame found a partner in the previous one, and how many did not.
+    unsigned paired() const { return paired_; }
+    unsigned unpaired() const { return unpaired_; }
+
+  private:
+    static void find_sprites(const Layers &layers, std::vector<Sprite> &out);
+
+    Layers current_{};
+    std::vector<Sprite> current_sprites_;
+    std::vector<Sprite> previous_sprites_;
+    std::vector<std::uint32_t> base_; // the playfield layer of the newest frame on the canvas
+    unsigned frames_ = 0;
+    unsigned paired_ = 0, unpaired_ = 0;
+};
+
+} // namespace pm::hw

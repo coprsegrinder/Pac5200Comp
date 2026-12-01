@@ -75,8 +75,17 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     PM_CHECK(out.display_changed && menu.borderless());
     out = menu.handle(Command::kLeft);
     PM_CHECK(out.display_changed && !menu.borderless());
+    menu.handle(Command::kDown); // FPS
+    PM_CHECK(!menu.unlocked());
+    PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.unlocked());
+    menu.handle(Command::kLeft);
+    PM_CHECK(!menu.unlocked());
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.unlocked());
     menu.handle(Command::kDown); // Back
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain);
+    menu.handle(Command::kSelect); // Graphics Options again: the settings stay
+    PM_CHECK(menu.unlocked() && menu.borderless() == false);
 }
 
 PM_TEST(commands_do_nothing_while_the_menu_is_closed_and_every_page_draws) {

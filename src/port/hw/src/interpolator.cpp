@@ -75,7 +75,7 @@ void Interpolator::find_sprites(const Layers &layers, std::vector<Sprite> &out) 
     }
 }
 
-void Interpolator::push(const Layers &layers) {
+void Interpolator::push(const Layers &layers, bool follow) {
     previous_sprites_ = std::move(current_sprites_);
     previous_ = current_;
     current_ = layers;
@@ -95,7 +95,7 @@ void Interpolator::push(const Layers &layers) {
         }
         return ((previous_.sprites[y][x] >> player) & 1u) != 0;
     };
-    for (std::size_t i = 0; i < current_sprites_.size(); ++i) {
+    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {
         const Sprite &c = current_sprites_[i];
         const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;
         for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {
@@ -128,8 +128,9 @@ void Interpolator::push(const Layers &layers) {
                     }
                 }
             }
-            const std::size_t smaller = std::min(c.cells.size(), p.cells.size());
-            if (best.overlap * 2 >= smaller && best.overlap > 0) {
+            // the two must be alike: half of the larger one is shared (a ghost that becomes a score is a new thing)
+            const std::size_t larger = std::max(c.cells.size(), p.cells.size());
+            if (best.overlap * 2 >= larger && best.overlap > 0) {
                 pairs.push_back(best);
             }
         }
@@ -149,14 +150,14 @@ void Interpolator::push(const Layers &layers) {
         {
             // the drawn position follows the real one with a lag: drawn(n) = drawn(n-1) + k (real(n) - drawn(n-1))
             const Sprite &q = previous_sprites_[p.before];
-            const auto follow = [&](double before, double move) {
+            const auto lag_after = [&](double before, double move) {
                 const double lag = (1.0 - smoothing_) * (before - move);
                 return lag < -8.0 ? -8.0 : lag > 8.0 ? 8.0 : lag;
             };
             c.prev_lag_x = q.lag_x;
             c.prev_lag_y = q.lag_y;
-            c.lag_x = follow(q.lag_x, p.shift_x);
-            c.lag_y = follow(q.lag_y, p.shift_y);
+            c.lag_x = lag_after(q.lag_x, p.shift_x);
+            c.lag_y = lag_after(q.lag_y, p.shift_y);
         }
         // what this sprite has that the previous one had not, and the reverse
         const Sprite &b = previous_sprites_[p.before];

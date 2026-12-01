@@ -44,10 +44,10 @@ struct Options {
     int scale = 3;
     bool mute = false;
     bool headless = false;
-    bool ghosts_pass = false; // testing aid: Pac-Man passes through ghosts that are not blue
-    bool unlocked = false;    // start with the unlocked frame rate (smoothed sprite motion)
-    std::string smooth_shot;  // for pictures: save the picture half way between the last two frames (unlocked mode)
-    bool windowed = false;    // start in a window (the default is borderless fullscreen)
+    bool unlocked = false;     // start with the unlocked frame rate (smoothed sprite motion)
+    unsigned intermission = 0; // play this intermission (1-3) as soon as a game is in play (as the menu's item does)
+    std::string smooth_shot;   // for pictures: save the picture half way between the last two frames (unlocked mode)
+    bool windowed = false;     // start in a window (the default is borderless fullscreen)
     std::string
         show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
     std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
@@ -136,8 +136,12 @@ bool parse(int argc, char **argv, Options &o) {
             }
             o.smooth_shot = v;
             o.unlocked = true;
-        } else if (a == "--ghosts-pass") {
-            o.ghosts_pass = true;
+        } else if (a == "--intermission") {
+            const char *v = value("--intermission");
+            if (v == nullptr) {
+                return false;
+            }
+            o.intermission = static_cast<unsigned>(std::atoi(v));
         } else if (a == "--unlocked") {
             o.unlocked = true;
         } else if (a == "--windowed") {
@@ -277,8 +281,6 @@ int main(int argc, char **argv) {
 
     const pm::Tables tables = {rom.data()};
     static pm::hw::Machine machine(tables, firmware.empty() ? nullptr : firmware.data());
-    bool ghosts_pass = options.ghosts_pass;
-    machine.set_ghosts_pass(ghosts_pass);
     machine.power_on(); // the console's firmware runs first (in the machine's timing shadow) when 5200.rom was found at
                         // build time
 
@@ -302,6 +304,8 @@ int main(int argc, char **argv) {
     bool running = true;
     const double ticks_per_second = static_cast<double>(SDL_GetPerformanceFrequency());
     double next_frame = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
+    unsigned pending_intermission =
+        options.intermission;   // 1 to 3: the menu asked for it; played as soon as a game is in play
     bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
     const auto open_menu = [&]() {
         menu.open();
@@ -318,6 +322,9 @@ int main(int argc, char **argv) {
         apply_display = apply_display || outcome.display_changed;
         if (outcome.exit) {
             running = false;
+        }
+        if (outcome.intermission != 0) {
+            pending_intermission = outcome.intermission;
         }
         if (outcome.resume) {
             if (audio != 0) {
@@ -375,7 +382,11 @@ int main(int argc, char **argv) {
     // gently so that it stays half a frame behind the newest frame, which absorbs the jitter.
     long newest_frame = 0; // number of frames given to the interpolator
     double playhead = 0;   // position in frames; the picture is playhead - (newest_frame - 1) of the way
-    double last_tick = 0;  // seconds, at the last picture
+    double refresh_hz = 60.0, refresh_asked = -10.0, last_present = 0,
+           next_picture = 0;             // the display's rate caps the pictures
+    double compose_s = 0, present_s = 0; // time spent in the unlocked pictures (for --stats)
+    long pictures = 0;                   // unlocked pictures drawn
+    double last_tick = 0;                // seconds, at the last picture
     const auto present_canvas = [&]() {
         if (canvas_texture == nullptr) {
             SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
@@ -438,11 +449,7 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
                 const bool down = e.type == SDL_KEYDOWN;
                 const SDL_Keycode k = e.key.keysym.sym;
-                if (down && k == SDLK_F9) {
-                    ghosts_pass = !ghosts_pass;
-                    machine.set_ghosts_pass(ghosts_pass);
-                    std::printf("ghosts pass: %s%c", ghosts_pass ? "on" : "off", 10);
-                } else if (down && k == SDLK_F11) {
+                if (down && k == SDLK_F11) {
                     menu.set_borderless(!menu.borderless());
                     apply_display = true;
                 } else if (menu.is_open()) {
@@ -583,6 +590,17 @@ int main(int argc, char **argv) {
         while (running && !menu.is_open() && due() && burst < 4) { // catch up, but not for ever
             std::uint8_t key = pending_key;
             pending_key = pm::hw::kNoKey;
+            if (pending_intermission !=
+                0) { // from the menu: start a game if none is running, then play the intermission
+                if (machine.play_intermission(pending_intermission)) {
+                    if (options.stats) {
+                        std::printf("intermission %u starts at frame %ld%c", pending_intermission, frame, 10);
+                    }
+                    pending_intermission = 0;
+                } else if (machine.on_title() && machine.started() && frame % 30 == 0) {
+                    key = 0x0C; // START
+                }
+            }
             if (frame == options.start_at) {
                 key = 0x0C;
             }
@@ -603,7 +621,6 @@ int main(int argc, char **argv) {
                     key = keys[(r >> 20) % sizeof keys];
                 }
             }
-            machine.set_ghosts_pass(ghosts_pass);
             const std::uint64_t before = SDL_GetPerformanceCounter();
             const std::size_t n =
                 machine.run_frame(pm::hw::make_input(stick, key, &stick2), key, samples.data(), samples.size());
@@ -621,7 +638,7 @@ int main(int argc, char **argv) {
             }
             if (menu.unlocked()) { // keep the machine's two newest frames for the pictures in between
                 machine.enable_layers(true);
-                interpolator.push(machine.layers());
+                interpolator.push(machine.layers(), !machine.in_intermission());
                 ++newest_frame;
             }
             next_frame += kFrameSeconds;
@@ -654,7 +671,31 @@ int main(int argc, char **argv) {
         } else if (menu.unlocked() && interpolator.ready()) {
             // a picture for every refresh of the display: the sprites part of the way from the previous frame to the
             // newest
-            const double tick = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
+            const auto seconds_now = [&]() {
+                return static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
+            };
+            if (!options.headless && window != nullptr) {
+                // never more pictures than the display's refresh rate (also when the driver does not wait for it)
+                if (seconds_now() - refresh_asked > 1.0) {
+                    SDL_DisplayMode mode;
+                    refresh_hz = SDL_GetCurrentDisplayMode(SDL_GetWindowDisplayIndex(window), &mode) == 0 &&
+                                         mode.refresh_rate > 0
+                                     ? static_cast<double>(mode.refresh_rate)
+                                     : 60.0;
+                    refresh_asked = seconds_now();
+                }
+                const double interval = 0.97 / refresh_hz; // a little less: with vsync the display is the limit
+                for (double left = next_picture - seconds_now(); left > 0; left = next_picture - seconds_now()) {
+                    if (left > 0.002) {
+                        SDL_Delay(1);
+                    }
+                }
+                next_picture += interval; // a steady grid of pictures, not a gap after each one
+                if (next_picture < seconds_now() - interval) {
+                    next_picture = seconds_now(); // behind (a menu, a slow frame): start again
+                }
+            }
+            const double tick = seconds_now();
             const double dt = last_tick > 0 && tick - last_tick < 0.1 ? tick - last_tick : 0;
             last_tick = tick;
             const double aim = static_cast<double>(newest_frame) - 0.5;
@@ -664,11 +705,19 @@ int main(int argc, char **argv) {
             playhead += dt / kFrameSeconds + 0.03 * dt / kFrameSeconds * (aim - playhead) * 10;
             const double low = static_cast<double>(newest_frame) - 1, high = static_cast<double>(newest_frame);
             playhead = playhead < low ? low : playhead > high ? high : playhead;
+            const double c0 = seconds_now();
             interpolator.compose(playhead - low, canvas.data());
+            const double c1 = seconds_now();
+            compose_s += c1 - c0;
             if (!present_canvas()) {
                 present(surface->pixels, surface->pitch);
             }
-            SDL_Delay(1);
+            last_present = seconds_now();
+            present_s += last_present - c1;
+            ++pictures;
+            if (options.headless || window == nullptr) {
+                SDL_Delay(1);
+            }
         } else if (burst > 0) {
             present(surface->pixels, surface->pitch);
         } else {
@@ -682,7 +731,10 @@ int main(int argc, char **argv) {
                     10);
     }
     if (options.stats) {
-        std::printf("deaths %u%c", stats.deaths, 10);
+        std::printf("deaths %u, unlocked pictures %ld (display %.0f Hz; compose %.2f ms, present %.2f ms each)%c",
+                    stats.deaths, pictures, refresh_hz,
+                    1000.0 * compose_s / static_cast<double>(pictures > 0 ? pictures : 1),
+                    1000.0 * present_s / static_cast<double>(pictures > 0 ? pictures : 1), 10);
         const double seconds = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
         std::printf("frames %ld in %.2f s = %.2f frames a second (the original: 59.92); the machine takes %.3f ms a "
                     "frame on average, %.3f ms at most\n",

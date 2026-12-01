@@ -42,7 +42,9 @@ class Interpolator {
     };
 
     // The machine's newest frame (and its layers): the previous newest becomes the previous.
-    void push(const Layers &layers);
+    // `follow` false (the intermissions, where the game moves parts of the playfield too, which are not followed):
+    // no sprite is paired, every picture between is the newest frame as the machine drew it.
+    void push(const Layers &layers, bool follow = true);
 
     // The picture `t` of the way from the previous frame to the newest, `kCanvasWidth` x `kCanvasHeight` pixels of
     // 0x00RRGGBB.

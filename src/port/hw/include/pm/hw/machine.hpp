@@ -62,6 +62,26 @@ class Machine {
     // `false` leaves RANDOM to the model of the frame number (`set_pass_frame`), for the tests that compare the model
     // with the shadow.
     void use_shadow(bool on) { shadow_on_ = on; }
+    // A game is in play (past the title, the labels and the start jingle, no board clear, death or intermission).
+    bool in_play() const {
+        return ram_.title_state == 0 && ram_.var_0028 == 0 && ram_.var_0029 != 0 && ram_.var_002c == 0 &&
+               ram_.board_cleared == 0 && ram_.death_phase == 0 && !in_intermission_;
+    }
+    bool on_title() const { return ram_.title_state != 0; }
+    // Plays intermission 1, 2 or 3 now: the board counts as cleared on the level that has that intermission (1, 4 or
+    // 8), so the game's own board-clear sequence runs and then the movie. Only in play (`in_play`); the timing shadow
+    // is switched off (the state no longer follows the original's). Returns whether it was started.
+    bool play_intermission(unsigned n) {
+        if (n < 1 || n > 3 || !in_play()) {
+            return false;
+        }
+        shadow_on_ = false;
+        ram_.level_count[ram_.current_player] = n == 1 ? 1 : n == 2 ? 4 : 8;
+        ram_.board_cleared = 1;
+        ram_.clear_phase = 0;
+        return true;
+    }
+    bool in_intermission() const { return in_intermission_; }
     bool shadow_agrees_with_core()
         const; // the RAM of the shadow and of the core (the shadow is a frame behind the pot reads: see the test)
     const Shadow &shadow() const { return shadow_; }
@@ -89,8 +109,6 @@ class Machine {
     const Frame &picture() const { return frame_; }
     // The picture's layers (the playfield alone, the sprites) of the last frame, when `enable_layers` was called: for
     // smooth motion.
-    // Testing aid (`--ghosts-pass`, F9): Pac-Man passes through ghosts that are not blue.
-    void set_ghosts_pass(bool on) { hardware_.set_ghosts_pass(on); }
     void enable_layers(bool on) { layers_on_ = on; }
     const Layers &layers() const { return layers_; }
     const Video &video() const { return video_; }

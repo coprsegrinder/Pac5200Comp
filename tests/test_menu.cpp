@@ -44,12 +44,17 @@ PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say)
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 1);
     menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Intermissions
+    PM_CHECK(menu.page() == Menu::Page::kIntermissions && menu.selected() == 0);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    menu.handle(Command::kDown);
     menu.handle(Command::kSelect); // Help
     PM_CHECK(menu.page() == Menu::Page::kControls);
     menu.handle(Command::kRight);
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kBack);
-    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
     menu.handle(Command::kDown);
     PM_CHECK(menu.handle(Command::kSelect).exit); // Exit Game
 }
@@ -58,7 +63,7 @@ PM_TEST(the_menu_wraps_around_at_both_ends) {
     Menu menu;
     menu.open();
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 3);
+    PM_CHECK(menu.selected() == 4);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
 }
@@ -110,3 +115,24 @@ PM_TEST(text_is_wrapped_at_word_boundaries) {
 }
 
 int main() { return pmt::run_all(); }
+
+PM_TEST(the_intermission_items_ask_for_that_intermission_and_close_the_menu) {
+    Menu menu;
+    for (unsigned n = 1; n <= 3; ++n) {
+        menu.open();
+        menu.handle(Command::kDown);
+        menu.handle(Command::kDown);
+        menu.handle(Command::kSelect); // Intermissions
+        for (unsigned i = 1; i < n; ++i) {
+            menu.handle(Command::kDown);
+        }
+        const pm::app::Outcome out = menu.handle(Command::kSelect);
+        PM_CHECK(out.intermission == n && out.resume && !menu.is_open());
+    }
+    menu.open();
+    menu.handle(Command::kDown);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect);
+    menu.handle(Command::kUp); // Back
+    PM_CHECK(menu.handle(Command::kSelect).intermission == 0 && menu.page() == Menu::Page::kMain);
+}

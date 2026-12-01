@@ -277,6 +277,103 @@ int main(int argc, char **argv) {
     return pmt::run_all();
 }
 
+PM_TEST(in_the_intermissions_the_smoothed_pictures_stay_near_the_machines_frames) {
+    if (g_rom_path == nullptr || g_firmware_path == nullptr) {
+        PM_SKIP("no ROM or firmware given");
+    }
+    const std::vector<std::uint8_t> rom = read_file(g_rom_path);
+    const std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
+    if (rom.size() != pm::kRomSize || firmware.size() != 2048) {
+        PM_SKIP("ROM or firmware not found");
+    }
+    const pm::Tables tables = {rom.data()};
+    std::vector<std::uint32_t> canvas(pm::hw::Interpolator::kCanvasWidth * pm::hw::Interpolator::kCanvasHeight);
+    for (unsigned n = 1; n <= 3; ++n) {
+        pm::hw::Machine machine(tables, firmware.data());
+        machine.power_on();
+        machine.enable_layers(true);
+        pm::hw::Interpolator interpolator;
+        std::vector<std::uint32_t> previous(pm::hw::kFrameWidth * pm::hw::kFrameHeight, 0);
+        bool asked = false, seen = false;
+        static pm::hw::Layers last_layers;
+        unsigned movie_frames = 0, bg_changes = 0, bg_cells = 0;
+        unsigned long differ_total = 0, worst = 0, unpaired = 0, paired = 0, inexact = 0, moved = 0;
+        for (unsigned k = 0; k < 6000; ++k) {
+            std::uint8_t key = pm::hw::kNoKey;
+            if (!asked && machine.on_title() && machine.started() && k % 30 == 0) {
+                key = 0x0C;
+            }
+            if (!asked && machine.play_intermission(n)) {
+                asked = true;
+            }
+            machine.run_frame(pm::hw::make_input(pm::hw::Stick()), key, nullptr, 0);
+            seen = seen || machine.in_intermission();
+            const bool movie = machine.in_intermission();
+            interpolator.push(machine.layers(), !machine.in_intermission());
+            if (movie && movie_frames > 0) {
+                unsigned c = 0;
+                for (unsigned y = 0; y < pm::hw::kFrameHeight; ++y) {
+                    for (unsigned x = 0; x < pm::hw::kFrameWidth; ++x) {
+                        c += last_layers.background[y][x] != machine.layers().background[y][x] ? 1u : 0u;
+                    }
+                }
+                bg_changes += c > 0 ? 1u : 0u;
+                bg_cells += c;
+            }
+            std::memcpy(&last_layers, &machine.layers(), sizeof last_layers);
+            if (movie) {
+                interpolator.compose(1.0, canvas.data());
+                for (unsigned y = 0; y < pm::hw::kFrameHeight; ++y) {
+                    for (unsigned x = 0; x < pm::hw::kFrameWidth; ++x) {
+                        if (canvas[(y * 4 + 1) * pm::hw::Interpolator::kCanvasWidth + x * 4 + 2] !=
+                            rgb(machine.picture().colour[y][x])) {
+                            ++inexact;
+                        }
+                    }
+                }
+                std::vector<std::uint32_t> half(canvas.size());
+                interpolator.compose(0.5, half.data());
+                moved += half != canvas ? 1u : 0u; // (canvas holds the t = 1 picture)
+                interpolator.compose(0.0, canvas.data());
+                unsigned differ = 0;
+                for (unsigned y = 0; y < pm::hw::kFrameHeight; ++y) {
+                    for (unsigned x = 0; x < pm::hw::kFrameWidth; ++x) {
+                        differ += canvas[(y * 4 + 1) * pm::hw::Interpolator::kCanvasWidth + x * 4 + 2] !=
+                                          previous[y * pm::hw::kFrameWidth + x]
+                                      ? 1u
+                                      : 0u;
+                    }
+                }
+                if (movie_frames > 0) {
+                    differ_total += differ;
+                    worst = differ > worst ? differ : worst;
+                    paired += interpolator.paired();
+                    unpaired += interpolator.unpaired();
+                    if (differ > 300 && std::getenv("PM_SHOW") != nullptr) {
+                        std::printf("   movie frame %u: %u cells, paired %u unpaired %u%c", movie_frames, differ,
+                                    interpolator.paired(), interpolator.unpaired(), 10);
+                    }
+                }
+                ++movie_frames;
+            }
+            for (unsigned y = 0; y < pm::hw::kFrameHeight; ++y) {
+                for (unsigned x = 0; x < pm::hw::kFrameWidth; ++x) {
+                    previous[y * pm::hw::kFrameWidth + x] = rgb(machine.picture().colour[y][x]);
+                }
+            }
+            if (seen && !machine.in_intermission()) {
+                break;
+            }
+        }
+        std::printf("  intermission %u: %u movie frames; first picture differs in %.1f cells on average, %lu at worst; "
+                    "%lu sprites followed, %lu not; last picture wrong in %lu cells; playfield changed in %u frames "
+                    "(%u cells); a picture between differs from the frame in %lu frames%c",
+                    n, movie_frames, movie_frames > 1 ? static_cast<double>(differ_total) / (movie_frames - 1) : 0.0,
+                    worst, paired, unpaired, inexact, bg_changes, bg_cells, moved, 10);
+        PM_CHECK(seen && movie_frames > 100 && moved == 0 && inexact == 0);
+    }
+}
+
 PM_TEST(uneven_steps_of_the_game_are_spread_over_several_frames_when_smoothing_is_on) {
     static pm::hw::Layers frame;
     std::vector<std::uint32_t> canvas(pm::hw::Interpolator::kCanvasWidth * pm::hw::Interpolator::kCanvasHeight);
@@ -320,4 +417,22 @@ PM_TEST(uneven_steps_of_the_game_are_spread_over_several_frames_when_smoothing_i
     const double rough = roughness(1.0), smooth = roughness(0.35);
     std::printf("speed variance: %.3f exact, %.3f smoothed%c", rough, smooth, 10);
     PM_CHECK(smooth < 0.5 * rough);
+}
+
+PM_TEST(a_ghost_that_becomes_a_score_is_a_new_thing_and_pops_in_place) {
+    static pm::hw::Layers a, b;
+    clear(a);
+    clear(b);
+    block(a, 1, 100, 50, 10, 12, 0x44); // a ghost
+    block(b, 1, 102, 52, 6, 5, 0x1E);   // the score of the ghost eaten: smaller, in another colour
+    pm::hw::Interpolator interpolator;
+    interpolator.set_smoothing(0.35);
+    interpolator.push(a);
+    interpolator.push(b);
+    PM_CHECK(interpolator.paired() == 0 && interpolator.unpaired() == 1);
+    std::vector<std::uint32_t> canvas(pm::hw::Interpolator::kCanvasWidth * pm::hw::Interpolator::kCanvasHeight),
+        exact(canvas.size());
+    interpolator.compose(0.1, canvas.data());
+    interpolator.compose(1.0, exact.data());
+    PM_CHECK(canvas == exact); // at every moment of the frame the score is where the machine has it
 }

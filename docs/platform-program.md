@@ -34,4 +34,4 @@ Not modelled: the firmware's attract-mode colour rotation, key repeat (a key pre
 ## FPS: Native or Unlocked (Step 59)
 Graphics Options has a second option, **FPS: Native / Unlocked** (Left, Right or Enter change it; `--unlocked` starts with it). Native is as before. Unlocked draws a picture for every refresh of the display (the window is vsynced), with every sprite part of the way from where it was in the previous frame to where it is in the newest (`docs/smooth-motion.md`). The game itself keeps its rate in both: it still updates 59.92 times a second, so its logic, its sound and its RANDOM are not changed. `--smooth-shot file.bmp` saves the picture half way between the last two frames (1,344 x 960).
 
-**Testing aid (Step 59):** `--ghosts-pass` (or F9 in the game) lets Pac-Man pass through ghosts that are not blue, to look at the intermissions; blue ghosts can still be eaten. Off by default.
+**Intermissions (Step 59):** the pause menu has Intermissions (1, 2, 3): the movie plays at once, in the game in progress or in a new one the program starts (`--intermission N` on the command line does the same). The game then goes on one level further.

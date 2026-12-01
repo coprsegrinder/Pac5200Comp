@@ -24,3 +24,8 @@ The position between two frames no longer comes from when a frame arrived but fr
 
 ## Lag filter (after your third report)
 Each paired sprite is drawn with a lag filter (`Interpolator::set_smoothing`, 0.35 in the program): every frame its drawn position moves 35 % of the way to the real one, so the game's steps and rests (F-439) are spread over about three frames. The cost is a lag of about two frames of motion. The last picture of a frame is then no longer exactly the machine's frame while a sprite moves (the tests use the exact mode, smoothing 1).
+
+## Intermissions, score pop-ups, the display's rate (after your fourth report)
+- In an intermission nothing is smoothed (F-445): the movies move playfield parts that cannot be followed, so every picture is the machine's frame exactly. The movies run at the game's rate in Unlocked mode too.
+- A sprite that replaces another (a ghost that becomes its score, a fruit that becomes its score) is a new sprite and appears at once, as at Native (F-447).
+- Pictures are capped at the display's refresh rate (F-446).

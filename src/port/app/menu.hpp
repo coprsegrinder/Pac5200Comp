@@ -18,6 +18,7 @@ struct Outcome {
     bool resume = false;          // close the menu and go on with the game
     bool exit = false;            // end the program
     bool display_changed = false; // `Menu::borderless()` changed: apply it to the window
+    unsigned intermission = 0;    // 1 to 3: play that intermission (the menu closes and the game goes on)
 };
 
 namespace font {
@@ -186,7 +187,7 @@ inline std::vector<std::string> wrap(const std::string &text, std::size_t column
 
 class Menu {
   public:
-    enum class Page : std::uint8_t { kMain, kGraphics, kControls, kTips };
+    enum class Page : std::uint8_t { kMain, kGraphics, kIntermissions, kControls, kTips };
 
     bool is_open() const { return open_; }
     Page page() const { return page_; }
@@ -236,6 +237,10 @@ class Menu {
                     selected_ = 0;
                     break;
                 case 2:
+                    page_ = Page::kIntermissions;
+                    selected_ = 0;
+                    break;
+                case 3:
                     page_ = Page::kControls;
                     selected_ = 0;
                     break;
@@ -265,11 +270,27 @@ class Menu {
                 selected_ = 1;
             }
             break;
+        case Page::kIntermissions:
+            if (command == Command::kUp) {
+                selected_ = (selected_ + kIntermissionItems - 1) % kIntermissionItems;
+            } else if (command == Command::kDown) {
+                selected_ = (selected_ + 1) % kIntermissionItems;
+            } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 3)) {
+                page_ = Page::kMain;
+                selected_ = 2;
+            } else if (command == Command::kSelect) {
+                out.intermission = static_cast<unsigned>(selected_) + 1;
+                out.resume = true;
+                open_ = false;
+                page_ = Page::kMain;
+                selected_ = 0;
+            }
+            break;
         case Page::kControls:
         case Page::kTips:
             if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
-                selected_ = 2;
+                selected_ = 3;
             } else if (command == Command::kLeft || command == Command::kRight || command == Command::kUp ||
                        command == Command::kDown) {
                 page_ = page_ == Page::kControls ? Page::kTips : Page::kControls;
@@ -301,7 +322,7 @@ class Menu {
         case Page::kMain: {
             centred(26, "PAC-MAN", 3, kTitle);
             centred(52, "PAUSED", 2, kText);
-            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "HELP", "EXIT GAME"};
+            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "INTERMISSIONS", "HELP", "EXIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
                 centred(88 + static_cast<int>(i) * 24, items[i], 2, i == selected_ ? kSelected : kText);
                 if (i == selected_) {
@@ -330,6 +351,18 @@ class Menu {
             centred(156, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
             centred(180, "BACK", 2, selected_ == 2 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
+            break;
+        }
+        case Page::kIntermissions: {
+            centred(26, "INTERMISSIONS", 2, kTitle);
+            centred(60, "PLAYS THE CHOSEN INTERMISSION AT ONCE, IN THE GAME", 1, kDim);
+            centred(72, "IN PROGRESS (OR IN A NEW ONE STARTED FOR YOU)", 1, kDim);
+            static const char *items[kIntermissionItems] = {"INTERMISSION 1", "INTERMISSION 2", "INTERMISSION 3",
+                                                            "BACK"};
+            for (std::size_t i = 0; i < kIntermissionItems; ++i) {
+                centred(100 + static_cast<int>(i) * 24, items[i], 2, i == selected_ ? kSelected : kText);
+            }
+            centred(h - 36, "UP/DOWN CHOOSE   ENTER PLAY   ESC BACK", 1, kDim);
             break;
         }
         case Page::kControls: {
@@ -380,7 +413,8 @@ class Menu {
     }
 
   private:
-    static constexpr std::size_t kMainItems = 4;
+    static constexpr std::size_t kMainItems = 5;
+    static constexpr std::size_t kIntermissionItems = 4;
     static constexpr std::size_t kGraphicsItems = 3;
     bool open_ = false;
     Page page_ = Page::kMain;

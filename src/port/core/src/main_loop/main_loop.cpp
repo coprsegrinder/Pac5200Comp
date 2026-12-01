@@ -243,9 +243,6 @@ void play(Ram &ram, const Tables &t, const HardwareReads &reads, Output &out) {
             if ((ram.ghost_mode[object] & 0x40) != 0) {
                 continue; // the eyes do not touch
             }
-            if (reads.ghosts_pass && (ram.ghost_mode[object] & ghost_mode::kFrightenedBit) == 0) {
-                continue; // testing aid: only blue ghosts can be touched
-            }
             bool touch = false;
             if (ram.actor_y[kPlayerObject] == kTunnelRow && ram.actor_y[object] == kTunnelRow) {
                 touch = distance(ram.actor_x[kPlayerObject], ram.actor_x[object]) < kTouchDistance;

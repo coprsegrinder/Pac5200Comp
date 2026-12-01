@@ -8,7 +8,6 @@ HardwareReads Hardware::reads() const {
     r.m2pl = gtia_.m2pl();
     r.m2pf = gtia_.m2pf();
     r.random = random_given_ ? random_ : random_for_frame(start_, frame_, kReadCycle);
-    r.ghosts_pass = ghosts_pass_;
     return r;
 }
 

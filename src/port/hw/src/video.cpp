@@ -153,7 +153,7 @@ void Video::render(const Memory &memory, const TimedWrite *events, std::size_t c
                     present[P0 + k] = true;
                     colour[P0 + k] = gtia_[kColpm0 + k];
                 }
-                const unsigned msize = size_factor(gtia_[kSizem] >> (2 * k));
+                const unsigned msize = size_factor(static_cast<unsigned>(gtia_[kSizem]) >> (2 * k));
                 const unsigned mstart = gtia_[4 + k]; // HPOSMk
                 if (clock >= mstart && clock < mstart + 2 * msize) {
                     const unsigned bit =

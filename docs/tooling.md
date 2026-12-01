@@ -107,3 +107,5 @@ Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang
 | Licence | zlib |
 
 **Update (Step 54):** `cmake/GenConsoleFont.cmake` makes the console font of the build from `5200.rom`; `tools/build_port.py --mutations` runs it into its temporary tree.
+
+**Update (Step 55):** `pacman5200 --stats` prints the pacing and the sound queue, `--fuzz SEED` plays at random (for the long runs); the CMake preset `gcc-ubsan` builds with `-fsanitize=undefined -fsanitize-undefined-trap-on-error` and checked containers (`PM_TRAP_UB`).

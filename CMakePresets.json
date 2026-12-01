@@ -19,6 +19,11 @@
       "cacheVariables": { "CMAKE_CXX_COMPILER": "g++", "CMAKE_BUILD_TYPE": "Release" }
     },
     {
+      "name": "gcc-ubsan",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_CXX_COMPILER": "g++", "CMAKE_BUILD_TYPE": "RelWithDebInfo", "PM_TRAP_UB": "ON" }
+    },
+    {
       "name": "clang-debug",
       "inherits": "base",
       "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++", "CMAKE_BUILD_TYPE": "Debug" }
@@ -32,11 +37,13 @@
   "buildPresets": [
     { "name": "gcc-debug", "configurePreset": "gcc-debug" },
     { "name": "gcc-release", "configurePreset": "gcc-release" },
+    { "name": "gcc-ubsan", "configurePreset": "gcc-ubsan" },
     { "name": "clang-debug", "configurePreset": "clang-debug" },
     { "name": "clang-release", "configurePreset": "clang-release" }
   ],
   "testPresets": [
     { "name": "gcc-debug", "configurePreset": "gcc-debug", "output": { "outputOnFailure": true } },
+    { "name": "gcc-ubsan", "configurePreset": "gcc-ubsan", "output": { "outputOnFailure": true } },
     { "name": "gcc-release", "configurePreset": "gcc-release", "output": { "outputOnFailure": true } },
     { "name": "clang-debug", "configurePreset": "clang-debug", "output": { "outputOnFailure": true } },
     { "name": "clang-release", "configurePreset": "clang-release", "output": { "outputOnFailure": true } }

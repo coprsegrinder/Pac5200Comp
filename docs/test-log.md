@@ -359,3 +359,7 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-351 | 2026-12-01 | 54 | A | Mutation tests: 220 of Steps 38-53 (with the font generated into the temporary tree) | each detected | 224 of 224 detected (220 source, 4 structural) | Pass | `build_port.py --mutations` |
 | T-352 | 2026-12-01 | 54 | A | Four presets (the program included, SDL2 found): warnings as errors, eighteen CTest tests, format (74 files), layout, layers | all pass | all pass | Pass | `build_port.py` |
 | T-353 | 2026-12-01 | 54 | A | Regression: all earlier Python checks, `coverage.py`, the bit-exact rebuild, `gen_palette.py --check`, the vector hashes | all PASS | all PASS | Pass | tool commands |
+| T-354 | 2026-12-01 | 55 | A | Pacing and sound latency measured with the program (F-412) | 59.9 a second, no underruns | 59.99 a second, 0 underruns, queue 0-33 ms | Pass | `pacman5200 --stats` |
+| T-355 | 2026-12-01 | 55 | A | The 18 tests under the trapping undefined-behaviour build; three random players of 150,000 frames | no trap | no trap (50 s for the tests, 11 minutes a run) | Pass | `gcc-ubsan`, `--fuzz` |
+| T-356 | 2026-12-01 | 55 | A | The stick of two players: pots 2 and 3 follow the first stick or the second | as stated | as stated | Pass | `test_machine` |
+| T-357 | 2026-12-01 | 55 | A | Four presets plus `gcc-ubsan`, format, layout, layers; the mutation rows that touch the video and the driver; regression of the earlier tools | all pass | all pass | Pass | `build_port.py` and tool commands |

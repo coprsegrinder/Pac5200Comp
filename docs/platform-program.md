@@ -9,7 +9,8 @@
 |---|---|
 | Enter / KP Enter, P, Backspace | START, PAUSE, RESET |
 | 0-9, KP 0-9, KP * or F2, KP / or F3 | the keypad (`*`, `#`) |
-| arrow keys or WASD; controller d-pad or left stick | the stick |
+| arrow keys or WASD; controller d-pad or left stick | the stick (also for player 2: the players take turns) |
+| I, J, K, L | a second stick (player 2) |
 | controller Start | START |
 | Escape | quit |
 

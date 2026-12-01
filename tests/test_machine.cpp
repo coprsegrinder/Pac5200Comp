@@ -480,7 +480,17 @@ PM_TEST(the_stick_moves_the_player_in_its_direction) {
     }
     const pm::Input none = pm::hw::make_input(pm::hw::Stick());
     PM_CHECK(none.pots[0] == pm::hw::kPotCentre && none.pots[1] == pm::hw::kPotCentre &&
-             none.pots[2] == pm::hw::kPotNoController);
+             none.pots[2] == pm::hw::kPotCentre && none.pots[4] == pm::hw::kPotNoController);
+    // the second player moves with the same stick (the players take turns), or with a second one
+    pm::hw::Stick left;
+    left.left = true;
+    pm::hw::Stick down;
+    down.down = true;
+    const pm::Input shared = pm::hw::make_input(left);
+    PM_CHECK(shared.pots[0] == pm::hw::kPotLow && shared.pots[2] == pm::hw::kPotLow &&
+             shared.pots[3] == pm::hw::kPotCentre);
+    const pm::Input both = pm::hw::make_input(pm::hw::Stick(), 0xFF, &down);
+    PM_CHECK(both.pots[0] == pm::hw::kPotCentre && both.pots[3] == pm::hw::kPotHigh);
 }
 
 PM_TEST(the_machine_runs_two_scripted_board_clears_and_the_intermission_as_altirra_does) {

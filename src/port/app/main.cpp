@@ -6,7 +6,8 @@
 //                            [--frames N] [--start-at N] [--screenshot file.bmp] [--headless]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; arrow
-// keys or WASD = the stick; a game controller's d-pad or left stick moves, its Start button is START; Escape quits.
+// keys or WASD = the stick (IJKL for player 2 as well: the first stick serves both); a game controller's d-pad or left
+// stick moves, its Start button is START; Escape quits.
 // `--frames N` ends after N frames, `--start-at N` presses START at frame N, `--screenshot` saves the last frame,
 // `--headless` uses no window and no sound device (for tests).
 #define SDL_MAIN_HANDLED
@@ -28,8 +29,9 @@ namespace {
 
 constexpr double kFrameSeconds = 114.0 * 262.0 / 1789773.0; // NTSC: 59.92 frames a second
 constexpr int kSamplesPerFrameMax = 1024;
-constexpr unsigned kMaxQueuedFrames =
-    8; // sound queued beyond this is dropped (the window was not serviced for a while)
+constexpr std::size_t kSamplesPerFrame = 735; // 44,100 Hz at 59.92 frames a second
+// the sound clocks the frames: a frame is run while less than 2 frames (33 ms) of sound are queued
+constexpr Uint32 kQueueTargetBytes = 2 * kSamplesPerFrame * sizeof(std::int16_t);
 
 struct Options {
     std::string rom_path;
@@ -40,6 +42,8 @@ struct Options {
     bool headless = false;
     long frames = -1;   // end after this many frames (-1: until closed)
     long start_at = -1; // press START at this frame
+    bool stats = false; // print the frame pacing and the sound queue at the end
+    long fuzz = -1;     // random stick and keys from this seed (for sanitizer runs)
 };
 
 bool read_file(const std::string &path, std::vector<std::uint8_t> &data) {
@@ -96,6 +100,14 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.start_at = std::atol(v);
+        } else if (a == "--fuzz") {
+            const char *v = value("--fuzz");
+            if (v == nullptr) {
+                return false;
+            }
+            o.fuzz = std::atol(v);
+        } else if (a == "--stats") {
+            o.stats = true;
         } else if (a == "--mute") {
             o.mute = true;
         } else if (a == "--headless") {
@@ -110,7 +122,7 @@ bool parse(int argc, char **argv, Options &o) {
     if (o.rom_path.empty() || o.scale < 1 || o.scale > 10) {
         std::fprintf(stderr,
                      "usage: pacman5200 <Pac-Man.a52> [--scale 1-10] [--mute] [--firmware 5200.rom] [--frames N] "
-                     "[--start-at N] [--screenshot file.bmp] [--headless]\n");
+                     "[--start-at N] [--screenshot file.bmp] [--headless] [--stats] [--fuzz SEED]\n");
         return false;
     }
     return true;
@@ -199,7 +211,7 @@ int main(int argc, char **argv) {
         want.freq = static_cast<int>(pm::hw::Audio::kSampleRate);
         want.format = AUDIO_S16SYS;
         want.channels = 1;
-        want.samples = 1024;
+        want.samples = 512; // the device buffer: 12 ms
         audio = SDL_OpenAudioDevice(nullptr, 0, &want, nullptr, 0);
         if (audio == 0) {
             std::fprintf(stderr, "no sound: %s\n", SDL_GetError());
@@ -220,9 +232,20 @@ int main(int argc, char **argv) {
     machine.power_on(hand_over);
 
     pm::hw::Stick stick;
+    pm::hw::Stick stick2; // the second player's keys (IJKL); the first stick serves both players
     std::uint8_t pending_key = pm::hw::kNoKey;
     std::vector<std::int16_t> samples(kSamplesPerFrameMax);
     long frame = 0;
+    std::uint64_t rng = static_cast<std::uint64_t>(options.fuzz >= 0 ? options.fuzz : 0) * 2862933555777941757ULL + 1;
+    struct Stats {
+        double frame_ms_max = 0;
+        double frame_ms_total = 0;
+        Uint32 queued_min = 0xFFFFFFFFu;
+        Uint32 queued_max = 0;
+        unsigned underruns = 0;
+        unsigned catch_ups = 0;
+    } stats;
+    const std::uint64_t started = SDL_GetPerformanceCounter();
     bool running = true;
     const double ticks_per_second = static_cast<double>(SDL_GetPerformanceFrequency());
     double next_frame = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
@@ -244,6 +267,14 @@ int main(int argc, char **argv) {
                     stick.up = down;
                 } else if (k == SDLK_DOWN || k == SDLK_s) {
                     stick.down = down;
+                } else if (k == SDLK_j) {
+                    stick2.left = down;
+                } else if (k == SDLK_l) {
+                    stick2.right = down;
+                } else if (k == SDLK_i) {
+                    stick2.up = down;
+                } else if (k == SDLK_k) {
+                    stick2.down = down;
                 } else if (down && e.key.repeat == 0 && key_code(k) != 0xFF) {
                     pending_key = key_code(k);
                 }
@@ -284,16 +315,46 @@ int main(int argc, char **argv) {
             next_frame = now; // no window to keep up with: as fast as it goes
         }
         unsigned burst = 0;
-        while (running && next_frame <= now && burst < 4) { // catch up, but not for ever
+        // With a sound device the sound clocks the frames (a frame is run when less than 2 frames of sound are queued:
+        // no drift between picture and sound, a latency of about 45 ms with the device buffer); without one a timer
+        // does.
+        const auto due = [&]() {
+            return audio != 0 ? SDL_GetQueuedAudioSize(audio) < kQueueTargetBytes : next_frame <= now;
+        };
+        while (running && due() && burst < 4) { // catch up, but not for ever
             std::uint8_t key = pending_key;
             pending_key = pm::hw::kNoKey;
             if (frame == options.start_at) {
                 key = 0x0C;
             }
+            if (options.fuzz >=
+                0) { // a random player: the stick changes every few frames, a key is pressed now and then
+                rng = rng * 6364136223846793005ULL + 1442695040888963407ULL;
+                const std::uint32_t r = static_cast<std::uint32_t>(rng >> 33);
+                if (r % 24 == 0) {
+                    stick = pm::hw::Stick();
+                    stick.left = (r >> 8) % 4 == 0;
+                    stick.right = (r >> 8) % 4 == 1;
+                    stick.up = (r >> 8) % 4 == 2;
+                    stick.down = (r >> 8) % 4 == 3;
+                }
+                if ((r >> 12) % 400 == 0) {
+                    static const std::uint8_t keys[] = {0x00, 0x01, 0x02, 0x05, 0x0A, 0x0B,
+                                                        0x0C, 0x0C, 0x0C, 0x0D, 0x0E};
+                    key = keys[(r >> 20) % sizeof keys];
+                }
+            }
+            const std::uint64_t before = SDL_GetPerformanceCounter();
             const std::size_t n =
-                machine.run_frame(pm::hw::make_input(stick, key), key, samples.data(), samples.size());
-            if (audio != 0 &&
-                SDL_GetQueuedAudioSize(audio) < kMaxQueuedFrames * kSamplesPerFrameMax * sizeof(std::int16_t) / 2) {
+                machine.run_frame(pm::hw::make_input(stick, key, &stick2), key, samples.data(), samples.size());
+            const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
+            stats.frame_ms_max = run_ms > stats.frame_ms_max ? run_ms : stats.frame_ms_max;
+            stats.frame_ms_total += run_ms;
+            if (audio != 0) {
+                const Uint32 queued = SDL_GetQueuedAudioSize(audio);
+                stats.queued_min = queued < stats.queued_min ? queued : stats.queued_min;
+                stats.queued_max = queued > stats.queued_max ? queued : stats.queued_max;
+                stats.underruns += queued == 0 && frame > 2 ? 1u : 0u;
                 SDL_QueueAudio(audio, samples.data(), static_cast<Uint32>(n * sizeof(std::int16_t)));
             }
             next_frame += kFrameSeconds;
@@ -305,6 +366,7 @@ int main(int argc, char **argv) {
         }
         if (burst == 4) {
             next_frame = now; // far behind: do not try to catch up
+            ++stats.catch_ups;
         }
         if (burst > 0) {
             std::uint32_t *pixels = static_cast<std::uint32_t *>(surface->pixels);
@@ -323,6 +385,18 @@ int main(int argc, char **argv) {
         }
         if (burst == 0) {
             SDL_Delay(1);
+        }
+    }
+    if (options.stats) {
+        const double seconds = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
+        std::printf("frames %ld in %.2f s = %.2f frames a second (the original: 59.92); the machine takes %.3f ms a "
+                    "frame on average, %.3f ms at most\n",
+                    frame, seconds, static_cast<double>(frame) / seconds,
+                    stats.frame_ms_total / static_cast<double>(frame > 0 ? frame : 1), stats.frame_ms_max);
+        if (audio != 0) {
+            std::printf("sound queue %.1f to %.1f ms ahead, %u underruns, %u catch-ups\n",
+                        static_cast<double>(stats.queued_min) / 2.0 / 44.1,
+                        static_cast<double>(stats.queued_max) / 2.0 / 44.1, stats.underruns, stats.catch_ups);
         }
     }
     if (!options.screenshot_path.empty() && SDL_SaveBMP(surface, options.screenshot_path.c_str()) != 0) {

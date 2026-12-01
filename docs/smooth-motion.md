@@ -29,3 +29,5 @@ Each paired sprite is drawn with a lag filter (`Interpolator::set_smoothing`, 0.
 - In an intermission nothing is smoothed (F-445): the movies move playfield parts that cannot be followed, so every picture is the machine's frame exactly. The movies run at the game's rate in Unlocked mode too.
 - A sprite that replaces another (a ghost that becomes its score, a fruit that becomes its score) is a new sprite and appears at once, as at Native (F-447).
 - Pictures are capped at the display's refresh rate (F-446).
+
+**Update (your fifth request):** an intermission reached in play is shown at the game's own rate (a picture for every frame) even in Unlocked mode; the unlocked pictures come back after the movie (F-448).

@@ -323,9 +323,6 @@ int main(int argc, char **argv) {
         if (outcome.exit) {
             running = false;
         }
-        if (outcome.intermission != 0) {
-            pending_intermission = outcome.intermission;
-        }
         if (outcome.resume) {
             if (audio != 0) {
                 SDL_PauseAudioDevice(audio, 0);
@@ -668,7 +665,8 @@ int main(int argc, char **argv) {
             menu.draw({overlay.data(), kWidth, kHeight});
             present(overlay.data(), kWidth * static_cast<int>(sizeof(std::uint32_t)));
             SDL_Delay(8);
-        } else if (menu.unlocked() && interpolator.ready()) {
+        } else if (menu.unlocked() && interpolator.ready() && !machine.in_intermission()) {
+            // (an intermission is shown at the game's own rate, a picture for every frame: the branch below)
             // a picture for every refresh of the display: the sprites part of the way from the previous frame to the
             // newest
             const auto seconds_now = [&]() {

@@ -386,7 +386,7 @@ class Menu {
     Page page_ = Page::kMain;
     std::size_t selected_ = 0;
     bool borderless_ = true; // the default: borderless fullscreen
-    bool unlocked_ = false;  // the default: native
+    bool unlocked_ = true;   // the default: unlocked
 };
 
 } // namespace pm::app

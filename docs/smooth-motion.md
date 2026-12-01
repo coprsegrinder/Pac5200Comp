@@ -31,3 +31,5 @@ Each paired sprite is drawn with a lag filter (`Interpolator::set_smoothing`, 0.
 - Pictures are capped at the display's refresh rate (F-446).
 
 **Update (your fifth request):** an intermission reached in play is shown at the game's own rate (a picture for every frame) even in Unlocked mode; the unlocked pictures come back after the movie (F-448).
+
+**Update:** Unlocked is the default FPS option; `--native` starts with Native (F-449).

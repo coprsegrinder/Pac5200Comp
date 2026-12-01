@@ -44,7 +44,7 @@ struct Options {
     int scale = 3;
     bool mute = false;
     bool headless = false;
-    bool unlocked = false;     // start with the unlocked frame rate (smoothed sprite motion)
+    bool unlocked = true;      // the default FPS option: Unlocked (`--native` starts with Native)
     unsigned intermission = 0; // play this intermission (1-3) as soon as a game is in play (as the menu's item does)
     std::string smooth_shot;   // for pictures: save the picture half way between the last two frames (unlocked mode)
     bool windowed = false;     // start in a window (the default is borderless fullscreen)
@@ -142,6 +142,8 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.intermission = static_cast<unsigned>(std::atoi(v));
+        } else if (a == "--native") {
+            o.unlocked = false;
         } else if (a == "--unlocked") {
             o.unlocked = true;
         } else if (a == "--windowed") {

@@ -76,9 +76,11 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     out = menu.handle(Command::kLeft);
     PM_CHECK(out.display_changed && !menu.borderless());
     menu.handle(Command::kDown); // FPS
-    PM_CHECK(!menu.unlocked());
-    PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.unlocked());
+    PM_CHECK(menu.unlocked());   // the default
+    PM_CHECK(!menu.handle(Command::kSelect).display_changed && !menu.unlocked());
     menu.handle(Command::kLeft);
+    PM_CHECK(menu.unlocked());
+    menu.handle(Command::kRight);
     PM_CHECK(!menu.unlocked());
     menu.handle(Command::kRight);
     PM_CHECK(menu.unlocked());

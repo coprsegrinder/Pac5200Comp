@@ -1,0 +1,8 @@
+# Fix report: START during play restarted the game without Pac-Man and the ghosts
+
+- **Reported:** pressing Enter during gameplay restarts the game, and the restarted game does not draw Pac-Man or the ghosts.
+- **Reproduced:** `pacman5200 --headless --start-at 400 --restart-at 1500 --frames 1900 --screenshot x.bmp` (a test aid added for this: `--restart-at N` presses START a second time at frame N). In Native and in Unlocked alike; the game goes on (Pac-Man dies three times) but nothing is drawn for the players.
+- **Cause (F-459):** the hardware register GRACTL (`$C01D`) was 0 after the restart (3 before). The display list interrupt handler of the game ends with a loop that writes 0 to the player colours `COLPM0 + x` for `x` below its step; the step is cleared by the vertical blank every frame. In the frames while the original is starting the game the core did nothing, so the step climbed 4, 8, 12, 16 (the original's, in the timing shadow, stays 4) and from 12 the loop reached GRACTL. That is not in the Step 63 sound work; it is in the older frame driver (`Machine::run_frame`), and the program's tests had never restarted a game in play.
+- **Fix:** `src/port/hw/src/machine.cpp`: in the waiting frames the vertical blank runs as in every other frame.
+- **Verification:** new test (`test_machine`): after a restart in play GRACTL stays 3 and the core's RAM equals the original's in all 296 settled frames; without the fix the same test fails (298 frames with the players off). Pictures: the restarted game shows Pac-Man and the ghosts (Native and Unlocked). The full `build_port.py` and the reconstruction check pass (see the commit).
+- **Outstanding issues:** none known. Your test: play, press Enter (or START on a pad), and watch the restarted game.

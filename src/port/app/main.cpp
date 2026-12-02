@@ -3,7 +3,7 @@
 // what its build took from the user's 5200.rom (the status-line font).
 //
 //   pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom]
-//                            [--frames N] [--start-at N] [--screenshot file.bmp] [--headless]
+//                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; arrow
 // keys or WASD = the stick (IJKL for player 2 as well: the first stick serves both); a game controller's d-pad or left
@@ -59,6 +59,7 @@ struct Options {
     std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
     long frames = -1;      // end after this many frames (-1: until closed)
     long start_at = -1;    // press START at this frame
+    long restart_at = -1;  // press START again at this frame (a restart during play)
     bool stats = false;    // print the frame pacing and the sound queue at the end
     long fuzz = -1;        // random stick and keys from this seed (for sanitizer runs)
 };
@@ -117,6 +118,12 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.start_at = std::atol(v);
+        } else if (a == "--restart-at") {
+            const char *v = value("--restart-at");
+            if (v == nullptr) {
+                return false;
+            }
+            o.restart_at = std::atol(v);
         } else if (a == "--fuzz") {
             const char *v = value("--fuzz");
             if (v == nullptr) {
@@ -734,7 +741,7 @@ int main(int argc, char **argv) {
                     key = 0x0C; // START
                 }
             }
-            if (frame == options.start_at) {
+            if (frame == options.start_at || frame == options.restart_at) {
                 key = 0x0C;
             }
             if (options.fuzz >=

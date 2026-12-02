@@ -325,7 +325,13 @@ std::size_t Machine::run_frame(const Input &input, std::uint8_t key, std::int16_
         // any key enters the key handler instead of the deferred handler of its frame: no pass is started in it (the
         // handler does not clear FrameWait)
     } else if (start_pending_ && !shadow_pass_) {
-        // the original is starting the game: its start-up has not reached the main loop yet, the core waits
+        // the original is starting the game: its start-up has not reached the main loop yet, the core waits; the
+        // vertical blank still runs every frame (it clears the display list interrupts' step: without it the step
+        // climbs past the handler's last group and the handler writes zero to GRACTL, which hides the players)
+        if (ram_at(ram_, kCritic) == 0) {
+            firmware_shadows();
+            interrupts::vertical_blank(ram_, out);
+        }
     } else {
         const bool starting = start_pending_;
         start_pending_ = false;

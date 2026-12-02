@@ -454,6 +454,46 @@ PM_TEST(the_timing_shadow_and_the_core_hold_the_same_ram_once_the_game_runs) {
     PM_CHECK(frames_differing == 0);
 }
 
+PM_TEST(a_restart_during_play_keeps_the_players_on_and_the_core_agrees_with_the_original_afterwards) {
+    if (g_rom_path == nullptr || g_firmware_path == nullptr) {
+        PM_SKIP("no ROM or firmware given");
+    }
+    const std::vector<std::uint8_t> rom = read_file(g_rom_path);
+    const std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
+    if (rom.size() != pm::kRomSize || firmware.size() != 2048) {
+        PM_SKIP("ROM or firmware not found");
+    }
+    const pm::Tables tables = {rom.data()};
+    pm::hw::Machine machine(tables, firmware.data(), pm::hw::Pokey(pmt::random_origin(g_capture_path)));
+    machine.power_on();
+    const pm::Input input = centred_sticks();
+    const std::uint8_t *core = reinterpret_cast<const std::uint8_t *>(&machine.ram());
+    const std::uint8_t *shadow = reinterpret_cast<const std::uint8_t *>(&machine.shadow().ram());
+    constexpr unsigned kRestart = 1000;
+    unsigned players_off = 0, differing_frames = 0, settled_frames = 0;
+    for (unsigned k = 0; k < kRestart + 300; ++k) {
+        machine.run_frame(input, k == 439 || k == kRestart ? kStartKey : pm::hw::kNoKey, nullptr, 0);
+        if (k > kRestart) {
+            // GRACTL (`$C01D`) holds 3 (players and missiles take their data from memory); the display list interrupt's
+            // handler wrote zero to it when the vertical blank did not clear its step in the frames of the start
+            players_off += machine.video().gtia_register(0x1D) != 3 ? 1u : 0u;
+            if (machine.settled()) {
+                ++settled_frames;
+                unsigned differing = 0;
+                for (unsigned i = 0; i < 0x4000; ++i) {
+                    differing += core[i] != shadow[i] && (i < 0x100 || i >= 0x200) && i != 0x4B ? 1u : 0u;
+                }
+                differing_frames += differing != 0 ? 1u : 0u;
+            }
+        }
+    }
+    std::printf("  after the restart: %u frames with the players off, %u of %u settled frames with a different RAM%c",
+                players_off, differing_frames, settled_frames, 10);
+    PM_CHECK(players_off == 0);
+    PM_CHECK(settled_frames > 100);
+    PM_CHECK(differing_frames == 0);
+}
+
 PM_TEST(the_stick_moves_the_player_in_its_direction) {
     if (g_rom_path == nullptr) {
         PM_SKIP("no ROM given");

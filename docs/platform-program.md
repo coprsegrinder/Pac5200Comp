@@ -11,7 +11,7 @@
 | 0-9, KP 0-9, KP * or F2, KP / or F3 | the keypad (`*`, `#`) |
 | arrow keys or WASD; controller d-pad or left stick | the stick (also for player 2: the players take turns) |
 | I, J, K, L | a second stick (player 2) |
-| controller Start | START |
+| gamepad: Menu/Options, X/Square, LB/L1, RB/R1, Y/Triangle held 1 s | START, PAUSE, `*`, `#`, RESET (Step 65, `docs/controls-page.md`); a second pad is player 2 |
 | Escape | the pause menu (Step 58) |
 | F11 | borderless fullscreen / windowed |
 

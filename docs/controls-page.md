@@ -11,23 +11,35 @@ The keys or buttons of the **device used last**, each with an icon the program d
 
 Left and Right show the other devices, round and round; a line under the title says whether the page shows the device in use. Looking does not change the device in use; pressing a key or button on a device does.
 
-## What the page says a pad does (today)
+## What a pad does (Step 65)
 | | Xbox | DualShock 4 | DualSense |
 |---|---|---|---|
 | Move | D-pad or left stick | same | same |
-| START the game | Menu | Options | Options |
+| START | Menu | Options | Options |
+| PAUSE | X | Square | Square |
+| RESET (held 1 second) | Y | Triangle | Triangle |
+| `*`: 1 or 2 players | LB | L1 | L1 |
+| `#`: game level | RB | R1 | R1 |
 | Open this menu | View | Share | Create |
 | In the menu: choose | D-pad | D-pad | D-pad |
 | In the menu: select | A or Menu | Cross or Options | Cross or Options |
 | In the menu: back | B or View | Circle or Share | Circle or Share |
 
-The pad has no keypad yet (pause, reset, one or two players, level, digits); the page lists only what works. Step 65 adds those to the same tables (`controls::rows_for`).
+Your decisions at Step 65: this layout; the keypad digits are not on the pad (the game acts only on `*`, `#`, START, PAUSE and RESET, F-268).
+
+## Two pads, plugging in and out, held buttons (`src/port/app/pads.hpp`)
+- The first pad plugged in takes place 1, the next place 2; a third waits and takes a place that comes free. Pads may be plugged in or out at any time. Unplugging lets go of everything that pad held; the other pad keeps its place.
+- The pad in place 1 moves player 1, the pad in place 2 player 2. **A pad that is the only one connected is the first stick**, whichever place it has: the first stick serves both players, as the keyboard's arrows do. With two pads, player 2 can still be moved by pad 1 as well (the same rule).
+- Both pads send the same keys and both drive the menu.
+- Keyboard and pads work together: a direction held on either counts.
+- When the menu closes, a pad's button or direction still held does nothing until it is let go. A keyboard key held across the menu likewise: key repeats are ignored in the game.
+- Unplugging during play does not pause the game.
 
 ## How the device is found
-Any key: the keyboard. A pad's button, or a stick pushed past the dead zone (12,000 of 32,767): the pad's kind from `SDL_GameControllerGetType` (Xbox 360 / One, PS4, PS5; any other type: GAMEPAD). Only the first pad is opened (a second pad and plugging in or out are Step 65). For tests and pictures: `--device keyboard|xbox|ds4|dualsense|pad` names the device in use at the start; `--push PAD_BACK,PAD_DOWN,PAD_UP,PAD_A,PAD_B` feeds a pad's buttons; `--show-menu controls` draws the page.
+Any key: the keyboard. A pad's button, or a stick pushed past the dead zone (12,000 of 32,767): the pad's kind from `SDL_GameControllerGetType` (Xbox 360 / One, PS4, PS5; any other type: GAMEPAD). With two pads, the page shows the one used last. For tests and pictures: `--device keyboard|xbox|ds4|dualsense|pad` names the device in use at the start; `--push PAD_BACK,PAD_DOWN,PAD_UP,PAD_A,PAD_B` feeds a pad's buttons; `--push VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:button, VPAD_UP:n:button, VPAD_AXIS:n:x|y:value, WAIT, SHOW` works SDL's virtual pads (real plug-in and input events); `--show-menu controls` draws the page.
 
 ## Checks
-`test_menu`, `test_controls` (tables, widths, twelve icons, colours), four program tests (`app_controls_*`), nine hand mutations (all detected), pictures of the four pages.
+`test_menu`, `test_controls`, `test_pads`, the program tests `app_controls_*` and `app_pads_*` (virtual pads), hand mutations, pictures of the pages.
 
 ## Limits
-**Not tried with a real pad**: the classification of a pad's type (`SDL_GameControllerGetType`) is the user's test (and Step 65's). The icons are 11 pixels high in the 336 x 240 picture, drawn from rectangles and discs, not the makers' artwork.
+**Not tried with a real pad by a program**: virtual pads carry the makers' identification numbers but are not the real devices (over USB or Bluetooth); that is the user's test. The icons are 11 pixels high in the 336 x 240 picture, drawn from rectangles and discs, not the makers' artwork.

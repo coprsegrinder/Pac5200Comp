@@ -72,8 +72,8 @@ inline Part pill(const char *t) { return {Kind::kPill, t}; }
 inline Part face(const char *t) { return {Kind::kXboxFace, t}; }
 inline Part icon(Kind k) { return {k, ""}; }
 
-// What the keys or buttons of `device` do, in this program (`main.cpp` reads the keys and the pad). The pads' rows
-// are those of Step 64; Step 65 adds the keypad.
+// What the keys or buttons of `device` do, in this program (`main.cpp` reads the keys, `pads.hpp` says what the pads'
+// buttons send).
 inline const std::vector<Row> &rows_for(Device device) {
     static const std::vector<Row> keyboard = {
         {"MOVE", {key("ARROWS"), text("OR"), key("W"), key("A"), key("S"), key("D")}},
@@ -90,29 +90,38 @@ inline const std::vector<Row> &rows_for(Device device) {
     static const std::vector<Row> xbox = {
         {"MOVE", {icon(Kind::kDpad), text("OR"), icon(Kind::kStick)}},
         {"START", {pill("MENU")}},
+        {"PAUSE THE GAME", {face("X")}},
+        {"RESET", {face("Y"), text("HOLD 1 SECOND")}},
+        {"1 OR 2 PLAYERS", {pill("LB")}},
+        {"GAME LEVEL", {pill("RB")}},
+        {"PLAYER 2 MOVES", {text("A SECOND PAD")}},
         {"THIS MENU", {pill("VIEW")}},
-        {"IN THE MENU: CHOOSE", {icon(Kind::kDpad)}},
         {"IN THE MENU: SELECT", {face("A"), text("OR"), pill("MENU")}},
         {"IN THE MENU: BACK", {face("B"), text("OR"), pill("VIEW")}},
-        {"FULLSCREEN", {key("F11"), text("ON THE KEYBOARD")}},
     };
     static const std::vector<Row> dualshock = {
         {"MOVE", {icon(Kind::kDpad), text("OR"), icon(Kind::kStick)}},
         {"START", {pill("OPTIONS")}},
+        {"PAUSE THE GAME", {icon(Kind::kSquare)}},
+        {"RESET", {icon(Kind::kTriangle), text("HOLD 1 SECOND")}},
+        {"1 OR 2 PLAYERS", {pill("L1")}},
+        {"GAME LEVEL", {pill("R1")}},
+        {"PLAYER 2 MOVES", {text("A SECOND PAD")}},
         {"THIS MENU", {pill("SHARE")}},
-        {"IN THE MENU: CHOOSE", {icon(Kind::kDpad)}},
         {"IN THE MENU: SELECT", {icon(Kind::kCross), text("OR"), pill("OPTIONS")}},
         {"IN THE MENU: BACK", {icon(Kind::kCircle), text("OR"), pill("SHARE")}},
-        {"FULLSCREEN", {key("F11"), text("ON THE KEYBOARD")}},
     };
     static const std::vector<Row> dualsense = {
         {"MOVE", {icon(Kind::kDpad), text("OR"), icon(Kind::kStick)}},
         {"START", {pill("OPTIONS")}},
+        {"PAUSE THE GAME", {icon(Kind::kSquare)}},
+        {"RESET", {icon(Kind::kTriangle), text("HOLD 1 SECOND")}},
+        {"1 OR 2 PLAYERS", {pill("L1")}},
+        {"GAME LEVEL", {pill("R1")}},
+        {"PLAYER 2 MOVES", {text("A SECOND PAD")}},
         {"THIS MENU", {pill("CREATE")}},
-        {"IN THE MENU: CHOOSE", {icon(Kind::kDpad)}},
         {"IN THE MENU: SELECT", {icon(Kind::kCross), text("OR"), pill("OPTIONS")}},
         {"IN THE MENU: BACK", {icon(Kind::kCircle), text("OR"), pill("CREATE")}},
-        {"FULLSCREEN", {key("F11"), text("ON THE KEYBOARD")}},
     };
     switch (layout_of(device)) {
     case Device::kXbox:

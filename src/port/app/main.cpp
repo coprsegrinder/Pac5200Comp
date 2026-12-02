@@ -5,9 +5,11 @@
 //   pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom]
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
 //
-// Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; arrow
-// keys or WASD = the stick (IJKL for player 2 as well: the first stick serves both); a game controller's d-pad or left
-// stick moves, its Start button is START; Escape quits.
+// Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; //
+// arrow keys or WASD = the stick (IJKL for player 2 as well: the first stick serves both); Escape opens the menu.
+// Gamepads
+// (`pads.hpp`): the d-pad or left stick moves, a second pad is player 2; Menu/Options START, X/Square PAUSE, LB/L1 `*`,
+// RB/R1 `#`, Y/Triangle held a second RESET, View/Share/Create the menu.
 // `--frames N` ends after N frames, `--start-at N` presses START at frame N, `--screenshot` saves the last frame,
 // `--headless` uses no window and no sound device (for tests).
 #define SDL_MAIN_HANDLED
@@ -23,6 +25,7 @@
 #include <vector>
 
 #include "menu.hpp"
+#include "pads.hpp"
 #include "pm/hw/controls.hpp"
 #include "pm/hw/interpolator.hpp"
 #include "pm/hw/machine.hpp"
@@ -58,12 +61,15 @@ struct Options {
         show_menu;      // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
     std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
                         // dualsense, pad)
-    std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
-    long frames = -1;      // end after this many frames (-1: until closed)
-    long start_at = -1;    // press START at this frame
-    long restart_at = -1;  // press START again at this frame (a restart during play)
-    bool stats = false;    // print the frame pacing and the sound queue at the end
-    long fuzz = -1;        // random stick and keys from this seed (for sanitizer runs)
+    // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
+    // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
+    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value work SDL's virtual pads (n counts the plugged ones from 1)
+    std::string push_keys;
+    long frames = -1;     // end after this many frames (-1: until closed)
+    long start_at = -1;   // press START at this frame
+    long restart_at = -1; // press START again at this frame (a restart during play)
+    bool stats = false;   // print the frame pacing and the sound queue at the end
+    long fuzz = -1;       // random stick and keys from this seed (for sanitizer runs)
 };
 
 bool read_file(const std::string &path, std::vector<std::uint8_t> &data) {
@@ -236,6 +242,116 @@ std::uint8_t key_code(SDL_Keycode key) {
     }
 }
 
+// The kind of pad an open controller is (for the Controls page).
+pm::app::Device device_of(SDL_GameController *c) {
+    switch (SDL_GameControllerGetType(c)) {
+    case SDL_CONTROLLER_TYPE_XBOX360:
+    case SDL_CONTROLLER_TYPE_XBOXONE:
+        return pm::app::Device::kXbox;
+    case SDL_CONTROLLER_TYPE_PS4:
+        return pm::app::Device::kDualShock4;
+    case SDL_CONTROLLER_TYPE_PS5:
+        return pm::app::Device::kDualSense;
+    default:
+        return pm::app::Device::kOtherPad;
+    }
+}
+
+// What a button of a pad is to the game, or kCount for none.
+pm::app::PadInput pad_input(Uint8 button) {
+    using pm::app::PadInput;
+    switch (button) {
+    case SDL_CONTROLLER_BUTTON_DPAD_UP:
+        return PadInput::kDpadUp;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
+        return PadInput::kDpadDown;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
+        return PadInput::kDpadLeft;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+        return PadInput::kDpadRight;
+    case SDL_CONTROLLER_BUTTON_START:
+        return PadInput::kStart;
+    case SDL_CONTROLLER_BUTTON_X: // PlayStation: square
+        return PadInput::kPause;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
+        return PadInput::kPlayers;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER:
+        return PadInput::kLevel;
+    case SDL_CONTROLLER_BUTTON_Y: // PlayStation: triangle
+        return PadInput::kReset;
+    default:
+        return PadInput::kCount;
+    }
+}
+
+// SDL's virtual pads, for the tests of plugging in and out (`--push VPAD_...`): real events without a real pad.
+class VirtualPads {
+  public:
+    void run(const std::string &token) {
+        if (token.compare(0, 5, "VPAD_") != 0) {
+            return;
+        }
+        std::vector<std::string> part;
+        for (std::size_t at = 0; at <= token.size();) {
+            const std::size_t end = std::min(token.find(':', at), token.size());
+            part.push_back(token.substr(at, end - at));
+            at = end + 1;
+        }
+        if (part.size() < 2) {
+            return;
+        }
+        if (part[0] == "VPAD_PLUG") {
+            plug(part[1]);
+            return;
+        }
+        const std::size_t n = static_cast<std::size_t>(std::atoi(part[1].c_str()));
+        if (n < 1 || n > ids_.size()) {
+            return;
+        }
+        const SDL_JoystickID id = ids_[n - 1];
+        if (part[0] == "VPAD_UNPLUG") {
+            for (int i = 0; i < SDL_NumJoysticks(); ++i) {
+                if (SDL_JoystickGetDeviceInstanceID(i) == id) {
+                    SDL_JoystickDetachVirtual(i);
+                    return;
+                }
+            }
+            return;
+        }
+        SDL_Joystick *joystick = SDL_JoystickFromInstanceID(id);
+        if (joystick == nullptr || part.size() < 3) {
+            return;
+        }
+        if (part[0] == "VPAD_AXIS" && part.size() == 4) {
+            SDL_JoystickSetVirtualAxis(joystick, part[2] == "y" ? SDL_CONTROLLER_AXIS_LEFTY : SDL_CONTROLLER_AXIS_LEFTX,
+                                       static_cast<Sint16>(std::atoi(part[3].c_str())));
+            return;
+        }
+        const SDL_GameControllerButton button = SDL_GameControllerGetButtonFromString(part[2].c_str());
+        if (button != SDL_CONTROLLER_BUTTON_INVALID) {
+            SDL_JoystickSetVirtualButton(joystick, button, part[0] == "VPAD_DOWN" ? 1 : 0);
+        }
+    }
+
+  private:
+    void plug(const std::string &kind) {
+        SDL_VirtualJoystickDesc desc = {};
+        desc.version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION;
+        desc.type = SDL_JOYSTICK_TYPE_GAMECONTROLLER;
+        desc.naxes = SDL_CONTROLLER_AXIS_MAX;
+        desc.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
+        desc.vendor_id = kind == "xbox" ? 0x045E : 0x054C;
+        desc.product_id = kind == "xbox" ? 0x02EA : kind == "ds4" ? 0x09CC : 0x0CE6;
+        const int index = SDL_JoystickAttachVirtualEx(&desc);
+        if (index < 0) {
+            std::fprintf(stderr, "virtual pad: %s\n", SDL_GetError());
+            return;
+        }
+        ids_.push_back(SDL_JoystickGetDeviceInstanceID(index));
+    }
+    std::vector<SDL_JoystickID> ids_;
+};
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -259,6 +375,9 @@ int main(int argc, char **argv) {
         SDL_setenv("SDL_AUDIODRIVER", "dummy", 1);
     }
     SDL_SetMainReady();
+    if (options.headless) { // no window has the keyboard's focus in a test run: the pads' presses count all the same
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    }
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_TIMER) != 0) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
@@ -355,30 +474,10 @@ int main(int argc, char **argv) {
             SDL_PauseAudioDevice(audio, 0);
         }
     }
-    SDL_GameController *pad = nullptr;
-    for (int i = 0; i < SDL_NumJoysticks() && pad == nullptr; ++i) {
-        if (SDL_IsGameController(i) != 0) {
-            pad = SDL_GameControllerOpen(i);
-        }
-    }
-    // The kind of pad that is open (for the Controls page); the device in use starts as the keyboard
-    pm::app::Device pad_device = pm::app::Device::kOtherPad;
-    if (pad != nullptr) {
-        switch (SDL_GameControllerGetType(pad)) {
-        case SDL_CONTROLLER_TYPE_XBOX360:
-        case SDL_CONTROLLER_TYPE_XBOXONE:
-            pad_device = pm::app::Device::kXbox;
-            break;
-        case SDL_CONTROLLER_TYPE_PS4:
-            pad_device = pm::app::Device::kDualShock4;
-            break;
-        case SDL_CONTROLLER_TYPE_PS5:
-            pad_device = pm::app::Device::kDualSense;
-            break;
-        default:
-            break;
-        }
-    }
+    // The gamepads: SDL reports each one that is plugged in (those there at the start as well) and unplugged
+    pm::app::Pads pads;
+    SDL_GameController *controllers[pm::app::Pads::kPlaces] = {};
+    pm::app::Device pad_kinds[pm::app::Pads::kPlaces] = {pm::app::Device::kOtherPad, pm::app::Device::kOtherPad};
     if (!options.device.empty()) { // the device named on the command line is the one in use at the start
         menu.set_device(options.device == "xbox"        ? pm::app::Device::kXbox
                         : options.device == "ds4"       ? pm::app::Device::kDualShock4
@@ -483,6 +582,46 @@ int main(int argc, char **argv) {
             SDL_ClearQueuedAudio(audio);
         }
     };
+    // Opens the controller of SDL's device `index` when a place is free for it.
+    const auto add_pad = [&](int index) {
+        if (SDL_IsGameController(index) == 0 || pads.connected() == pm::app::Pads::kPlaces ||
+            pads.place_of(SDL_JoystickGetDeviceInstanceID(index)) >= 0) {
+            return;
+        }
+        SDL_GameController *c = SDL_GameControllerOpen(index);
+        if (c == nullptr) {
+            return;
+        }
+        const int place = pads.connect(SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c)));
+        if (place < 0) {
+            SDL_GameControllerClose(c);
+            return;
+        }
+        controllers[place] = c;
+        pad_kinds[place] = device_of(c);
+        if (!options.push_keys.empty()) {
+            std::printf("pad %d connected: %s%c", place + 1, pm::app::device_name(pad_kinds[place]), 10);
+        }
+    };
+    const auto remove_pad = [&](SDL_JoystickID id) {
+        const int place = pads.disconnect(id);
+        if (place < 0) {
+            return; // a third pad that had no place
+        }
+        SDL_GameControllerClose(controllers[place]);
+        controllers[place] = nullptr;
+        if (!options.push_keys.empty()) {
+            std::printf("pad %d disconnected%c", place + 1, 10);
+        }
+        for (int i = 0; i < SDL_NumJoysticks(); ++i) { // a pad that was waiting takes the place
+            if (SDL_JoystickGetDeviceInstanceID(i) != id) {
+                add_pad(i);
+            }
+        }
+        if (pads.connected() == 0 && pm::app::is_pad(menu.device())) {
+            menu.set_device(pm::app::Device::kKeyboard);
+        }
+    };
     const auto menu_command = [&](pm::app::Command command) {
         const pm::app::Outcome outcome = menu.handle(command);
         apply_display = apply_display || outcome.display_changed;
@@ -490,6 +629,7 @@ int main(int argc, char **argv) {
             running = false;
         }
         if (outcome.resume) {
+            pads.hold_off(); // what is held now does not reach the game until it is let go
             if (audio != 0) {
                 SDL_PauseAudioDevice(audio, 0);
             }
@@ -588,11 +728,26 @@ int main(int argc, char **argv) {
     };
     std::size_t pushed = 0; // how much of `--push` has been fed
     unsigned passes_after_push = 0;
+    VirtualPads virtual_pads;
+    pm::hw::Stick given1, given2; // the sticks the machine was given last (for SHOW)
+    const auto show_sticks = [&]() {
+        const auto letters = [](const pm::hw::Stick &s) {
+            return std::string(s.up ? "U" : "") + (s.down ? "D" : "") + (s.left ? "L" : "") + (s.right ? "R" : "");
+        };
+        const std::string one = letters(given1);
+        const std::string two = letters(given2);
+        std::printf("sticks: 1 [%s] 2 [%s]%c", one.c_str(), two.c_str(), 10);
+    };
     while (running) {
         if (pushed < options.push_keys.size()) { // the next key of `--push`, as the keyboard would send it
             const std::size_t end = std::min(options.push_keys.find(',', pushed), options.push_keys.size());
             const std::string name = options.push_keys.substr(pushed, end - pushed);
             pushed = end + 1;
+            if (name == "SHOW") {
+                show_sticks();
+            } else {
+                virtual_pads.run(name);
+            }
             static const struct {
                 const char *name;
                 SDL_Keycode key;
@@ -610,6 +765,7 @@ int main(int argc, char **argv) {
                 if (name == n.name) {
                     SDL_Event down = {};
                     down.type = SDL_CONTROLLERBUTTONDOWN;
+                    down.cbutton.which = -1; // no pad of SDL's: taken as a first pad of an unknown kind
                     down.cbutton.button = static_cast<Uint8>(n.button);
                     SDL_PushEvent(&down);
                     SDL_Event up = down;
@@ -664,6 +820,8 @@ int main(int argc, char **argv) {
                     }
                 } else if (down && k == SDLK_ESCAPE) {
                     open_menu();
+                } else if (down && e.key.repeat != 0) {
+                    // a key held since before (since the menu, say) does nothing by repeating itself
                 } else if (k == SDLK_LEFT || k == SDLK_a) {
                     stick.left = down;
                 } else if (k == SDLK_RIGHT || k == SDLK_d) {
@@ -680,78 +838,77 @@ int main(int argc, char **argv) {
                     stick2.up = down;
                 } else if (k == SDLK_k) {
                     stick2.down = down;
-                } else if (down && e.key.repeat == 0 && key_code(k) != 0xFF) {
+                } else if (down && key_code(k) != 0xFF) {
                     pending_key = key_code(k);
                 }
+            } else if (e.type == SDL_CONTROLLERDEVICEADDED) {
+                add_pad(e.cdevice.which);
+            } else if (e.type == SDL_CONTROLLERDEVICEREMOVED) {
+                remove_pad(e.cdevice.which);
             } else if (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) {
                 const bool down = e.type == SDL_CONTROLLERBUTTONDOWN;
-                menu.set_device(pad_device);
-                if (menu.is_open() || (down && e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK)) {
-                    if (down) {
-                        pm::app::Command c = pm::app::Command::kNone;
-                        switch (e.cbutton.button) {
-                        case SDL_CONTROLLER_BUTTON_DPAD_UP:
-                            c = pm::app::Command::kUp;
-                            break;
-                        case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
-                            c = pm::app::Command::kDown;
-                            break;
-                        case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
-                            c = pm::app::Command::kLeft;
-                            break;
-                        case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
-                            c = pm::app::Command::kRight;
-                            break;
-                        case SDL_CONTROLLER_BUTTON_A:
-                        case SDL_CONTROLLER_BUTTON_START:
-                            c = pm::app::Command::kSelect;
-                            break;
-                        case SDL_CONTROLLER_BUTTON_B:
-                        case SDL_CONTROLLER_BUTTON_BACK:
-                            c = pm::app::Command::kBack;
-                            break;
-                        default:
-                            break;
-                        }
-                        if (!menu.is_open()) {
-                            open_menu(); // the controller's Back button opens the menu
-                        } else {
-                            menu_command(c);
-                        }
+                int place = pads.place_of(e.cbutton.which);
+                if (place < 0 && e.cbutton.which >= 0) {
+                    continue; // a third pad
+                }
+                menu.set_device(place < 0 ? pm::app::Device::kOtherPad : pad_kinds[place]);
+                place = place < 0 ? 0 : place;
+                const bool was_open = menu.is_open();
+                const pm::app::PadInput input = pad_input(e.cbutton.button);
+                if (input != pm::app::PadInput::kCount) { // followed in the menu too, for the hold-off
+                    const std::uint8_t key = pads.set(place, input, down, !was_open);
+                    pending_key = key != pm::app::Pads::kNone ? key : pending_key;
+                }
+                if (!down) {
+                    continue;
+                }
+                if (!was_open) {
+                    if (e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK) {
+                        open_menu(); // the controller's Back button opens the menu
                     }
                     continue;
                 }
+                pm::app::Command c = pm::app::Command::kNone;
                 switch (e.cbutton.button) {
-                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
-                    stick.left = down;
-                    break;
-                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
-                    stick.right = down;
-                    break;
                 case SDL_CONTROLLER_BUTTON_DPAD_UP:
-                    stick.up = down;
+                    c = pm::app::Command::kUp;
                     break;
                 case SDL_CONTROLLER_BUTTON_DPAD_DOWN:
-                    stick.down = down;
+                    c = pm::app::Command::kDown;
                     break;
+                case SDL_CONTROLLER_BUTTON_DPAD_LEFT:
+                    c = pm::app::Command::kLeft;
+                    break;
+                case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:
+                    c = pm::app::Command::kRight;
+                    break;
+                case SDL_CONTROLLER_BUTTON_A:
                 case SDL_CONTROLLER_BUTTON_START:
-                    pending_key = down ? 0x0C : pending_key;
+                    c = pm::app::Command::kSelect;
+                    break;
+                case SDL_CONTROLLER_BUTTON_B:
+                case SDL_CONTROLLER_BUTTON_BACK:
+                    c = pm::app::Command::kBack;
                     break;
                 default:
                     break;
                 }
-            } else if (e.type == SDL_CONTROLLERAXISMOTION && !menu.is_open()) {
-                constexpr int kDeadZone = 12000;
-                if (e.caxis.value > kDeadZone || e.caxis.value < -kDeadZone) {
-                    menu.set_device(pad_device); // a stick pushed, not one at rest
+                menu_command(c);
+            } else if (e.type == SDL_CONTROLLERAXISMOTION) {
+                const int place = pads.place_of(e.caxis.which);
+                const bool x = e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX;
+                if (place < 0 || (!x && e.caxis.axis != SDL_CONTROLLER_AXIS_LEFTY)) {
+                    continue;
                 }
-                if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) {
-                    stick.left = e.caxis.value < -kDeadZone;
-                    stick.right = e.caxis.value > kDeadZone;
-                } else if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
-                    stick.up = e.caxis.value < -kDeadZone;
-                    stick.down = e.caxis.value > kDeadZone;
+                const bool low = e.caxis.value < -pm::app::Pads::kDeadZone;
+                const bool high = e.caxis.value > pm::app::Pads::kDeadZone;
+                if (!menu.is_open() && (low || high)) {
+                    menu.set_device(pad_kinds[place]); // a stick pushed, not one at rest
                 }
+                // followed while the menu is open too: a stick held as it closes waits to be let go
+                pads.set(place, x ? pm::app::PadInput::kStickLeft : pm::app::PadInput::kStickUp, low, !menu.is_open());
+                pads.set(place, x ? pm::app::PadInput::kStickRight : pm::app::PadInput::kStickDown, high,
+                         !menu.is_open());
             }
         }
         settings_sync();
@@ -787,6 +944,8 @@ int main(int argc, char **argv) {
         while (running && !menu.is_open() && due() && burst < 4) { // catch up, but not for ever
             std::uint8_t key = pending_key;
             pending_key = pm::hw::kNoKey;
+            const std::uint8_t held_reset = pads.tick();
+            key = held_reset != pm::app::Pads::kNone ? held_reset : key;
             if (pending_intermission !=
                 0) { // from the menu: start a game if none is running, then play the intermission
                 if (machine.play_intermission(pending_intermission)) {
@@ -819,8 +978,15 @@ int main(int argc, char **argv) {
                 }
             }
             const std::uint64_t before = SDL_GetPerformanceCounter();
+            if (!options.push_keys.empty() && key != pm::hw::kNoKey) {
+                std::printf("key %02X%c", static_cast<unsigned>(key), 10);
+            }
+            const pm::hw::Stick first = pm::app::either(stick, pads.stick(0));
+            const pm::hw::Stick second = pm::app::either(stick2, pads.stick(1));
+            given1 = first;
+            given2 = second;
             const std::size_t n =
-                machine.run_frame(pm::hw::make_input(stick, key, &stick2), key, samples.data(), samples.size());
+                machine.run_frame(pm::hw::make_input(first, key, &second), key, samples.data(), samples.size());
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
             stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
             last_death_phase = machine.ram().death_phase;
@@ -994,8 +1160,10 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    if (pad != nullptr) {
-        SDL_GameControllerClose(pad);
+    for (SDL_GameController *c : controllers) {
+        if (c != nullptr) {
+            SDL_GameControllerClose(c);
+        }
     }
     if (audio != 0) {
         SDL_CloseAudioDevice(audio);

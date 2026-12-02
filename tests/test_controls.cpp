@@ -66,8 +66,21 @@ PM_TEST(every_device_lists_its_controls_and_the_rows_fit_the_page) {
     PM_CHECK(std::strcmp(rows_for(Device::kKeyboard)[1].parts[0].text, "ENTER") == 0);
     PM_CHECK(std::strcmp(rows_for(Device::kXbox)[1].parts[0].text, "MENU") == 0);
     PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[1].parts[0].text, "OPTIONS") == 0);
-    PM_CHECK(std::strcmp(rows_for(Device::kDualSense)[2].parts[0].text, "CREATE") == 0);
-    PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[2].parts[0].text, "SHARE") == 0);
+    PM_CHECK(std::strcmp(rows_for(Device::kDualSense)[7].parts[0].text, "CREATE") == 0);
+    PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[7].parts[0].text, "SHARE") == 0);
+}
+
+PM_TEST(the_pads_rows_show_the_buttons_of_the_keypad_keys) {
+    // pause, reset (held), one or two players, level: rows 2 to 5, on the buttons `main.cpp` reads
+    const std::vector<Row> &xbox = rows_for(Device::kXbox);
+    PM_CHECK(std::strcmp(xbox[2].parts[0].text, "X") == 0 && std::strcmp(xbox[3].parts[0].text, "Y") == 0);
+    PM_CHECK(std::strcmp(xbox[3].parts[1].text, "HOLD 1 SECOND") == 0);
+    PM_CHECK(std::strcmp(xbox[4].parts[0].text, "LB") == 0 && std::strcmp(xbox[5].parts[0].text, "RB") == 0);
+    for (Device d : {Device::kDualShock4, Device::kDualSense}) {
+        const std::vector<Row> &ps = rows_for(d);
+        PM_CHECK(ps[2].parts[0].kind == Kind::kSquare && ps[3].parts[0].kind == Kind::kTriangle);
+        PM_CHECK(std::strcmp(ps[4].parts[0].text, "L1") == 0 && std::strcmp(ps[5].parts[0].text, "R1") == 0);
+    }
 }
 
 PM_TEST(key_caps_and_pills_are_as_wide_as_their_text_and_text_has_margins) {

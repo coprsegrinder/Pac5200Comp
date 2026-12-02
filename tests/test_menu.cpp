@@ -147,8 +147,20 @@ PM_TEST(the_sound_page_changes_the_volume_in_tenths_and_the_mute) {
     PM_CHECK(!menu.mute());
     menu.handle(Command::kRight);
     PM_CHECK(menu.mute() && menu.volume() == 1);
+    menu.handle(Command::kDown);  // Output Filter
+    PM_CHECK(menu.filter() == 1); // soft: the default
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.filter() == 2); // warm
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.filter() == 0); // round: off
+    menu.handle(Command::kLeft);
+    PM_CHECK(menu.filter() == 2); // and back round
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.filter() == 0);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.filter() == 1);
     menu.handle(Command::kDown); // Back
     PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 2);
     menu.handle(Command::kSelect); // the settings stay
-    PM_CHECK(menu.volume() == 1 && menu.mute());
+    PM_CHECK(menu.volume() == 1 && menu.mute() && menu.filter() == 1);
 }

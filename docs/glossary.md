@@ -181,3 +181,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Reference (modernization) | The user's Atari 8-bit port PacAtari8Comp, whose modernization features are brought into this project (`docs/modernization-plan.md`). |
 | Settings file | `save/settings.ini` in the program's folder: the display mode and the FPS option, kept between runs (`docs/saved-settings.md`). |
 | Sound stage | The master volume and mute applied to the samples handed to the speaker, after the game's own sound (`docs/sound-page.md`). |
+| Output filter | The Sound page's Off / Soft / Warm: Off the plain samples of the chip model, Soft the chip at four times the rate low-passed at 20 kHz, Warm Soft plus a small speaker's tone (`docs/sound-page.md`). |

@@ -11,6 +11,7 @@ display_mode=fullscreen | windowed
 fps=unlocked | native
 volume=0 .. 100          (tens; Step 62)
 mute=on | off
+output_filter=off | soft | warm   (Step 63; the default is soft)
 ```
 More lines will be added with the later steps (sound, controls, shaders).
 

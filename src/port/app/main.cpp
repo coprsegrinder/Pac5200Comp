@@ -297,6 +297,9 @@ int main(int argc, char **argv) {
     if (settings_on && file_given.mute) {
         menu.set_mute(file_settings.mute);
     }
+    if (settings_on && file_given.filter) {
+        menu.set_filter(file_settings.filter);
+    }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
     sound.set_volume(menu.volume());
     sound.set_mute(menu.mute());
@@ -353,6 +356,9 @@ int main(int argc, char **argv) {
     pm::hw::Stick stick2; // the second player's keys (IJKL); the first stick serves both players
     std::uint8_t pending_key = pm::hw::kNoKey;
     std::vector<std::int16_t> samples(kSamplesPerFrameMax);
+    std::vector<std::int16_t> filtered(kSamplesPerFrameMax + 8);
+    pm::app::OutputFilter output_filter; // the Sound page's filter: Off, Soft, Warm
+    machine.enable_hq_audio(true);
     long frame = 0;
     std::uint64_t rng = static_cast<std::uint64_t>(options.fuzz >= 0 ? options.fuzz : 0) * 2862933555777941757ULL + 1;
     struct Stats {
@@ -375,14 +381,19 @@ int main(int argc, char **argv) {
     bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
     double notice_until = settings_unsaveable ? 8.0 : 0.0; // seconds after the start: "settings cannot be saved"
     bool seen_borderless = menu.borderless(), seen_unlocked = menu.unlocked();
-    int seen_volume = menu.volume();
+    int seen_volume = menu.volume(), seen_filter = menu.filter();
     bool seen_mute = menu.mute();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
-        if (!settings_on || (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked &&
-                             menu.volume() == seen_volume && menu.mute() == seen_mute)) {
+        if (!settings_on ||
+            (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
+             menu.mute() == seen_mute && menu.filter() == seen_filter)) {
             return;
         }
+        if (menu.filter() != seen_filter) {
+            file_settings.filter = menu.filter();
+        }
+        seen_filter = menu.filter();
         if (menu.volume() != seen_volume) {
             file_settings.volume = menu.volume();
         }
@@ -756,13 +767,18 @@ int main(int argc, char **argv) {
                 stats.queued_min = queued < stats.queued_min ? queued : stats.queued_min;
                 stats.queued_max = queued > stats.queued_max ? queued : stats.queued_max;
                 stats.underruns += queued == 0 && frame > 2 ? 1u : 0u;
+                // the output filter (Off: the plain samples), then the volume and the mute
+                const std::vector<std::int16_t> &hq = machine.hq_audio();
+                const std::size_t out_n =
+                    output_filter.process(static_cast<pm::app::FilterMode>(menu.filter()), samples.data(), n, hq.data(),
+                                          hq.size(), filtered.data());
                 sound.set_volume(menu.volume());
                 sound.set_mute(menu.mute());
-                sound.process(samples.data(), n);
-                for (std::size_t i = 0; i < n; ++i) {
-                    stats.peak = std::max(stats.peak, std::abs(static_cast<int>(samples[i])));
+                sound.process(filtered.data(), out_n);
+                for (std::size_t i = 0; i < out_n; ++i) {
+                    stats.peak = std::max(stats.peak, std::abs(static_cast<int>(filtered[i])));
                 }
-                SDL_QueueAudio(audio, samples.data(), static_cast<Uint32>(n * sizeof(std::int16_t)));
+                SDL_QueueAudio(audio, filtered.data(), static_cast<Uint32>(out_n * sizeof(std::int16_t)));
             }
             if (menu.unlocked()) { // keep the machine's two newest frames for the pictures in between
                 machine.enable_layers(true);
@@ -857,10 +873,14 @@ int main(int argc, char **argv) {
         }
     }
     if (!options.push_keys.empty()) {
-        std::printf("menu: %s, page %d, item %zu, display %s, fps %s, volume %d %%, mute %s%c",
+        std::printf("menu: %s, page %d, item %zu, display %s, fps %s, volume %d %%, mute %s, filter %s%c",
                     menu.is_open() ? "open" : "closed", static_cast<int>(menu.page()), menu.selected(),
                     menu.borderless() ? "borderless fullscreen" : "windowed", menu.unlocked() ? "unlocked" : "native",
-                    menu.volume() * 10, menu.mute() ? "on" : "off", 10);
+                    menu.volume() * 10, menu.mute() ? "on" : "off",
+                    menu.filter() == 0   ? "off"
+                    : menu.filter() == 1 ? "soft"
+                                         : "warm",
+                    10);
     }
     if (options.stats) {
         std::printf("sound peak %d%c", stats.peak, 10);

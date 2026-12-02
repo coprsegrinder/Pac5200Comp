@@ -359,6 +359,7 @@ std::size_t Machine::run_frame(const Input &input, std::uint8_t key, std::int16_
         hardware_.end_pass(out, ram_, tables_);
     }
     apply(out);
+    audio_.clear_hq();
     const std::size_t produced = audio_.render_frame(out, samples, capacity);
 
     TimedWrite events[kMaxEvents];

@@ -176,6 +176,9 @@ class Menu {
     bool mute() const { return mute_; }
     void set_volume(int steps) { volume_ = steps < 0 ? 0 : steps > 10 ? 10 : steps; }
     void set_mute(bool on) { mute_ = on; }
+    // The output filter: 0 off, 1 soft (the default), 2 warm.
+    int filter() const { return filter_; }
+    void set_filter(int mode) { filter_ = mode < 0 ? 0 : mode > 2 ? 2 : mode; }
     void set_unlocked(bool on) { unlocked_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
@@ -255,7 +258,7 @@ class Menu {
                 selected_ = (selected_ + kSoundItems - 1) % kSoundItems;
             } else if (command == Command::kDown) {
                 selected_ = (selected_ + 1) % kSoundItems;
-            } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 2)) {
+            } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 3)) {
                 page_ = Page::kMain;
                 selected_ = 2;
             } else if (selected_ == 0) { // the volume stops at both ends; Enter does nothing
@@ -267,6 +270,12 @@ class Menu {
             } else if (selected_ == 1 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 mute_ = !mute_;
+            } else if (selected_ == 2) { // round and round
+                if (command == Command::kLeft) {
+                    filter_ = (filter_ + 2) % 3;
+                } else if (command == Command::kRight || command == Command::kSelect) {
+                    filter_ = (filter_ + 1) % 3;
+                }
             }
             break;
         case Page::kControls:
@@ -342,17 +351,24 @@ class Menu {
         case Page::kSound: {
             centred(26, "SOUND", 2, kTitle);
             const std::string volume = "MASTER VOLUME: < " + std::to_string(volume_ * 10) + " % >";
-            centred(80, volume, 1, selected_ == 0 ? kSelected : kText);
+            centred(60, volume, 1, selected_ == 0 ? kSelected : kText);
             std::string bar = "(";
             for (int i = 0; i < 10; ++i) {
                 bar += i < volume_ ? '#' : '-';
             }
             bar += ")";
-            centred(96, bar, 1, kDim);
-            centred(108, "EVERY STEP IS ABOUT AS LOUD A STEP AS THE NEXT", 1, kDim);
-            centred(132, std::string("MUTE: ") + (mute_ ? "< ON >" : "< OFF >"), 1, selected_ == 1 ? kSelected : kText);
-            centred(148, "THE GAME'S OWN SOUND IS NOT CHANGED", 1, kDim);
-            centred(180, "BACK", 2, selected_ == 2 ? kSelected : kText);
+            centred(74, bar, 1, kDim);
+            centred(86, "EVERY STEP IS ABOUT AS LOUD A STEP AS THE NEXT", 1, kDim);
+            centred(108, std::string("MUTE: ") + (mute_ ? "< ON >" : "< OFF >"), 1, selected_ == 1 ? kSelected : kText);
+            static const char *filter_names[3] = {"OFF", "SOFT", "WARM"};
+            static const char *filter_notes[3] = {"THE CHIP'S PLAIN OUTPUT (HIGH TONES FOLD DOWN)",
+                                                  "CLEAN: NOTHING FOLDS DOWN INTO THE HEARING RANGE",
+                                                  "SOFT PLUS A SMALL TELEVISION SPEAKER'S TONE"};
+            centred(132, std::string("OUTPUT FILTER: < ") + filter_names[filter_] + " >", 1,
+                    selected_ == 2 ? kSelected : kText);
+            centred(144, filter_notes[filter_], 1, kDim);
+            centred(160, "THE GAME'S OWN SOUND IS NOT CHANGED", 1, kDim);
+            centred(180, "BACK", 2, selected_ == 3 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
             break;
         }
@@ -406,7 +422,7 @@ class Menu {
   private:
     static constexpr std::size_t kMainItems = 5;
     static constexpr std::size_t kGraphicsItems = 3;
-    static constexpr std::size_t kSoundItems = 3;
+    static constexpr std::size_t kSoundItems = 4;
     bool open_ = false;
     Page page_ = Page::kMain;
     std::size_t selected_ = 0;
@@ -415,6 +431,7 @@ class Menu {
     bool save_failed_ = false;
     int volume_ = 10; // master volume in tenths: the default 100 %
     bool mute_ = false;
+    int filter_ = 1; // the output filter: soft
 };
 
 } // namespace pm::app

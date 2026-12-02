@@ -62,6 +62,10 @@ class Machine {
     // `false` leaves RANDOM to the model of the frame number (`set_pass_frame`), for the tests that compare the model
     // with the shadow.
     void use_shadow(bool on) { shadow_on_ = on; }
+    // The frame's sound again at `Audio::kHqFactor` times the rate, for the program's output filter (the samples of
+    // `run_frame` are the same with or without it).
+    void enable_hq_audio(bool on) { audio_.enable_hq(on); }
+    const std::vector<std::int16_t> &hq_audio() const { return audio_.hq_samples(); }
     // A game is in play (past the title, the labels and the start jingle, no board clear, death or intermission).
     bool in_play() const {
         return ram_.title_state == 0 && ram_.var_0028 == 0 && ram_.var_0029 != 0 && ram_.var_002c == 0 &&

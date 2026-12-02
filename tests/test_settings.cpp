@@ -24,7 +24,8 @@ std::string scratch_dir() {
 
 PM_TEST(the_defaults_are_borderless_fullscreen_and_unlocked_and_survive_a_round_trip) {
     Settings defaults;
-    PM_CHECK(defaults.borderless && defaults.unlocked && defaults.volume == 10 && !defaults.mute);
+    PM_CHECK(defaults.borderless && defaults.unlocked && defaults.volume == 10 && !defaults.mute &&
+             defaults.filter == 1);
     Settings a;
     a.borderless = false;
     a.unlocked = false;
@@ -137,4 +138,18 @@ PM_TEST(the_volume_and_the_mute_are_kept_in_percent_and_on_off) {
     }
     Settings y;
     PM_CHECK(!pm::app::parse_settings("mute=maybe", y).mute && !y.mute);
+}
+
+PM_TEST(the_output_filter_is_kept_as_off_soft_or_warm) {
+    for (int mode = 0; mode < 3; ++mode) {
+        Settings s;
+        s.filter = mode;
+        const std::string text = pm::app::format_settings(s);
+        Settings back;
+        back.filter = (mode + 1) % 3;
+        PM_CHECK(pm::app::parse_settings(text, back).filter && back.filter == mode);
+    }
+    Settings x;
+    PM_CHECK(!pm::app::parse_settings("output_filter=loud", x).filter && x.filter == 1);
+    PM_CHECK(pm::app::parse_settings(" Output_Filter = WARM ", x).filter && x.filter == 2);
 }

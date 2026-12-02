@@ -15,6 +15,7 @@ struct Settings {
     bool unlocked = true;   // FPS: unlocked (the default) or native
     int volume = 10;        // master volume in tenths (0 to 10); the file has it in percent
     bool mute = false;
+    int filter = 1; // output filter: 0 off, 1 soft (the default), 2 warm
 };
 
 // Which settings a text really gave (a line that was not understood is not one of them).
@@ -23,6 +24,7 @@ struct SettingsGiven {
     bool unlocked = false;
     bool volume = false;
     bool mute = false;
+    bool filter = false;
 };
 
 namespace settings_detail {
@@ -82,6 +84,11 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.volume = (number + 5) / 10;
                 given.volume = true;
             }
+        } else if (key == "output_filter") {
+            if (value == "off" || value == "soft" || value == "warm") {
+                settings.filter = value == "off" ? 0 : value == "soft" ? 1 : 2;
+                given.filter = true;
+            }
         } else if (key == "mute") {
             if (value == "on" || value == "off") {
                 settings.mute = value == "on";
@@ -100,7 +107,12 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
 inline std::string format_settings(const Settings &settings) {
     return std::string("version=1\n") + "display_mode=" + (settings.borderless ? "fullscreen" : "windowed") + "\n" +
            "fps=" + (settings.unlocked ? "unlocked" : "native") + "\n" +
-           "volume=" + std::to_string(settings.volume * 10) + "\n" + "mute=" + (settings.mute ? "on" : "off") + "\n";
+           "volume=" + std::to_string(settings.volume * 10) + "\n" + "mute=" + (settings.mute ? "on" : "off") + "\n" +
+           "output_filter=" +
+           (settings.filter == 0   ? "off"
+            : settings.filter == 1 ? "soft"
+                                   : "warm") +
+           "\n";
 }
 
 // The file's text, or false when it cannot be read.

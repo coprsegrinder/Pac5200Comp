@@ -134,8 +134,23 @@ std::size_t Audio::run(std::uint32_t cycles, std::int16_t *samples, std::size_t 
         poly9_ = static_cast<std::uint16_t>((poly9_ >> 1) | (((poly9_ ^ (poly9_ >> 5)) & 1u) << 8));
         poly17_ = (poly17_ >> 1) | (((poly17_ ^ (poly17_ >> 5)) & 1u) << 16);
         ++cycle_;
-        mix_sum_ += mix();
+        const unsigned level = mix();
+        mix_sum_ += level;
         ++mix_count_;
+        if (hq_on_) {
+            hq_sum_ += level;
+            ++hq_count_;
+            hq_phase_ += kSampleRate * kHqFactor;
+            if (hq_phase_ >= kMachineClock) {
+                hq_phase_ -= kMachineClock;
+                const std::int64_t centred =
+                    static_cast<std::int64_t>(hq_sum_) * 2 - static_cast<std::int64_t>(hq_count_) * 60;
+                hq_.push_back(
+                    static_cast<std::int16_t>(centred * kUnitsPerVolume / static_cast<std::int64_t>(hq_count_)));
+                hq_sum_ = 0;
+                hq_count_ = 0;
+            }
+        }
         sample_phase_ += kSampleRate;
         if (sample_phase_ >= kMachineClock) {
             sample_phase_ -= kMachineClock;

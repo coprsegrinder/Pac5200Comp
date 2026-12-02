@@ -28,6 +28,7 @@
 // ghost-eaten sound, the high-pass filter and the 9-bit counter.
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 #include "pm/core.hpp"
 
@@ -37,6 +38,13 @@ class Audio {
   public:
     static constexpr std::uint32_t kSampleRate = 44100;
     static constexpr std::uint32_t kMachineClock = 1789773;
+    // The same sound again at `kHqFactor` times the rate (Step 63): the output filter of the program turns it into
+    // clean 44.1 kHz sound (the chip's tones above half the output rate fold down in the plain samples). It is made
+    // beside the plain samples, which are never changed by it.
+    static constexpr std::uint32_t kHqFactor = 4;
+    void enable_hq(bool on) { hq_on_ = on; }
+    void clear_hq() { hq_.clear(); }
+    const std::vector<std::int16_t> &hq_samples() const { return hq_; }
     // The 64 kHz prescaler ticks at the cycles `t` with (t + 22) % 28 == 0 (the phase Altirra's chip has, measured).
     static constexpr std::uint32_t kPrescalerPhase = 22;
 
@@ -78,6 +86,11 @@ class Audio {
     std::uint32_t sample_phase_ = 0;
     std::uint64_t mix_sum_ = 0;
     std::uint32_t mix_count_ = 0;
+    bool hq_on_ = false;
+    std::vector<std::int16_t> hq_; // the frame's samples at kHqFactor times the rate
+    std::uint32_t hq_phase_ = 0;
+    std::uint64_t hq_sum_ = 0;
+    std::uint32_t hq_count_ = 0;
 };
 
 } // namespace pm::hw

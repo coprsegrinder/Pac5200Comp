@@ -182,3 +182,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Settings file | `save/settings.ini` in the program's folder: the display mode and the FPS option, kept between runs (`docs/saved-settings.md`). |
 | Sound stage | The master volume and mute applied to the samples handed to the speaker, after the game's own sound (`docs/sound-page.md`). |
 | Output filter | The Sound page's Off / Soft / Warm: Off the plain samples of the chip model, Soft the chip at four times the rate low-passed at 20 kHz, Warm Soft plus a small speaker's tone (`docs/sound-page.md`). |
+| Device in use | The kind of input used last (keyboard, Xbox pad, DualShock 4, DualSense, or another pad): the Controls page opens on it (`docs/controls-page.md`). |

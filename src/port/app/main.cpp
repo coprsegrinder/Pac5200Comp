@@ -55,7 +55,9 @@ struct Options {
         settings_path; // the settings file (`--settings FILE`; by default save/settings.ini of the program's folder)
     bool no_settings = false; // `--no-settings`: neither read nor write the file
     std::string
-        show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
+        show_menu;      // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
+    std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
+                        // dualsense, pad)
     std::string push_keys; // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), one a loop pass
     long frames = -1;      // end after this many frames (-1: until closed)
     long start_at = -1;    // press START at this frame
@@ -158,6 +160,12 @@ bool parse(int argc, char **argv, Options &o) {
         } else if (a == "--native") {
             o.unlocked = false;
             o.fps_given = true;
+        } else if (a == "--device") {
+            const char *v = value("--device");
+            if (v == nullptr) {
+                return false;
+            }
+            o.device = v;
         } else if (a == "--no-settings") {
             o.no_settings = true;
         } else if (a == "--settings") {
@@ -352,6 +360,31 @@ int main(int argc, char **argv) {
         if (SDL_IsGameController(i) != 0) {
             pad = SDL_GameControllerOpen(i);
         }
+    }
+    // The kind of pad that is open (for the Controls page); the device in use starts as the keyboard
+    pm::app::Device pad_device = pm::app::Device::kOtherPad;
+    if (pad != nullptr) {
+        switch (SDL_GameControllerGetType(pad)) {
+        case SDL_CONTROLLER_TYPE_XBOX360:
+        case SDL_CONTROLLER_TYPE_XBOXONE:
+            pad_device = pm::app::Device::kXbox;
+            break;
+        case SDL_CONTROLLER_TYPE_PS4:
+            pad_device = pm::app::Device::kDualShock4;
+            break;
+        case SDL_CONTROLLER_TYPE_PS5:
+            pad_device = pm::app::Device::kDualSense;
+            break;
+        default:
+            break;
+        }
+    }
+    if (!options.device.empty()) { // the device named on the command line is the one in use at the start
+        menu.set_device(options.device == "xbox"        ? pm::app::Device::kXbox
+                        : options.device == "ds4"       ? pm::app::Device::kDualShock4
+                        : options.device == "dualsense" ? pm::app::Device::kDualSense
+                        : options.device == "pad"       ? pm::app::Device::kOtherPad
+                                                        : pm::app::Device::kKeyboard);
     }
 
     const pm::Tables tables = {rom.data()};
@@ -565,6 +598,25 @@ int main(int argc, char **argv) {
                 SDL_Keycode key;
             } names[] = {{"ESC", SDLK_ESCAPE},  {"DOWN", SDLK_DOWN},    {"UP", SDLK_UP},   {"LEFT", SDLK_LEFT},
                          {"RIGHT", SDLK_RIGHT}, {"ENTER", SDLK_RETURN}, {"F11", SDLK_F11}, {"P", SDLK_p}};
+            static const struct {
+                const char *name;
+                SDL_GameControllerButton button;
+            } pad_names[] = {{"PAD_BACK", SDL_CONTROLLER_BUTTON_BACK},
+                             {"PAD_DOWN", SDL_CONTROLLER_BUTTON_DPAD_DOWN},
+                             {"PAD_UP", SDL_CONTROLLER_BUTTON_DPAD_UP},
+                             {"PAD_A", SDL_CONTROLLER_BUTTON_A},
+                             {"PAD_B", SDL_CONTROLLER_BUTTON_B}};
+            for (const auto &n : pad_names) { // a pad's button, as a pad would send it
+                if (name == n.name) {
+                    SDL_Event down = {};
+                    down.type = SDL_CONTROLLERBUTTONDOWN;
+                    down.cbutton.button = static_cast<Uint8>(n.button);
+                    SDL_PushEvent(&down);
+                    SDL_Event up = down;
+                    up.type = SDL_CONTROLLERBUTTONUP;
+                    SDL_PushEvent(&up);
+                }
+            }
             for (const auto &n : names) {
                 if (name == n.name) {
                     SDL_Event down = {};
@@ -588,6 +640,7 @@ int main(int argc, char **argv) {
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
                 const bool down = e.type == SDL_KEYDOWN;
                 const SDL_Keycode k = e.key.keysym.sym;
+                menu.set_device(pm::app::Device::kKeyboard); // the device used last
                 if (down && k == SDLK_F11) {
                     menu.set_borderless(!menu.borderless());
                     apply_display = true;
@@ -632,6 +685,7 @@ int main(int argc, char **argv) {
                 }
             } else if (e.type == SDL_CONTROLLERBUTTONDOWN || e.type == SDL_CONTROLLERBUTTONUP) {
                 const bool down = e.type == SDL_CONTROLLERBUTTONDOWN;
+                menu.set_device(pad_device);
                 if (menu.is_open() || (down && e.cbutton.button == SDL_CONTROLLER_BUTTON_BACK)) {
                     if (down) {
                         pm::app::Command c = pm::app::Command::kNone;
@@ -688,6 +742,9 @@ int main(int argc, char **argv) {
                 }
             } else if (e.type == SDL_CONTROLLERAXISMOTION && !menu.is_open()) {
                 constexpr int kDeadZone = 12000;
+                if (e.caxis.value > kDeadZone || e.caxis.value < -kDeadZone) {
+                    menu.set_device(pad_device); // a stick pushed, not one at rest
+                }
                 if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTX) {
                     stick.left = e.caxis.value < -kDeadZone;
                     stick.right = e.caxis.value > kDeadZone;
@@ -880,14 +937,15 @@ int main(int argc, char **argv) {
         }
     }
     if (!options.push_keys.empty()) {
-        std::printf("menu: %s, page %d, item %zu, display %s, fps %s, volume %d %%, mute %s, filter %s%c",
-                    menu.is_open() ? "open" : "closed", static_cast<int>(menu.page()), menu.selected(),
-                    menu.borderless() ? "borderless fullscreen" : "windowed", menu.unlocked() ? "unlocked" : "native",
-                    menu.volume() * 10, menu.mute() ? "on" : "off",
-                    menu.filter() == 0   ? "off"
-                    : menu.filter() == 1 ? "soft"
-                                         : "warm",
-                    10);
+        std::printf(
+            "menu: %s, page %d, item %zu, display %s, fps %s, volume %d %%, mute %s, filter %s, device %s, shown %s%c",
+            menu.is_open() ? "open" : "closed", static_cast<int>(menu.page()), menu.selected(),
+            menu.borderless() ? "borderless fullscreen" : "windowed", menu.unlocked() ? "unlocked" : "native",
+            menu.volume() * 10, menu.mute() ? "on" : "off",
+            menu.filter() == 0   ? "off"
+            : menu.filter() == 1 ? "soft"
+                                 : "warm",
+            pm::app::device_name(menu.device()), pm::app::device_name(menu.view()), 10);
     }
     if (options.stats) {
         std::printf("sound peak %d%c", stats.peak, 10);

@@ -80,6 +80,9 @@ pm_add_test(test_filter)
 target_link_libraries(test_filter PRIVATE pm_hw)
 add_test(NAME filter COMMAND test_filter)
 
+pm_add_test(test_controls)
+add_test(NAME controls COMMAND test_controls)
+
 pm_add_test(test_interpolator)
 target_link_libraries(test_interpolator PRIVATE pm_hw)
 add_test(NAME interpolator COMMAND test_interpolator ${PM_ROM_FILE} ${PM_FIRMWARE_FILE})

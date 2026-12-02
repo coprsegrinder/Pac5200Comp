@@ -1,13 +1,16 @@
 #pragma once
-// The pause menu of the program (Step 58): Resume, Graphics Options, Help, Exit Game. It knows nothing of SDL: it is
-// told what was pressed (`Command`) and draws itself into a picture of 0x00RRGGBB pixels, so that `tests/test_menu.cpp`
-// can check it. The text is drawn with a 5x7 font of its own (upper case, digits and the usual marks), not with the
-// console's.
+// The pause menu of the program (Step 58): Resume, Graphics Options, Sound, Controls, Help, Exit Game. It knows nothing
+// of SDL: it is told what was pressed (`Command`) and draws itself into a picture of 0x00RRGGBB pixels, so that
+// `tests/test_menu.cpp` can check it. The text is drawn with a 5x7 font of its own (upper case, digits and the usual
+// marks), not with the console's.
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "canvas.hpp"
+#include "controls.hpp"
 
 namespace pm::app {
 
@@ -19,143 +22,6 @@ struct Outcome {
     bool exit = false;            // end the program
     bool display_changed = false; // `Menu::borderless()` changed: apply it to the window
 };
-
-namespace font {
-
-// 5x7 glyphs, one byte a row, bit 4 the leftmost column.
-struct Glyph {
-    char c;
-    std::uint8_t rows[7];
-};
-
-inline const Glyph *glyphs(std::size_t &count) {
-    static const Glyph table[] = {
-        {'A', {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}}, {'B', {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E}},
-        {'C', {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E}}, {'D', {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E}},
-        {'E', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F}}, {'F', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}},
-        {'G', {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F}}, {'H', {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11}},
-        {'I', {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E}}, {'J', {0x07, 0x02, 0x02, 0x02, 0x02, 0x12, 0x0C}},
-        {'K', {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11}}, {'L', {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F}},
-        {'M', {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11}}, {'N', {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11}},
-        {'O', {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}}, {'P', {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10}},
-        {'Q', {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D}}, {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}},
-        {'S', {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E}}, {'T', {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04}},
-        {'U', {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}}, {'V', {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04}},
-        {'W', {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A}}, {'X', {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11}},
-        {'Y', {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04}}, {'Z', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F}},
-        {'0', {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}}, {'1', {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E}},
-        {'2', {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F}}, {'3', {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E}},
-        {'4', {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}}, {'5', {0x1F, 0x10, 0x1E, 0x01, 0x01, 0x11, 0x0E}},
-        {'6', {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E}}, {'7', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08}},
-        {'8', {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E}}, {'9', {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C}},
-        {'.', {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04}}, {',', {0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x08}},
-        {';', {0x00, 0x04, 0x00, 0x00, 0x04, 0x04, 0x08}}, {':', {0x00, 0x04, 0x00, 0x00, 0x00, 0x04, 0x00}},
-        {'-', {0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00}}, {'/', {0x01, 0x01, 0x02, 0x04, 0x08, 0x10, 0x10}},
-        {'(', {0x02, 0x04, 0x08, 0x08, 0x08, 0x04, 0x02}}, {')', {0x08, 0x04, 0x02, 0x02, 0x02, 0x04, 0x08}},
-        {'!', {0x04, 0x04, 0x04, 0x04, 0x04, 0x00, 0x04}}, {'?', {0x0E, 0x11, 0x01, 0x02, 0x04, 0x00, 0x04}},
-        {'*', {0x00, 0x04, 0x15, 0x0E, 0x15, 0x04, 0x00}}, {'+', {0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00}},
-        {'=', {0x00, 0x00, 0x1F, 0x00, 0x1F, 0x00, 0x00}}, {'<', {0x02, 0x04, 0x08, 0x10, 0x08, 0x04, 0x02}},
-        {'>', {0x08, 0x04, 0x02, 0x01, 0x02, 0x04, 0x08}}, {'#', {0x0A, 0x0A, 0x1F, 0x0A, 0x1F, 0x0A, 0x0A}},
-        {'%', {0x18, 0x19, 0x02, 0x04, 0x08, 0x13, 0x03}}, {'\'', {0x04, 0x04, 0x08, 0x00, 0x00, 0x00, 0x00}},
-        {'_', {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x1F}}, {' ', {0, 0, 0, 0, 0, 0, 0}},
-    };
-    count = sizeof table / sizeof table[0];
-    return table;
-}
-
-inline const Glyph *find(char c) {
-    if (c >= 'a' && c <= 'z') {
-        c = static_cast<char>(c - 'a' + 'A');
-    }
-    std::size_t n = 0;
-    const Glyph *g = glyphs(n);
-    for (std::size_t i = 0; i < n; ++i) {
-        if (g[i].c == c) {
-            return &g[i];
-        }
-    }
-    return nullptr; // drawn as a box
-}
-
-constexpr int kAdvance = 6;
-constexpr int kLineHeight = 9;
-
-} // namespace font
-
-// A picture of 0x00RRGGBB pixels the menu draws into.
-struct Canvas {
-    std::uint32_t *pixels = nullptr;
-    int width = 0;
-    int height = 0;
-
-    void put(int x, int y, std::uint32_t colour) const {
-        if (x >= 0 && y >= 0 && x < width && y < height) {
-            pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)] =
-                colour;
-        }
-    }
-    void fill(int x, int y, int w, int h, std::uint32_t colour) const {
-        for (int j = 0; j < h; ++j) {
-            for (int i = 0; i < w; ++i) {
-                put(x + i, y + j, colour);
-            }
-        }
-    }
-    // One character at `scale` times the size of the font; its top left corner at (x, y).
-    void glyph(int x, int y, char c, int scale, std::uint32_t colour) const {
-        const font::Glyph *g = font::find(c);
-        for (int row = 0; row < 7; ++row) {
-            for (int col = 0; col < 5; ++col) {
-                const bool on = g != nullptr ? ((g->rows[row] >> (4 - col)) & 1) != 0
-                                             : (row == 0 || row == 6 || col == 0 || col == 4);
-                if (on) {
-                    fill(x + col * scale, y + row * scale, scale, scale, colour);
-                }
-            }
-        }
-    }
-    void text(int x, int y, const std::string &s, int scale, std::uint32_t colour) const {
-        for (std::size_t i = 0; i < s.size(); ++i) {
-            glyph(x + static_cast<int>(i) * font::kAdvance * scale, y, s[i], scale, colour);
-        }
-    }
-    // The picture darkened to a third (what is behind the menu).
-    void dim() const {
-        for (std::size_t i = 0; i < static_cast<std::size_t>(width) * static_cast<std::size_t>(height); ++i) {
-            const std::uint32_t p = pixels[i];
-            pixels[i] = ((p >> 16 & 0xFF) / 3) << 16 | ((p >> 8 & 0xFF) / 3) << 8 | (p & 0xFF) / 3;
-        }
-    }
-};
-
-// Words of `text` in lines of at most `columns` characters.
-inline std::vector<std::string> wrap(const std::string &text, std::size_t columns) {
-    std::vector<std::string> lines;
-    std::string line, word;
-    const auto flush_word = [&]() {
-        if (word.empty()) {
-            return;
-        }
-        if (!line.empty() && line.size() + 1 + word.size() > columns) {
-            lines.push_back(line);
-            line.clear();
-        }
-        line += (line.empty() ? "" : " ") + word;
-        word.clear();
-    };
-    for (char c : text) {
-        if (c == ' ') {
-            flush_word();
-        } else {
-            word += c;
-        }
-    }
-    flush_word();
-    if (!line.empty()) {
-        lines.push_back(line);
-    }
-    return lines;
-}
 
 class Menu {
   public:
@@ -179,6 +45,12 @@ class Menu {
     // The output filter: 0 off, 1 soft (the default), 2 warm.
     int filter() const { return filter_; }
     void set_filter(int mode) { filter_ = mode < 0 ? 0 : mode > 2 ? 2 : mode; }
+    // Controls: the device used last (the program tells), and the device the Controls page shows (it starts with the
+    // one in use; Left and Right show the others).
+    Device device() const { return device_; }
+    Device view() const { return view_; }
+    void set_device(Device d) { device_ = d; }
+    void set_view(Device d) { view_ = d; }
     void set_unlocked(bool on) { unlocked_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
@@ -193,6 +65,7 @@ class Menu {
         open_ = true;
         page_ = page;
         selected_ = 0;
+        view_ = device_;
     }
 
     Outcome handle(Command command) {
@@ -225,6 +98,11 @@ class Menu {
                     break;
                 case 3:
                     page_ = Page::kControls;
+                    selected_ = 0;
+                    view_ = device_; // the page starts with the device in use
+                    break;
+                case 4:
+                    page_ = Page::kTips;
                     selected_ = 0;
                     break;
                 default:
@@ -279,13 +157,22 @@ class Menu {
             }
             break;
         case Page::kControls:
-        case Page::kTips:
             if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 3;
-            } else if (command == Command::kLeft || command == Command::kRight || command == Command::kUp ||
-                       command == Command::kDown) {
-                page_ = page_ == Page::kControls ? Page::kTips : Page::kControls;
+            } else if (command == Command::kLeft || command == Command::kRight) { // the other devices, round and round
+                std::size_t at = 0;
+                for (std::size_t i = 0; i < kViewedDevices; ++i) {
+                    at = layout_of(view_) == kViewed[i] ? i : at;
+                }
+                at = (at + (command == Command::kRight ? 1 : kViewedDevices - 1)) % kViewedDevices;
+                view_ = kViewed[at];
+            }
+            break;
+        case Page::kTips:
+            if (command == Command::kBack || command == Command::kSelect) {
+                page_ = Page::kMain;
+                selected_ = 4;
             }
             break;
         }
@@ -314,7 +201,8 @@ class Menu {
         case Page::kMain: {
             centred(26, "PAC-MAN", 3, kTitle);
             centred(52, "PAUSED", 2, kText);
-            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND", "HELP", "EXIT GAME"};
+            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS",
+                                                    "HELP",   "EXIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
                 centred(88 + static_cast<int>(i) * 24, items[i], 2, i == selected_ ? kSelected : kText);
                 if (i == selected_) {
@@ -373,31 +261,22 @@ class Menu {
             break;
         }
         case Page::kControls: {
-            centred(22, "HELP: CONTROLS", 2, kTitle);
-            static const char *rows[][2] = {
-                {"MOVE", "ARROW KEYS OR W A S D"},
-                {"START", "ENTER"},
-                {"PAUSE THE GAME", "P"},
-                {"RESET", "BACKSPACE"},
-                {"1 OR 2 PLAYERS", "* (F2 OR KEYPAD *)"},
-                {"GAME LEVEL", "# (F3 OR KEYPAD /)"},
-                {"PLAYER 2 MOVES", "I J K L OR THE SAME STICK"},
-                {"KEYPAD 0-9", "THE DIGIT KEYS"},
-                {"GAMEPAD", "D-PAD/LEFT STICK, START"},
-                {"THIS MENU", "ESCAPE"},
-                {"FULLSCREEN", "F11 (SWITCHES FULLSCREEN/WINDOW)"},
-            };
-            int y = 50;
-            for (const auto &r : rows) {
-                canvas.text(24, y, r[0], 1, kSelected);
-                canvas.text(130, y, r[1], 1, kText);
-                y += font::kLineHeight + 3;
+            const Device shown = layout_of(view_);
+            centred(22, std::string("CONTROLS: ") + device_name(view_), 2, kTitle);
+            const bool in_use = view_ == device_;
+            centred(40, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
+                    in_use ? 0x60FF60 : kDim);
+            int y = 54;
+            for (const controls::Row &r : controls::rows_for(shown)) {
+                canvas.text(24, y + 2, r.action, 1, kSelected);
+                controls::draw_row_parts(canvas, 152, y, r, 2, kText);
+                y += controls::kIcon + 3;
             }
-            centred(h - 36, "LEFT/RIGHT: TIPS   ESC/ENTER: BACK", 1, kDim);
+            centred(h - 36, "LEFT/RIGHT: OTHER DEVICES   ESC/ENTER: BACK", 1, kDim);
             break;
         }
         case Page::kTips: {
-            centred(22, "HELP: TIPS", 2, kTitle);
+            centred(22, "HELP", 2, kTitle);
             static const char *tips[] = {
                 "ON THE TITLE SCREEN PRESS * FOR TWO PLAYERS AND # TO PICK THE START LEVEL, THEN ENTER TO START.",
                 "TWO PLAYERS TAKE TURNS ON ONE STICK; PLAYER 2 CAN USE I J K L.",
@@ -413,16 +292,18 @@ class Menu {
                 }
                 y += 5;
             }
-            centred(h - 36, "LEFT/RIGHT: CONTROLS   ESC/ENTER: BACK", 1, kDim);
+            centred(h - 36, "ESC/ENTER: BACK", 1, kDim);
             break;
         }
         }
     }
 
   private:
-    static constexpr std::size_t kMainItems = 5;
+    static constexpr std::size_t kMainItems = 6;
     static constexpr std::size_t kGraphicsItems = 3;
     static constexpr std::size_t kSoundItems = 4;
+    static constexpr Device kViewed[kViewedDevices] = {Device::kKeyboard, Device::kXbox, Device::kDualShock4,
+                                                       Device::kDualSense};
     bool open_ = false;
     Page page_ = Page::kMain;
     std::size_t selected_ = 0;
@@ -431,7 +312,9 @@ class Menu {
     bool save_failed_ = false;
     int volume_ = 10; // master volume in tenths: the default 100 %
     bool mute_ = false;
-    int filter_ = 1; // the output filter: soft
+    int filter_ = 1;                    // the output filter: soft
+    Device device_ = Device::kKeyboard; // the device used last
+    Device view_ = Device::kKeyboard;   // the device the Controls page shows
 };
 
 } // namespace pm::app

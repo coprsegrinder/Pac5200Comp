@@ -1,0 +1,127 @@
+// The Controls page (Step 64): the device names and layouts, what each device's rows say, and the icons the program
+// draws (their sizes, that each puts pixels where it should and none outside its box).
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+#include "../src/port/app/controls.hpp"
+#include "pm_test.hpp"
+
+using namespace pm::app;
+using namespace pm::app::controls;
+
+namespace {
+
+constexpr int kW = 120, kH = 30;
+constexpr std::uint32_t kBack = 0x123456;
+
+// The pixels a part changes on a canvas of one colour, and the box they lie in.
+struct Drawn {
+    int count = 0, min_x = kW, max_x = -1, min_y = kH, max_y = -1, width = 0;
+};
+
+Drawn draw(const Part &part) {
+    std::vector<std::uint32_t> pixels(kW * kH, kBack);
+    const Canvas canvas{pixels.data(), kW, kH};
+    Drawn d;
+    d.width = draw_part(canvas, 10, 8, part, 0xFFFFFF);
+    for (int y = 0; y < kH; ++y) {
+        for (int x = 0; x < kW; ++x) {
+            if (pixels[static_cast<std::size_t>(y * kW + x)] != kBack) {
+                ++d.count;
+                d.min_x = std::min(d.min_x, x);
+                d.max_x = std::max(d.max_x, x);
+                d.min_y = std::min(d.min_y, y);
+                d.max_y = std::max(d.max_y, y);
+            }
+        }
+    }
+    return d;
+}
+
+} // namespace
+
+PM_TEST(devices_have_names_and_another_pad_is_shown_with_the_xbox_layout) {
+    PM_CHECK(std::strcmp(device_name(Device::kKeyboard), "KEYBOARD") == 0);
+    PM_CHECK(std::strcmp(device_name(Device::kXbox), "XBOX PAD") == 0);
+    PM_CHECK(std::strcmp(device_name(Device::kDualShock4), "DUALSHOCK 4") == 0);
+    PM_CHECK(std::strcmp(device_name(Device::kDualSense), "DUALSENSE") == 0);
+    PM_CHECK(std::strcmp(device_name(Device::kOtherPad), "GAMEPAD") == 0);
+    PM_CHECK(!is_pad(Device::kKeyboard) && is_pad(Device::kXbox) && is_pad(Device::kOtherPad));
+    PM_CHECK(layout_of(Device::kOtherPad) == Device::kXbox && layout_of(Device::kDualSense) == Device::kDualSense);
+    PM_CHECK(&rows_for(Device::kOtherPad) == &rows_for(Device::kXbox));
+}
+
+PM_TEST(every_device_lists_its_controls_and_the_rows_fit_the_page) {
+    for (Device d : {Device::kKeyboard, Device::kXbox, Device::kDualShock4, Device::kDualSense}) {
+        const std::vector<Row> &rows = rows_for(d);
+        PM_CHECK(rows.size() >= 7 && rows.size() <= 10); // 10 rows of 14 pixels fit above the footer
+        for (const Row &r : rows) {
+            PM_CHECK(std::strlen(r.action) > 0 && !r.parts.empty());
+            PM_CHECK(row_width(r, 2) <= 336 - 152 - 12); // from the controls' column to the panel's edge
+        }
+    }
+    PM_CHECK(rows_for(Device::kKeyboard).size() == 10);
+    // the keyboard row of the start is the Enter key, the pads' is the menu button of the pad
+    PM_CHECK(std::strcmp(rows_for(Device::kKeyboard)[1].parts[0].text, "ENTER") == 0);
+    PM_CHECK(std::strcmp(rows_for(Device::kXbox)[1].parts[0].text, "MENU") == 0);
+    PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[1].parts[0].text, "OPTIONS") == 0);
+    PM_CHECK(std::strcmp(rows_for(Device::kDualSense)[2].parts[0].text, "CREATE") == 0);
+    PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[2].parts[0].text, "SHARE") == 0);
+}
+
+PM_TEST(key_caps_and_pills_are_as_wide_as_their_text_and_text_has_margins) {
+    PM_CHECK(part_width(key("P")) == 1 * 6 - 1 + 8);
+    PM_CHECK(part_width(key("BACKSPACE")) == 9 * 6 - 1 + 8);
+    PM_CHECK(part_width(pill("MENU")) == 4 * 6 - 1 + 8);
+    PM_CHECK(part_width(text("OR")) == 2 * 6 - 1 + 8);
+    PM_CHECK(part_width(icon(Kind::kDpad)) == kIcon && part_width(face("A")) == kIcon);
+    for (const Part &p : {key("ENTER"), pill("OPTIONS"), face("B"), icon(Kind::kStick), text("TO")}) {
+        PM_CHECK(draw(p).width == part_width(p)); // the drawing reports the width it has
+    }
+}
+
+PM_TEST(each_icon_draws_inside_its_box_and_not_nothing) {
+    const Part icons[] = {
+        key("F11"),        pill("SHARE"),      face("A"),           face("B"),           face("X"),
+        face("Y"),         icon(Kind::kCross), icon(Kind::kCircle), icon(Kind::kSquare), icon(Kind::kTriangle),
+        icon(Kind::kDpad), icon(Kind::kStick)};
+    for (const Part &p : icons) {
+        const Drawn d = draw(p);
+        PM_CHECK(d.count > 20);
+        PM_CHECK(d.min_x >= 10 && d.max_x < 10 + part_width(p)); // inside the width
+        PM_CHECK(d.min_y >= 8 && d.max_y < 8 + kIcon);           // inside the height of an icon
+    }
+    // the four PlayStation symbols and the four Xbox letters differ from one another
+    std::vector<std::vector<std::uint32_t>> shapes;
+    for (Kind k : {Kind::kCross, Kind::kCircle, Kind::kSquare, Kind::kTriangle}) {
+        shapes.emplace_back(kW * kH, kBack);
+        draw_part({shapes.back().data(), kW, kH}, 10, 8, icon(k), 0xFFFFFF);
+    }
+    for (std::size_t a = 0; a < shapes.size(); ++a) {
+        for (std::size_t b = a + 1; b < shapes.size(); ++b) {
+            PM_CHECK(shapes[a] != shapes[b]);
+        }
+    }
+    std::vector<std::vector<std::uint32_t>> letters;
+    for (const char *l : {"A", "B", "X", "Y"}) {
+        letters.emplace_back(kW * kH, kBack);
+        draw_part({letters.back().data(), kW, kH}, 10, 8, face(l), 0xFFFFFF);
+    }
+    for (std::size_t a = 0; a < letters.size(); ++a) {
+        for (std::size_t b = a + 1; b < letters.size(); ++b) {
+            PM_CHECK(letters[a] != letters[b]);
+        }
+    }
+}
+
+PM_TEST(the_xbox_buttons_have_the_colours_of_the_pad) {
+    const auto centre = [](const char *letter) {
+        std::vector<std::uint32_t> pixels(kW * kH, kBack);
+        draw_part({pixels.data(), kW, kH}, 10, 8, face(letter), 0xFFFFFF);
+        return pixels[static_cast<std::size_t>((8 + 1) * kW + 10 + 5)]; // above the letter, inside the disc
+    };
+    PM_CHECK(centre("A") == 0x4CAF50 && centre("B") == 0xE53935 && centre("X") == 0x1E88E5 && centre("Y") == 0xFDD835);
+}
+
+int main() { return pmt::run_all(); }

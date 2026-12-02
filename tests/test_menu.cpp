@@ -49,12 +49,17 @@ PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say)
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
     menu.handle(Command::kDown);
-    menu.handle(Command::kSelect); // Help
+    menu.handle(Command::kSelect); // Controls
     PM_CHECK(menu.page() == Menu::Page::kControls);
-    menu.handle(Command::kRight);
-    PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Help
+    PM_CHECK(menu.page() == Menu::Page::kTips);
+    menu.handle(Command::kRight); // nothing to turn to: Help is one page
+    PM_CHECK(menu.page() == Menu::Page::kTips);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 4);
     menu.handle(Command::kDown);
     PM_CHECK(menu.handle(Command::kSelect).exit); // Exit Game
 }
@@ -63,7 +68,7 @@ PM_TEST(the_menu_wraps_around_at_both_ends) {
     Menu menu;
     menu.open();
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 4);
+    PM_CHECK(menu.selected() == 5);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
 }
@@ -104,7 +109,8 @@ PM_TEST(commands_do_nothing_while_the_menu_is_closed_and_every_page_draws) {
         PM_CHECK(pixels[0] == 0x808080 &&
                  pixels[336 * 120 + 168] == 0x808080); // a closed menu leaves the picture alone
     }
-    for (Menu::Page page : {Menu::Page::kMain, Menu::Page::kGraphics, Menu::Page::kControls, Menu::Page::kTips}) {
+    for (Menu::Page page :
+         {Menu::Page::kMain, Menu::Page::kGraphics, Menu::Page::kSound, Menu::Page::kControls, Menu::Page::kTips}) {
         menu.show(page);
         PM_CHECK(lit(menu) > 2000);
     }
@@ -163,4 +169,54 @@ PM_TEST(the_sound_page_changes_the_volume_in_tenths_and_the_mute) {
     PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 2);
     menu.handle(Command::kSelect); // the settings stay
     PM_CHECK(menu.volume() == 1 && menu.mute() && menu.filter() == 1);
+}
+
+PM_TEST(the_controls_page_starts_with_the_device_in_use_and_the_others_are_a_press_away) {
+    using pm::app::Device;
+    Menu menu;
+    PM_CHECK(menu.device() == Device::kKeyboard); // the default
+    menu.set_device(Device::kDualShock4);
+    menu.open();
+    for (int i = 0; i < 3; ++i) {
+        menu.handle(Command::kDown);
+    }
+    menu.handle(Command::kSelect); // Controls
+    PM_CHECK(menu.page() == Menu::Page::kControls && menu.view() == Device::kDualShock4);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.view() == Device::kDualSense);
+    menu.handle(Command::kRight); // round: the keyboard
+    PM_CHECK(menu.view() == Device::kKeyboard);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.view() == Device::kXbox);
+    menu.handle(Command::kLeft);
+    menu.handle(Command::kLeft); // round the other way: the last
+    PM_CHECK(menu.view() == Device::kDualSense);
+    PM_CHECK(menu.device() == Device::kDualShock4); // looking does not change the device in use
+    menu.handle(Command::kUp);                      // up and down do nothing here
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.page() == Menu::Page::kControls && menu.view() == Device::kDualSense);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
+    menu.set_device(Device::kOtherPad); // a pad of another make: shown with the Xbox layout, as GAMEPAD
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.view() == Device::kOtherPad);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.view() == Device::kDualShock4); // the next after the Xbox layout
+}
+
+PM_TEST(the_four_devices_draw_four_different_pages) {
+    using pm::app::Device;
+    Menu menu;
+    std::vector<std::vector<std::uint32_t>> pictures;
+    for (Device d : {Device::kKeyboard, Device::kXbox, Device::kDualShock4, Device::kDualSense}) {
+        menu.set_device(d);
+        menu.show(Menu::Page::kControls);
+        pictures.emplace_back(336 * 240, 0x808080);
+        menu.draw({pictures.back().data(), 336, 240});
+    }
+    for (std::size_t a = 0; a < pictures.size(); ++a) {
+        for (std::size_t b = a + 1; b < pictures.size(); ++b) {
+            PM_CHECK(pictures[a] != pictures[b]);
+        }
+    }
 }

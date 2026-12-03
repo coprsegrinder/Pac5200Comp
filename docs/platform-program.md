@@ -9,9 +9,9 @@
 |---|---|
 | Enter / KP Enter, P, Backspace | START, PAUSE, RESET |
 | 0-9, KP 0-9, KP * or F2, KP / or F3 | the keypad (`*`, `#`) |
-| arrow keys or WASD; controller d-pad or left stick | the stick (also for player 2: the players take turns) |
+| arrow keys or WASD; controller d-pad or left stick | the stick (also for player 2, as the players take turns; not with two pads connected) |
 | I, J, K, L | a second stick (player 2) |
-| gamepad: Menu/Options, X/Square, LB/L1, RB/R1, Y/Triangle held 1 s | START, PAUSE, `*`, `#`, RESET (Step 65, `docs/controls-page.md`); a second pad is player 2 |
+| gamepad: Menu/Options, X/Square, LB/L1, RB/R1, Y/Triangle held 1 s | START, PAUSE, `*`, `#`, RESET (Step 65, `docs/controls-page.md`); a second pad is player 2, and then only that pad and I J K L move player 2 |
 | Escape | the pause menu (Step 58) |
 | F11 | borderless fullscreen / windowed |
 
@@ -21,7 +21,7 @@ The window is `336 x 240 x scale`, resizable with an integer scale; sound is 44,
 The program loads the cartridge image (the SHA-256 of F-002 is checked), makes a `Machine` and calls `run_frame(input, key, samples, capacity)` once per frame; the frame's colour values go through `palette_rgb` to a texture; the stick is turned into the pot values by `make_input` (F-408). The machine starts from zero RAM (F-409). The status-line font is built into the library from the user's `5200.rom` at build time (ADR-0010), or taken from `--firmware`.
 
 ## Limits
-Not modelled: the firmware's attract-mode colour rotation, key repeat (a key press is delivered once), the second controller and the buttons (the game reads none), RANDOM exactness over long runs (F-403). No settings file, no fullscreen switch, no recording. The program has been run headless and for a short time with a window and the sound device; interactive play has not been tried here.
+Not modelled: the firmware's attract-mode colour rotation (the screen saver of a paused game is), key repeat (a key press is delivered once), the controller buttons the game does not read, RANDOM exactness over long runs (F-403). No recording.
 
 ## The pause menu and the display (Step 58)
 - **Escape** opens the menu and stops the game and its sound: **Resume**, **Graphics Options**, **Sound** (Step 62), **Controls** (Step 64), **Help**, **Exit Game** (Up/Down or W/S choose, Enter selects, Escape goes back or resumes; a gamepad's d-pad, A, B/Back and Start do the same, its Back button opens the menu). The menu is `src/port/app/menu.hpp` (no SDL, tested by `tests/test_menu.cpp`); it is drawn into the picture with a 5x7 font of its own, so it looks the same in every window size.

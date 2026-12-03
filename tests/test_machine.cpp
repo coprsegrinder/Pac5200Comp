@@ -538,6 +538,13 @@ PM_TEST(the_stick_moves_the_player_in_its_direction) {
              shared.pots[3] == pm::hw::kPotCentre);
     const pm::Input both = pm::hw::make_input(pm::hw::Stick(), 0xFF, &down);
     PM_CHECK(both.pots[0] == pm::hw::kPotCentre && both.pots[3] == pm::hw::kPotHigh);
+    // two pads: the first stick does not move player 2, whether the second one is moved or not
+    const pm::hw::Stick centred;
+    const pm::Input apart = pm::hw::make_input(left, 0xFF, &centred, false);
+    PM_CHECK(apart.pots[0] == pm::hw::kPotLow && apart.pots[2] == pm::hw::kPotCentre &&
+             apart.pots[3] == pm::hw::kPotCentre);
+    const pm::Input own = pm::hw::make_input(left, 0xFF, &down, false);
+    PM_CHECK(own.pots[0] == pm::hw::kPotLow && own.pots[2] == pm::hw::kPotCentre && own.pots[3] == pm::hw::kPotHigh);
 }
 
 PM_TEST(the_firmwares_screen_saver_rotates_the_colours_of_a_game_left_paused) {

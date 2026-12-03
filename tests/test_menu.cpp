@@ -21,6 +21,12 @@ unsigned lit(const Menu &menu) { // pixels of a page that differ from the pictur
     return n;
 }
 
+std::vector<std::uint32_t> picture(const Menu &menu) {
+    std::vector<std::uint32_t> pixels(336 * 240, 0x808080);
+    menu.draw({pixels.data(), 336, 240});
+    return pixels;
+}
+
 } // namespace
 
 PM_TEST(the_menu_opens_on_resume_and_borderless_fullscreen_is_the_default) {
@@ -219,4 +225,23 @@ PM_TEST(the_four_devices_draw_four_different_pages) {
             PM_CHECK(pictures[a] != pictures[b]);
         }
     }
+}
+
+PM_TEST(the_controls_page_swaps_the_pads_only_when_there_are_two) {
+    Menu menu;
+    menu.show(Menu::Page::kControls);
+    menu.set_pads(1, 0);
+    menu.handle(Command::kDown); // one pad: nothing to choose, Enter goes back
+    PM_CHECK(menu.selected() == 0);
+    PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain);
+    menu.show(Menu::Page::kControls);
+    menu.set_pads(2, 0);
+    const std::vector<std::uint32_t> plain = picture(menu);
+    PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain); // Enter goes back as before
+    menu.show(Menu::Page::kControls);
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 1 && picture(menu) != plain);
+    PM_CHECK(menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kControls); // stays on the page
+    menu.set_pads(1, 0);                                                                       // a pad is unplugged
+    PM_CHECK(menu.selected() == 0 && !menu.handle(Command::kSelect).swap_pads);
 }

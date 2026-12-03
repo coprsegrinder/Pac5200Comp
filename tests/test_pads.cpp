@@ -153,6 +153,19 @@ PM_TEST(a_button_held_as_the_menu_closes_waits_to_be_let_go) {
     }
 }
 
+PM_TEST(the_two_places_can_be_swapped_and_each_pad_takes_what_it_holds) {
+    Pads pads;
+    PM_CHECK(!pads.swap_places()); // none
+    pads.connect(7);
+    PM_CHECK(!pads.swap_places() && pads.place_of(7) == 0); // one: nothing to swap
+    pads.connect(8);
+    pads.set(0, PadInput::kDpadLeft, true, true);
+    PM_CHECK(pads.swap_places());
+    PM_CHECK(pads.place_of(8) == 0 && pads.place_of(7) == 1);
+    PM_CHECK(!pads.stick(0).left && pads.stick(1).left);
+    PM_CHECK(pads.swap_places() && pads.place_of(7) == 0 && pads.stick(0).left && !pads.stick(1).left);
+}
+
 PM_TEST(either_holds_what_one_of_two_sticks_holds) {
     const pm::hw::Stick a{true, false, false, false}, b{false, false, false, true};
     PM_CHECK(is(either(a, b), true, false, false, true));

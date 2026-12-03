@@ -6,10 +6,11 @@
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; //
-// arrow keys or WASD = the stick (IJKL for player 2 as well: the first stick serves both); Escape opens the menu.
+// arrow keys or WASD = the stick (it serves player 2 too, unless two pads are connected; IJKL is player 2's); Escape
+// opens the menu.
 // Gamepads
-// (`pads.hpp`): the d-pad or left stick moves, a second pad is player 2; Menu/Options START, X/Square PAUSE, LB/L1 `*`,
-// RB/R1 `#`, Y/Triangle held a second RESET, View/Share/Create the menu.
+// (`pads.hpp`): the d-pad or left stick moves; with a second pad, player 2 is on that pad (and IJKL) only. Menu/Options
+// START, X/Square PAUSE, LB/L1 `*`, RB/R1 `#`, Y/Triangle held a second RESET, View/Share/Create the menu.
 // `--frames N` ends after N frames, `--start-at N` presses START at frame N, `--screenshot` saves the last frame,
 // `--headless` uses no window and no sound device (for tests).
 #define SDL_MAIN_HANDLED
@@ -63,7 +64,8 @@ struct Options {
                         // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
     // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
-    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value work SDL's virtual pads (n counts the plugged ones from 1)
+    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play) work SDL's virtual pads (n counts
+    // the plugged ones from 1)
     std::string push_keys;
     long frames = -1;     // end after this many frames (-1: until closed)
     long start_at = -1;   // press START at this frame
@@ -582,6 +584,8 @@ int main(int argc, char **argv) {
             SDL_ClearQueuedAudio(audio);
         }
     };
+    SDL_JoystickID last_pad = -1; // the pad whose button or stick was used last
+    const auto tell_pads = [&]() { menu.set_pads(pads.connected(), pads.place_of(last_pad)); };
     // Opens the controller of SDL's device `index` when a place is free for it.
     const auto add_pad = [&](int index) {
         if (SDL_IsGameController(index) == 0 || pads.connected() == pm::app::Pads::kPlaces ||
@@ -621,9 +625,25 @@ int main(int argc, char **argv) {
         if (pads.connected() == 0 && pm::app::is_pad(menu.device())) {
             menu.set_device(pm::app::Device::kKeyboard);
         }
+        if (!menu.is_open() && machine.in_game()) { // a player may have lost the pad: the game waits
+            open_menu();
+            if (!options.push_keys.empty()) {
+                std::printf("paused: pad unplugged%c", 10);
+            }
+        }
     };
     const auto menu_command = [&](pm::app::Command command) {
+        tell_pads();
         const pm::app::Outcome outcome = menu.handle(command);
+        if (outcome.swap_pads && pads.swap_places()) {
+            std::swap(controllers[0], controllers[1]);
+            std::swap(pad_kinds[0], pad_kinds[1]);
+            tell_pads();
+            if (!options.push_keys.empty()) {
+                std::printf("pads swapped: 1 %s 2 %s%c", pm::app::device_name(pad_kinds[0]),
+                            pm::app::device_name(pad_kinds[1]), 10);
+            }
+        }
         apply_display = apply_display || outcome.display_changed;
         if (outcome.exit) {
             running = false;
@@ -742,7 +762,7 @@ int main(int argc, char **argv) {
         if (pushed < options.push_keys.size()) { // the next key of `--push`, as the keyboard would send it
             const std::size_t end = std::min(options.push_keys.find(',', pushed), options.push_keys.size());
             const std::string name = options.push_keys.substr(pushed, end - pushed);
-            pushed = end + 1;
+            pushed = name == "WAIT_PLAY" && !machine.in_play() ? pushed : end + 1;
             if (name == "SHOW") {
                 show_sticks();
             } else {
@@ -852,6 +872,7 @@ int main(int argc, char **argv) {
                     continue; // a third pad
                 }
                 menu.set_device(place < 0 ? pm::app::Device::kOtherPad : pad_kinds[place]);
+                last_pad = place < 0 ? last_pad : e.cbutton.which;
                 place = place < 0 ? 0 : place;
                 const bool was_open = menu.is_open();
                 const pm::app::PadInput input = pad_input(e.cbutton.button);
@@ -904,6 +925,7 @@ int main(int argc, char **argv) {
                 const bool high = e.caxis.value > pm::app::Pads::kDeadZone;
                 if (!menu.is_open() && (low || high)) {
                     menu.set_device(pad_kinds[place]); // a stick pushed, not one at rest
+                    last_pad = e.caxis.which;
                 }
                 // followed while the menu is open too: a stick held as it closes waits to be let go
                 pads.set(place, x ? pm::app::PadInput::kStickLeft : pm::app::PadInput::kStickUp, low, !menu.is_open());
@@ -911,6 +933,7 @@ int main(int argc, char **argv) {
                          !menu.is_open());
             }
         }
+        tell_pads();
         settings_sync();
         if (apply_display) {
             apply_display = false;
@@ -984,9 +1007,10 @@ int main(int argc, char **argv) {
             const pm::hw::Stick first = pm::app::either(stick, pads.stick(0));
             const pm::hw::Stick second = pm::app::either(stick2, pads.stick(1));
             given1 = first;
-            given2 = second;
+            const bool share = pads.connected() < pm::app::Pads::kPlaces; // two pads: each player their own
+            given2 = pm::hw::second_port(first, &second, share);
             const std::size_t n =
-                machine.run_frame(pm::hw::make_input(first, key, &second), key, samples.data(), samples.size());
+                machine.run_frame(pm::hw::make_input(first, key, &second, share), key, samples.data(), samples.size());
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
             stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
             last_death_phase = machine.ram().death_phase;

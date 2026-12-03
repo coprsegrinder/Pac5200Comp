@@ -9,6 +9,8 @@ The keys or buttons of the **device used last**, each with an icon the program d
 - a DualShock 4 and a DualSense: the PlayStation symbols (cross, circle), the pills OPTIONS and SHARE (DualShock 4) or CREATE (DualSense);
 - another pad (SDL's other types): called GAMEPAD and shown with the Xbox layout.
 
+**Swap player 1 and 2 pads** (under the rows; your decision after testing Step 65): with two pads, Up or Down chooses the line and Enter (A, Cross) exchanges the pads' places, until the program is closed or a pad is unplugged and another takes its place. With fewer than two pads the line is greyed. With two pads, the line under the title says which player the pad pressed last is, which also tells two pads of one kind apart.
+
 Left and Right show the other devices, round and round; a line under the title says whether the page shows the device in use. Looking does not change the device in use; pressing a key or button on a device does.
 
 ## What a pad does (Step 65)
@@ -29,11 +31,12 @@ Your decisions at Step 65: this layout; the keypad digits are not on the pad (th
 
 ## Two pads, plugging in and out, held buttons (`src/port/app/pads.hpp`)
 - The first pad plugged in takes place 1, the next place 2; a third waits and takes a place that comes free. Pads may be plugged in or out at any time. Unplugging lets go of everything that pad held; the other pad keeps its place.
-- The pad in place 1 moves player 1, the pad in place 2 player 2. **A pad that is the only one connected is the first stick**, whichever place it has: the first stick serves both players, as the keyboard's arrows do. With two pads, player 2 can still be moved by pad 1 as well (the same rule).
+- The pad in place 1 moves player 1, the pad in place 2 player 2. **With two pads, player 2 is moved only by the second pad and the keys I, J, K, L**; pad 1, the arrows and W A S D move player 1 alone (your decision after testing Step 65). **A pad that is the only one connected is the first stick**, whichever place it has: the first stick serves both players, as the keyboard's arrows do.
 - Both pads send the same keys and both drive the menu.
 - Keyboard and pads work together: a direction held on either counts.
 - When the menu closes, a pad's button or direction still held does nothing until it is let go. A keyboard key held across the menu likewise: key repeats are ignored in the game.
-- Unplugging during play does not pause the game.
+- **Which pad is which:** connection order. Pads already connected at the start come in the order Windows and SDL report them, which the program does not control; the swap above corrects it.
+- Unplugging a pad while a game is running (from START to its game over) opens the pause menu.
 
 ## How the device is found
 Any key: the keyboard. A pad's button, or a stick pushed past the dead zone (12,000 of 32,767): the pad's kind from `SDL_GameControllerGetType` (Xbox 360 / One, PS4, PS5; any other type: GAMEPAD). With two pads, the page shows the one used last. For tests and pictures: `--device keyboard|xbox|ds4|dualsense|pad` names the device in use at the start; `--push PAD_BACK,PAD_DOWN,PAD_UP,PAD_A,PAD_B` feeds a pad's buttons; `--push VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:button, VPAD_UP:n:button, VPAD_AXIS:n:x|y:value, WAIT, SHOW` works SDL's virtual pads (real plug-in and input events); `--show-menu controls` draws the page.
@@ -42,4 +45,4 @@ Any key: the keyboard. A pad's button, or a stick pushed past the dead zone (12,
 `test_menu`, `test_controls`, `test_pads`, the program tests `app_controls_*` and `app_pads_*` (virtual pads), hand mutations, pictures of the pages.
 
 ## Limits
-**Not tried with a real pad by a program**: virtual pads carry the makers' identification numbers but are not the real devices (over USB or Bluetooth); that is the user's test. The icons are 11 pixels high in the 336 x 240 picture, drawn from rectangles and discs, not the makers' artwork.
+The automatic tests use SDL's virtual pads, which carry the makers' identification numbers but are not the real devices; the user's test with their pads passed (2026-12-03, before the swap and the pause on unplugging). The icons are 11 pixels high in the 336 x 240 picture, drawn from rectangles and discs, not the makers' artwork.

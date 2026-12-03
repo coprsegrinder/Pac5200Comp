@@ -4,12 +4,16 @@
 //
 //   * Both pads send the same keypad keys: START, `*` (LB/L1), `#` (RB/R1), PAUSE (X/Square), RESET (Y/Triangle, held
 //     for a second so that it is not pressed by accident).
-//   * The first pad's stick is player 1's and the second pad's is player 2's. A pad that is the only one connected is
-//     the first stick, whichever place it has (the game gives the first stick to both players).
+//   * The first pad's stick is player 1's and the second pad's is player 2's; with both connected, player 2 is not
+//   moved
+//     by player 1's pad or keys. A pad that is the only one connected is the first stick, whichever place it has (and
+//     the first stick then serves both players).
+//   * The two places can be exchanged (`swap_places`, the Controls page): each pad takes what it holds with it.
 //   * A button or direction held while the menu closes does nothing in the game until it is let go (`hold_off`).
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include "pm/hw/controls.hpp"
 
@@ -63,6 +67,15 @@ class Pads {
             place_[at] = Place();
         }
         return at;
+    }
+
+    // Player 1's pad becomes player 2's and the other way round; only with two pads. Returns whether it was done.
+    bool swap_places() {
+        if (connected() != kPlaces) {
+            return false;
+        }
+        std::swap(place_[0], place_[1]);
+        return true;
     }
 
     int place_of(int id) const {

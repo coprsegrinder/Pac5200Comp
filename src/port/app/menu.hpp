@@ -21,6 +21,7 @@ struct Outcome {
     bool resume = false;          // close the menu and go on with the game
     bool exit = false;            // end the program
     bool display_changed = false; // `Menu::borderless()` changed: apply it to the window
+    bool swap_pads = false;       // exchange player 1's and player 2's pads
 };
 
 class Menu {
@@ -51,6 +52,15 @@ class Menu {
     Device view() const { return view_; }
     void set_device(Device d) { device_ = d; }
     void set_view(Device d) { view_ = d; }
+    // The program tells how many pads are connected and the place (0 or 1) of the one pressed last, -1 for none: the
+    // Controls page offers to swap two pads and says which player's the pressed one is.
+    void set_pads(int connected, int last_place) {
+        pads_ = connected;
+        last_place_ = last_place;
+        if (page_ == Page::kControls && pads_ < 2) {
+            selected_ = 0; // nothing left to swap
+        }
+    }
     void set_unlocked(bool on) { unlocked_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
@@ -157,7 +167,12 @@ class Menu {
             }
             break;
         case Page::kControls:
-            if (command == Command::kBack || command == Command::kSelect) {
+            // two items: 0 (the page itself: Enter goes back) and, with two pads, 1 (the swap)
+            if ((command == Command::kUp || command == Command::kDown) && pads_ >= 2) {
+                selected_ = 1 - selected_;
+            } else if (command == Command::kSelect && selected_ == 1) {
+                out.swap_pads = true;
+            } else if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 3;
             } else if (command == Command::kLeft || command == Command::kRight) { // the other devices, round and round
@@ -264,22 +279,33 @@ class Menu {
             const Device shown = layout_of(view_);
             centred(22, std::string("CONTROLS: ") + device_name(view_), 2, kTitle);
             const bool in_use = view_ == device_;
-            centred(40, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
-                    in_use ? 0x60FF60 : kDim);
+            if (pads_ >= 2 && last_place_ >= 0 && is_pad(device_)) { // also tells two pads of one kind apart
+                centred(40, "THE PAD PRESSED LAST IS PLAYER " + std::to_string(last_place_ + 1) + "'S", 1, 0x60FF60);
+            } else {
+                centred(40, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
+                        in_use ? 0x60FF60 : kDim);
+            }
             int y = 54;
             for (const controls::Row &r : controls::rows_for(shown)) {
                 canvas.text(24, y + 2, r.action, 1, kSelected);
                 controls::draw_row_parts(canvas, 152, y, r, 2, kText);
                 y += controls::kIcon + 3;
             }
-            centred(h - 36, "LEFT/RIGHT: OTHER DEVICES   ESC/ENTER: BACK", 1, kDim);
+            if (pads_ >= 2) {
+                centred(197, selected_ == 1 ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
+                        selected_ == 1 ? kSelected : kText);
+                centred(h - 25, "UP/DOWN: SWAP  LEFT/RIGHT: DEVICES  ESC: BACK", 1, kDim);
+            } else {
+                centred(197, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, 0x606070);
+                centred(h - 25, "LEFT/RIGHT: OTHER DEVICES   ESC/ENTER: BACK", 1, kDim);
+            }
             break;
         }
         case Page::kTips: {
             centred(22, "HELP", 2, kTitle);
             static const char *tips[] = {
                 "ON THE TITLE SCREEN PRESS * FOR TWO PLAYERS AND # TO PICK THE START LEVEL, THEN ENTER TO START.",
-                "TWO PLAYERS TAKE TURNS ON ONE STICK; PLAYER 2 CAN USE I J K L OR A SECOND PAD.",
+                "TWO PLAYERS TAKE TURNS ON ONE STICK. WITH TWO PADS, PLAYER 2 USES THE SECOND ONE (OR I J K L).",
                 "P PAUSES THE GAME; AFTER A LONG PAUSE THE COLOURS CYCLE, AS ON THE CONSOLE (SCREEN SAVER).",
                 "RESET RESTARTS THE GAME; ESCAPE (THIS MENU) STOPS EVERYTHING UNTIL YOU RESUME.",
                 "THE PICTURE IS THE ORIGINAL'S, SCALED UP SHARP WITHOUT CHANGING ITS SHAPE.",
@@ -315,6 +341,8 @@ class Menu {
     int filter_ = 1;                    // the output filter: soft
     Device device_ = Device::kKeyboard; // the device used last
     Device view_ = Device::kKeyboard;   // the device the Controls page shows
+    int pads_ = 0;                      // pads connected
+    int last_place_ = -1;               // the place of the pad pressed last
 };
 
 } // namespace pm::app

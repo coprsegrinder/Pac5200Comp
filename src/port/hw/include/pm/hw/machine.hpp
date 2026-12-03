@@ -72,6 +72,8 @@ class Machine {
                ram_.board_cleared == 0 && ram_.death_phase == 0 && !in_intermission_;
     }
     bool on_title() const { return ram_.title_state != 0; }
+    // A game is running, from START to its game over, the labels, jingle and deaths included.
+    bool in_game() const { return started() && !on_title(); }
     // Plays intermission 1, 2 or 3 now: the board counts as cleared on the level that has that intermission (1, 4 or
     // 8), so the game's own board-clear sequence runs and then the movie. Only in play (`in_play`); the timing shadow
     // is switched off (the state no longer follows the original's). Returns whether it was started.

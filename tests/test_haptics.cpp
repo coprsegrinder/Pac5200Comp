@@ -3,6 +3,8 @@
 #include "pm_test.hpp"
 
 using pm::app::at_level;
+using pm::app::ds5_rumble_report;
+using pm::app::Ds5Report;
 using pm::app::Haptics;
 using pm::app::HapticsSnapshot;
 using pm::app::Rumble;
@@ -133,6 +135,9 @@ PM_TEST(with_two_pads_only_the_pad_of_the_player_in_turn_rumbles) {
     PM_CHECK(pad_rumbles(0, 0, 2) && !pad_rumbles(1, 0, 2));
     PM_CHECK(!pad_rumbles(0, 1, 2) && pad_rumbles(1, 1, 2));
     PM_CHECK(pad_rumbles(0, 1, 1) && pad_rumbles(1, 0, 1)); // a single pad serves both players
+    // the keyboard is player 1: neither of two pads on its turn, both on player 2's; a single pad as always
+    PM_CHECK(!pad_rumbles(0, 0, 2, true) && !pad_rumbles(1, 0, 2, true));
+    PM_CHECK(pad_rumbles(0, 1, 2, true) && pad_rumbles(1, 1, 2, true) && pad_rumbles(0, 0, 1, true));
 }
 
 PM_TEST(a_change_of_turn_stops_what_the_last_turn_started) {
@@ -144,6 +149,84 @@ PM_TEST(a_change_of_turn_stops_what_the_last_turn_started) {
     HapticsSnapshot other = quiet();
     other.player = 1;
     PM_CHECK(h.step(other) == Rumble());
+}
+
+namespace {
+
+using pm::app::Colour;
+using pm::app::pad_colour;
+using pm::app::Standing;
+
+} // namespace
+
+PM_TEST(the_light_is_yellow_blue_while_a_ghost_is_and_white_for_a_ghost_eaten) {
+    Haptics h;
+    PM_CHECK(h.colour() == pm::app::kLightYellow);
+    h.step(quiet());
+    HapticsSnapshot s = quiet();
+    s.frightened = true;
+    h.step(s);
+    PM_CHECK(h.colour() == pm::app::kLightBlue);
+    s.eaten[0] = true;
+    for (int i = 0; i < 12; ++i) {
+        h.step(s);
+        PM_CHECK(h.colour() == pm::app::kLightWhite);
+    }
+    h.step(s);
+    PM_CHECK(h.colour() == pm::app::kLightBlue);
+    h.step(quiet());
+    PM_CHECK(h.colour() == pm::app::kLightYellow);
+}
+
+PM_TEST(a_death_is_red_and_fades_back_to_yellow) {
+    Haptics h;
+    h.step(quiet());
+    HapticsSnapshot s = quiet();
+    s.dying = true;
+    h.step(s);
+    PM_CHECK((h.colour() == Colour{255, 0, 0}));
+    int last = 0;
+    for (int i = 1; i < 80; ++i) {
+        h.step(s);
+        PM_CHECK(h.colour().r == 255 && h.colour().b == 0 && h.colour().g >= last);
+        last = h.colour().g;
+        PM_CHECK(i > 50 || last == 0); // held red before it fades
+    }
+    PM_CHECK(last > 180);
+    h.step(s);
+    PM_CHECK(h.colour() == pm::app::kLightYellow);
+    h.step(quiet());
+    h.step(s);
+    h.rest();
+    PM_CHECK(h.colour() == pm::app::kLightYellow);
+}
+
+PM_TEST(the_waiting_players_light_is_dark_and_the_menu_dims_both) {
+    const Colour red = {255, 0, 0};
+    PM_CHECK(pad_colour(Standing::kPlaying, red, 0, 0, 2) == red);
+    PM_CHECK(pad_colour(Standing::kPlaying, red, 1, 0, 2) == Colour());
+    PM_CHECK(pad_colour(Standing::kPlaying, red, 0, 1, 2) == Colour());
+    PM_CHECK(pad_colour(Standing::kPlaying, red, 1, 0, 1) == red); // a single pad serves both
+    PM_CHECK(pad_colour(Standing::kGamePaused, red, 0, 0, 2) == pm::app::kLightPaused);
+    PM_CHECK(pad_colour(Standing::kGamePaused, red, 1, 0, 2) == Colour());
+    PM_CHECK(pad_colour(Standing::kMenu, red, 1, 0, 2) == pm::app::kLightPaused);
+    PM_CHECK(pad_colour(Standing::kTitle, red, 1, 0, 2) == pm::app::kLightYellow);
+}
+
+PM_TEST(the_light_bar_setting_is_off_light_or_heavy) {
+    const Colour c = {200, 100, 40};
+    PM_CHECK(at_level(c, 0) == Colour());
+    PM_CHECK((at_level(c, 1) == Colour{70, 35, 14}));
+    PM_CHECK(at_level(c, 2) == c);
+}
+
+PM_TEST(a_dualsense_report_carries_both_motors_and_is_empty_to_stop) {
+    const Ds5Report on = ds5_rumble_report(Rumble{230, 255});
+    PM_CHECK(on[0] == 0x03 && on[2] == 255 && on[3] == 230);
+    for (std::size_t i = 4; i < on.size(); ++i) {
+        PM_CHECK(on[i] == 0); // no light or other order goes with it
+    }
+    PM_CHECK(ds5_rumble_report(Rumble()) == Ds5Report{});
 }
 
 int main() { return pmt::run_all(); }

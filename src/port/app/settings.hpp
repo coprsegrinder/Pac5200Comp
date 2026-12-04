@@ -17,6 +17,7 @@ struct Settings {
     bool mute = false;
     int filter = 1;    // output filter: 0 off, 1 soft (the default), 2 warm
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
+    int light_bar = 2; // a PlayStation pad's light bar: 0 off, 1 light, 2 heavy (the default)
 };
 
 // Which settings a text really gave (a line that was not understood is not one of them).
@@ -27,6 +28,7 @@ struct SettingsGiven {
     bool mute = false;
     bool filter = false;
     bool vibration = false;
+    bool light_bar = false;
 };
 
 namespace settings_detail {
@@ -96,6 +98,11 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.vibration = value == "off" ? 0 : value == "light" ? 1 : 2;
                 given.vibration = true;
             }
+        } else if (key == "light_bar") {
+            if (value == "off" || value == "light" || value == "heavy") {
+                settings.light_bar = value == "off" ? 0 : value == "light" ? 1 : 2;
+                given.light_bar = true;
+            }
         } else if (key == "mute") {
             if (value == "on" || value == "off") {
                 settings.mute = value == "on";
@@ -122,6 +129,10 @@ inline std::string format_settings(const Settings &settings) {
            "\n" + "vibration=" +
            (settings.vibration == 0   ? "off"
             : settings.vibration == 1 ? "light"
+                                      : "heavy") +
+           "\n" + "light_bar=" +
+           (settings.light_bar == 0   ? "off"
+            : settings.light_bar == 1 ? "light"
                                       : "heavy") +
            "\n";
 }

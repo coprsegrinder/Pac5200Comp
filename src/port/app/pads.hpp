@@ -9,6 +9,8 @@
 //     by player 1's pad or keys. A pad that is the only one connected is the first stick, whichever place it has (and
 //     the first stick then serves both players).
 //   * The two places can be exchanged (`swap_places`, the Controls page): each pad takes what it holds with it.
+//   * Whoever pressed START is player 1 (`route`): a pad by taking the first place, the keyboard by keeping the pads
+//     away from player 1 in a two-player game.
 //   * A button or direction held while the menu closes does nothing in the game until it is let go (`hold_off`).
 #include <array>
 #include <cstddef>
@@ -182,6 +184,33 @@ class Pads {
 // Two sticks together: a direction either holds.
 inline pm::hw::Stick either(const pm::hw::Stick &a, const pm::hw::Stick &b) {
     return {a.left || b.left, a.right || b.right, a.up || b.up, a.down || b.down};
+}
+
+// Who pressed the START of the game being played (unknown: nobody did, or that pad is gone).
+enum class Starter : std::uint8_t { kUnknown, kKeyboard, kPad };
+
+// What the two controller ports are given (`second` goes through `pm::hw::second_port` with `share`).
+struct Sticks {
+    pm::hw::Stick first;
+    pm::hw::Stick second;
+    bool share = true;
+};
+
+// `keys` and `keys2` are the keyboard's two sticks, `pad1` and `pad2` those of `Pads::stick`. In a two-player game the
+// starter is player 1:
+//   * the keyboard with pads connected: the pads do not move player 1; every pad moves player 2, and so do the keys;
+//   * a single pad (it has the first place): the keys do not move player 1; player 2 is moved by the pad or the keys.
+// Otherwise: the first stick is the keys and pad 1, the second `keys2` and pad 2, and with fewer than two pads the first
+// serves both players.
+inline Sticks route(Starter starter, bool two_players, int connected, const pm::hw::Stick &keys,
+                    const pm::hw::Stick &keys2, const pm::hw::Stick &pad1, const pm::hw::Stick &pad2) {
+    if (two_players && starter == Starter::kKeyboard && connected > 0) {
+        return {keys, either(either(keys, keys2), either(pad1, pad2)), false};
+    }
+    if (two_players && starter == Starter::kPad && connected == 1) {
+        return {pad1, either(either(keys, keys2), pad1), false};
+    }
+    return {either(keys, pad1), either(keys2, pad2), connected < Pads::kPlaces};
 }
 
 } // namespace pm::app

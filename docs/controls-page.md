@@ -9,7 +9,7 @@ The keys or buttons of the **device used last**, each with an icon the program d
 - a DualShock 4 and a DualSense: the PlayStation symbols (cross, circle), the pills OPTIONS and SHARE (DualShock 4) or CREATE (DualSense);
 - another pad (SDL's other types): called GAMEPAD and shown with the Xbox layout.
 
-**Vibration** (under the rows, Step 66, `docs/vibration.md`): Off, Light or Heavy, greyed when no pad can rumble.
+**Vibration** (under the rows, Step 66, `docs/vibration.md`): Off, Light or Heavy, greyed when no pad can rumble. **Light Bar** under it (Step 67, `docs/light-bar.md`): Off, Light or Heavy, greyed without a DualShock 4 or DualSense.
 
 **Swap player 1 and 2 pads** (under it; your decision after testing Step 65): with two pads, Up or Down chooses the line and Enter (A, Cross) exchanges the pads' places, until the program is closed or a pad is unplugged and another takes its place. With fewer than two pads the line is greyed. With two pads, the line under the title says which player the pad pressed last is, which also tells two pads of one kind apart.
 
@@ -37,7 +37,8 @@ Your decisions at Step 65: this layout; the keypad digits are not on the pad (th
 - Both pads send the same keys and both drive the menu.
 - Keyboard and pads work together: a direction held on either counts.
 - When the menu closes, a pad's button or direction still held does nothing until it is let go. A keyboard key held across the menu likewise: key repeats are ignored in the game.
-- **Which pad is which:** connection order. Pads already connected at the start come in the order Windows and SDL report them, which the program does not control; the swap above corrects it.
+- **Whoever starts the game is player 1** (your decision, Step 67): when the second pad's START is pressed, the two pads change places before the game begins. A game started from the keyboard leaves the places as they are; if it is a two-player game and a pad is connected, the pads do not move player 1: every pad (and the keys) moves player 2. With a single pad that started a two-player game, the keys do not move player 1.
+- **Which pad is which until then:** connection order. Pads already connected at the start come in the order Windows and SDL report them, which the program does not control; the swap above corrects it.
 - Unplugging a pad while a game is running (from START to its game over) opens the pause menu.
 
 ## How the device is found

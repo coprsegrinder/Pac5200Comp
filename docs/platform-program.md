@@ -44,3 +44,6 @@ The pause menu has a Sound page (after Graphics Options): master volume 0-100 % 
 
 ## Vibration (Step 66)
 The pads rumble with the game's events; the setting is on the Controls page and in the settings file (`docs/vibration.md`).
+
+## Light bar (Step 67)
+The light bar of a PlayStation pad follows the game; the setting is on the Controls page and in the settings file (`docs/light-bar.md`). Also from this step: whoever presses START is player 1 (`docs/controls-page.md`), and a DualSense is rumbled with the program's own report (`docs/vibration.md`).

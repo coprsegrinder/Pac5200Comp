@@ -1,5 +1,6 @@
 #pragma once
-// What the pads' two rumble motors do while the game is played (Step 66, docs/vibration.md). After each frame of the
+// What the pads' two rumble motors and the light bar of a PlayStation pad do while the game is played (Steps 66 and
+// 67, docs/vibration.md, docs/light-bar.md). After each frame of the
 // game the program takes a small snapshot of the game's state; the events are found in the changes (a power pellet, a
 // ghost eaten, Pac-Man caught, the extra life, a board cleared) and each gives the motors a short effect. The game is
 // only read, never written. Effects are counted in frames of the game, so nothing runs on while the game stands still.
@@ -18,6 +19,7 @@ struct HapticsSnapshot {
     bool dying = false;          // Pac-Man has been caught
     bool extra_life = false;     // that player has had the extra life
     bool board_cleared = false;  // the last dot is gone
+    bool frightened = false;     // a ghost is blue
 };
 
 // The motors' strengths, 0 to 255: `strong` is the big low motor, `weak` the small high one.
@@ -44,6 +46,20 @@ constexpr std::array<HapticEffect, static_cast<std::size_t>(HapticEvent::kCount)
     {220, 220, 44}, // the board cleared
 }};
 
+// A DualSense's motors are driven by the program's own report (SDL's "effects" layout, 47 bytes) in the pad's older
+// rumble mode at full strength: SDL's own order uses the newer mode on current firmware, which is much lighter than a
+// DualShock 4. All zero: the motors stop. Such an order does not run out by itself.
+using Ds5Report = std::array<std::uint8_t, 47>;
+inline Ds5Report ds5_rumble_report(Rumble r) {
+    Ds5Report report{};
+    if (r != Rumble()) {
+        report[0] = 0x03; // rumble emulation on, audio haptics off
+        report[2] = r.weak;   // the right motor
+        report[3] = r.strong; // the left one
+    }
+    return report;
+}
+
 constexpr int kVibrationLevels = 3; // the setting: 0 off, 1 light, 2 heavy
 constexpr int kLightPercent = 40;   // light: this much of heavy
 
@@ -54,8 +70,54 @@ inline Rumble at_level(Rumble r, int level) {
 }
 
 // Which pads rumble: with two, only the one of the player in turn (place 0 is player 1's); a single pad is shared by
-// both players and always rumbles.
-inline bool pad_rumbles(int place, int player, int connected) { return connected < 2 || place == player; }
+// both players and always rumbles. `keyboard_first`: a two-player game the keyboard started, so it is player 1 and both
+// pads are player 2's.
+inline bool pad_rumbles(int place, int player, int connected, bool keyboard_first = false) {
+    return connected < 2 || (keyboard_first ? player == 1 : place == player);
+}
+
+// The light bar's colour.
+struct Colour {
+    std::uint8_t r = 0;
+    std::uint8_t g = 0;
+    std::uint8_t b = 0;
+    bool operator==(const Colour &o) const { return r == o.r && g == o.g && b == o.b; }
+    bool operator!=(const Colour &o) const { return !(*this == o); }
+};
+
+constexpr Colour kLightYellow = {255, 190, 0};  // Pac-Man: in play and on the title screen
+constexpr Colour kLightBlue = {20, 50, 255};    // while a ghost is blue
+constexpr Colour kLightWhite = {255, 255, 255}; // the flash of a ghost eaten
+constexpr Colour kLightPaused = {70, 55, 0};    // the menu or the game's pause
+constexpr Colour kLightAtExit = {0, 0, 64};     // left behind when the program ends
+constexpr int kLightFlashFrames = 12;           // of the white flash
+constexpr int kLightRedFadeFrames = 30;        // the last of a death's red, turning back to yellow
+constexpr int kLightBarPercent = 35;            // "light": this much of the brightness
+
+// The Light Bar setting (0 off, 1 light, 2 heavy) applied to a colour.
+inline Colour at_level(Colour c, int level) {
+    const int percent = level <= 0 ? 0 : level == 1 ? kLightBarPercent : 100;
+    return {static_cast<std::uint8_t>(c.r * percent / 100), static_cast<std::uint8_t>(c.g * percent / 100),
+            static_cast<std::uint8_t>(c.b * percent / 100)};
+}
+
+enum class Standing : std::uint8_t { kMenu, kTitle, kPlaying, kGamePaused };
+
+// What the light bar of the pad in `place` shows, before the setting. `game` is `Haptics::colour()`. In a game with two
+// pads that of the player who waits is dark; in the menu both are lit dimly.
+inline Colour pad_colour(Standing standing, Colour game, int place, int player, int connected,
+                         bool keyboard_first = false) {
+    if (standing == Standing::kMenu) {
+        return kLightPaused;
+    }
+    if (standing == Standing::kTitle) {
+        return kLightYellow;
+    }
+    if (!pad_rumbles(place, player, connected, keyboard_first)) {
+        return Colour();
+    }
+    return standing == Standing::kGamePaused ? kLightPaused : game;
+}
 
 class Haptics {
   public:
@@ -63,6 +125,8 @@ class Haptics {
     Rumble step(const HapticsSnapshot &now) {
         if (seen_ && previous_.player != now.player) {
             left_ = {}; // what the last player's turn started does not move on to the next one's pad
+            flash_ = 0;
+            dying_ = 0;
         }
         if (seen_ && previous_.player == now.player) { // a change of turn is not an event
             if ((previous_.pellets & ~now.pellets) != 0) {
@@ -85,6 +149,18 @@ class Haptics {
         }
         previous_ = now;
         seen_ = true;
+        // the light bar: the red of a death (held, then fading back to yellow), else the white of a ghost eaten, else blue while
+        // a ghost is, else yellow
+        if (dying_ > 0) {
+            const int k = dying_ >= kLightRedFadeFrames ? 255 : dying_ * 255 / kLightRedFadeFrames;
+            colour_ = {255, static_cast<std::uint8_t>(kLightYellow.g * (255 - k) / 255), 0};
+        } else if (flash_ > 0) {
+            colour_ = kLightWhite;
+        } else {
+            colour_ = now.frightened ? kLightBlue : kLightYellow;
+        }
+        dying_ -= dying_ > 0 ? 1 : 0;
+        flash_ -= flash_ > 0 ? 1 : 0;
         Rumble out;
         for (std::size_t i = 0; i < left_.size(); ++i) { // the strongest of what runs, motor by motor
             if (left_[i] == 0) {
@@ -101,19 +177,30 @@ class Haptics {
         return out;
     }
 
+    // The light bar's colour after the last `step` (before the setting).
+    Colour colour() const { return colour_; }
+
     // The game stands still (the menu, its pause, the title): the effects are forgotten, and so is the last state.
     void rest() {
         left_ = {};
         seen_ = false;
+        flash_ = 0;
+        dying_ = 0;
+        colour_ = kLightYellow;
     }
 
   private:
     void start(HapticEvent event) {
         const std::size_t i = static_cast<std::size_t>(event);
         left_[i] = kHapticEffects[i].frames;
+        flash_ = event == HapticEvent::kGhostEaten ? kLightFlashFrames : flash_;
+        dying_ = event == HapticEvent::kDeath ? kHapticEffects[i].frames : dying_;
     }
     HapticsSnapshot previous_;
     bool seen_ = false;
+    int flash_ = 0; // frames of the white flash left
+    int dying_ = 0; // frames of the red left
+    Colour colour_ = kLightYellow;
     std::array<int, static_cast<std::size_t>(HapticEvent::kCount)> left_{};
 };
 

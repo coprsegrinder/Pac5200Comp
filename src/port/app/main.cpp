@@ -6,7 +6,8 @@
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; //
-// arrow keys or WASD = the stick (it serves player 2 too, unless two pads are connected; IJKL is player 2's); Escape
+// arrow keys or WASD = the stick (it serves player 2 too, unless two pads are connected; IJKL is player 2's); whoever
+// presses START is player 1 (`pads.hpp` `route`); Escape
 // opens the menu.
 // Gamepads
 // (`pads.hpp`): the d-pad or left stick moves; with a second pad, player 2 is on that pad (and IJKL) only. Menu/Options
@@ -26,6 +27,7 @@
 #include <vector>
 
 #include "haptics.hpp"
+#include "pm/types.hpp"
 #include "menu.hpp"
 #include "pads.hpp"
 #include "pm/hw/controls.hpp"
@@ -346,6 +348,13 @@ class VirtualPads {
         desc.vendor_id = kind == "xbox" ? 0x045E : 0x054C;
         desc.product_id = kind == "xbox" ? 0x02EA : kind == "ds4" ? 0x09CC : 0x0CE6;
         desc.userdata = reinterpret_cast<void *>(static_cast<std::uintptr_t>(ids_.size() + 1)); // the n of `VPAD_...`
+        if (kind != "xbox") { // an Xbox pad has no light bar
+            desc.SetLED = [](void *pad, Uint8 r, Uint8 g, Uint8 b) -> int {
+                std::printf("light pad %d: %u %u %u%c", static_cast<int>(reinterpret_cast<std::uintptr_t>(pad)),
+                            static_cast<unsigned>(r), static_cast<unsigned>(g), static_cast<unsigned>(b), 10);
+                return 0;
+            };
+        }
         desc.Rumble = [](void *pad, Uint16 low, Uint16 high) -> int { // what the motors were told
             std::printf("rumble pad %d: %u %u%c", static_cast<int>(reinterpret_cast<std::uintptr_t>(pad)),
                         static_cast<unsigned>(low), static_cast<unsigned>(high), 10);
@@ -446,6 +455,9 @@ int main(int argc, char **argv) {
     if (settings_on && file_given.vibration) {
         menu.set_vibration(file_settings.vibration);
     }
+    if (settings_on && file_given.light_bar) {
+        menu.set_light_bar(file_settings.light_bar);
+    }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
     sound.set_volume(menu.volume());
     sound.set_mute(menu.mute());
@@ -535,11 +547,12 @@ int main(int argc, char **argv) {
     int seen_volume = menu.volume(), seen_filter = menu.filter();
     bool seen_mute = menu.mute();
     int seen_vibration = menu.vibration();
+    int seen_light = menu.light_bar();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
-        if (!settings_on ||
-            (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
-             menu.mute() == seen_mute && menu.filter() == seen_filter && menu.vibration() == seen_vibration)) {
+        if (!settings_on || (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked &&
+                             menu.volume() == seen_volume && menu.mute() == seen_mute && menu.filter() == seen_filter &&
+                             menu.vibration() == seen_vibration && menu.light_bar() == seen_light)) {
             return;
         }
         if (menu.filter() != seen_filter) {
@@ -550,6 +563,10 @@ int main(int argc, char **argv) {
             file_settings.vibration = menu.vibration();
         }
         seen_vibration = menu.vibration();
+        if (menu.light_bar() != seen_light) {
+            file_settings.light_bar = menu.light_bar();
+        }
+        seen_light = menu.light_bar();
         if (menu.volume() != seen_volume) {
             file_settings.volume = menu.volume();
         }
@@ -589,6 +606,9 @@ int main(int argc, char **argv) {
         canvas.text(4 * scale, y + 9 * scale, line2, scale, 0xFFFFFF);
         return true;
     };
+    pm::app::Starter starter = pm::app::Starter::kUnknown; // who pressed the game's START: that one is player 1
+    const auto two_players = [&]() { return machine.in_game() && machine.ram().two_player_flag != 0; };
+    const auto keyboard_first = [&]() { return starter == pm::app::Starter::kKeyboard && two_players(); };
     // The pads' motors: with two pads only that of the player in turn runs (`pad_rumbles`). Sent when it changes, and
     // again every 100 ms while a motor runs (the order runs out by itself after 300 ms, so nothing is left running if
     // the program stops answering).
@@ -609,9 +629,18 @@ int main(int argc, char **argv) {
         for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
             if (controllers[place] != nullptr) {
                 const pm::app::Rumble its =
-                    pm::app::pad_rumbles(place, player, pads.connected()) ? r : pm::app::Rumble();
-                SDL_GameControllerRumble(controllers[place], static_cast<Uint16>(its.strong * 257),
-                                         static_cast<Uint16>(its.weak * 257), its != pm::app::Rumble() ? 300 : 0);
+                    pm::app::pad_rumbles(place, player, pads.connected(), keyboard_first()) ? r : pm::app::Rumble();
+                // a DualSense takes the program's own report (`ds5_rumble_report`); SDL's order for the others,
+                // and where that report is refused
+                SDL_GameController *c = controllers[place];
+                const pm::app::Ds5Report report = pm::app::ds5_rumble_report(its);
+                const bool own_report = SDL_GameControllerGetType(c) == SDL_CONTROLLER_TYPE_PS5 &&
+                                        SDL_GameControllerHasRumble(c) == SDL_TRUE &&
+                                        SDL_GameControllerSendEffect(c, report.data(), static_cast<int>(report.size())) == 0;
+                if (!own_report) {
+                    SDL_GameControllerRumble(c, static_cast<Uint16>(its.strong * 257), static_cast<Uint16>(its.weak * 257),
+                                             its != pm::app::Rumble() ? 300 : 0);
+                }
             }
         }
     };
@@ -631,8 +660,44 @@ int main(int argc, char **argv) {
         }
         now.dying = ram.death_phase != 0;
         now.extra_life = ram.extra_life_awarded[now.player] != 0;
+        for (const std::uint8_t mode : ram.ghost_mode) {
+            now.frightened = now.frightened || (mode & pm::ghost_mode::kFrightenedBit) != 0;
+        }
         now.board_cleared = ram.board_cleared != 0;
         send_rumble(pm::app::at_level(haptics.step(now), menu.vibration()), now.player);
+    };
+    // The light bars: the colour of this moment, sent when it changes (also in the menu, where a new setting is seen
+    // at once).
+    pm::app::Colour lights_sent[pm::app::Pads::kPlaces];
+    bool lights_known[pm::app::Pads::kPlaces] = {};
+    const auto send_light = [&](int place, pm::app::Colour colour) {
+        if (controllers[place] == nullptr || SDL_GameControllerHasLED(controllers[place]) != SDL_TRUE ||
+            (lights_known[place] && lights_sent[place] == colour)) {
+            return;
+        }
+        lights_sent[place] = colour;
+        lights_known[place] = true;
+        SDL_GameControllerSetLED(controllers[place], colour.r, colour.g, colour.b);
+        // SDL's light order to a DualSense says nothing of the motors, which the program drives itself: while they run,
+        // their order is given again after it.
+        if (SDL_GameControllerGetType(controllers[place]) == SDL_CONTROLLER_TYPE_PS5 && motors_sent != pm::app::Rumble() &&
+            pm::app::pad_rumbles(place, motors_sent_to, pads.connected(), keyboard_first())) {
+            const pm::app::Ds5Report report = pm::app::ds5_rumble_report(motors_sent);
+            SDL_GameControllerSendEffect(controllers[place], report.data(), static_cast<int>(report.size()));
+        }
+    };
+    const auto update_lights = [&]() {
+        const pm::Ram &ram = machine.ram();
+        const pm::app::Standing standing = menu.is_open()        ? pm::app::Standing::kMenu
+                                           : !machine.in_game()  ? pm::app::Standing::kTitle
+                                           : ram.pause_flag != 0 ? pm::app::Standing::kGamePaused
+                                                                 : pm::app::Standing::kPlaying;
+        for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
+            const pm::app::Colour colour =
+                pm::app::pad_colour(standing, haptics.colour(), place, ram.current_player & 1, pads.connected(),
+                                    keyboard_first());
+            send_light(place, pm::app::at_level(colour, menu.light_bar()));
+        }
     };
     const auto open_menu = [&]() {
         menu.open();
@@ -648,11 +713,12 @@ int main(int argc, char **argv) {
     };
     SDL_JoystickID last_pad = -1; // the pad whose button or stick was used last
     const auto tell_pads = [&]() {
-        bool can_rumble = false;
+        bool can_rumble = false, has_light = false;
         for (SDL_GameController *c : controllers) {
             can_rumble = can_rumble || (c != nullptr && SDL_GameControllerHasRumble(c) == SDL_TRUE);
+            has_light = has_light || (c != nullptr && SDL_GameControllerHasLED(c) == SDL_TRUE);
         }
-        menu.set_pads(pads.connected(), pads.place_of(last_pad), can_rumble);
+        menu.set_pads(pads.connected(), pads.place_of(last_pad), can_rumble, has_light);
     };
     // Opens the controller of SDL's device `index` when a place is free for it.
     const auto add_pad = [&](int index) {
@@ -673,6 +739,7 @@ int main(int argc, char **argv) {
             return;
         }
         controllers[place] = c;
+        lights_known[place] = false;
         pad_kinds[place] = device_of(c);
         if (!options.push_keys.empty()) {
             std::printf("pad %d connected: %s%c", place + 1, pm::app::device_name(pad_kinds[place]), 10);
@@ -685,6 +752,9 @@ int main(int argc, char **argv) {
         }
         SDL_GameControllerClose(controllers[place]);
         controllers[place] = nullptr;
+        if (starter == pm::app::Starter::kPad && (place == 0 || pads.connected() == 0)) {
+            starter = pm::app::Starter::kUnknown; // player 1's pad is gone
+        }
         if (!options.push_keys.empty()) {
             std::printf("pad %d disconnected%c", place + 1, 10);
         }
@@ -703,17 +773,27 @@ int main(int argc, char **argv) {
             }
         }
     };
+    // Player 1's pad becomes player 2's and the other way round (only with two pads).
+    const auto swap_pads = [&]() {
+        if (pads.connected() != pm::app::Pads::kPlaces) {
+            return;
+        }
+        send_rumble(pm::app::Rumble()); // nothing runs on in a pad that changes its player
+        pads.swap_places();
+        std::swap(controllers[0], controllers[1]);
+        std::swap(pad_kinds[0], pad_kinds[1]);
+        lights_known[0] = lights_known[1] = false;
+        tell_pads();
+        if (!options.push_keys.empty()) {
+            std::printf("pads swapped: 1 %s 2 %s%c", pm::app::device_name(pad_kinds[0]),
+                        pm::app::device_name(pad_kinds[1]), 10);
+        }
+    };
     const auto menu_command = [&](pm::app::Command command) {
         tell_pads();
         const pm::app::Outcome outcome = menu.handle(command);
-        if (outcome.swap_pads && pads.swap_places()) {
-            std::swap(controllers[0], controllers[1]);
-            std::swap(pad_kinds[0], pad_kinds[1]);
-            tell_pads();
-            if (!options.push_keys.empty()) {
-                std::printf("pads swapped: 1 %s 2 %s%c", pm::app::device_name(pad_kinds[0]),
-                            pm::app::device_name(pad_kinds[1]), 10);
-            }
+        if (outcome.swap_pads) {
+            swap_pads();
         }
         apply_display = apply_display || outcome.display_changed;
         if (outcome.exit) {
@@ -936,6 +1016,7 @@ int main(int argc, char **argv) {
                     stick2.down = down;
                 } else if (down && key_code(k) != 0xFF) {
                     pending_key = key_code(k);
+                    starter = pending_key == 0x0C ? pm::app::Starter::kKeyboard : starter;
                 }
             } else if (e.type == SDL_CONTROLLERDEVICEADDED) {
                 add_pad(e.cdevice.which);
@@ -955,6 +1036,13 @@ int main(int argc, char **argv) {
                 if (input != pm::app::PadInput::kCount) { // followed in the menu too, for the hold-off
                     const std::uint8_t key = pads.set(place, input, down, !was_open);
                     pending_key = key != pm::app::Pads::kNone ? key : pending_key;
+                    if (key == 0x0C) { // START: whoever starts the game is player 1
+                        starter = pm::app::Starter::kPad;
+                        if (place == 1) {
+                            swap_pads();
+                            place = pads.place_of(e.cbutton.which);
+                        }
+                    }
                 }
                 if (!down) {
                     continue;
@@ -1054,6 +1142,7 @@ int main(int argc, char **argv) {
                     pending_intermission = 0;
                 } else if (machine.on_title() && machine.started() && frame % 30 == 0) {
                     key = 0x0C; // START
+                    starter = pm::app::Starter::kUnknown;
                 }
             }
             if (frame == options.start_at || frame == options.restart_at) {
@@ -1080,13 +1169,13 @@ int main(int argc, char **argv) {
             if (!options.push_keys.empty() && key != pm::hw::kNoKey) {
                 std::printf("key %02X%c", static_cast<unsigned>(key), 10);
             }
-            const pm::hw::Stick first = pm::app::either(stick, pads.stick(0));
-            const pm::hw::Stick second = pm::app::either(stick2, pads.stick(1));
-            given1 = first;
-            const bool share = pads.connected() < pm::app::Pads::kPlaces; // two pads: each player their own
-            given2 = pm::hw::second_port(first, &second, share);
+            const pm::app::Sticks sticks = pm::app::route(starter, two_players(), pads.connected(), stick, stick2,
+                                                          pads.stick(0), pads.stick(1));
+            given1 = sticks.first;
+            given2 = pm::hw::second_port(sticks.first, &sticks.second, sticks.share);
             const std::size_t n =
-                machine.run_frame(pm::hw::make_input(first, key, &second, share), key, samples.data(), samples.size());
+                machine.run_frame(pm::hw::make_input(sticks.first, key, &sticks.second, sticks.share), key, samples.data(),
+                                  samples.size());
             follow_game();
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
             stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
@@ -1123,6 +1212,7 @@ int main(int argc, char **argv) {
                 running = false;
             }
         }
+        update_lights();
         if (burst == 4) {
             next_frame = now; // far behind: do not try to catch up
             ++stats.catch_ups;
@@ -1260,6 +1350,10 @@ int main(int argc, char **argv) {
     if (!options.screenshot_path.empty() && SDL_SaveBMP(surface, options.screenshot_path.c_str()) != 0) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
+    }
+    send_rumble(pm::app::Rumble()); // a DualSense's motors do not stop by themselves
+    for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
+        send_light(place, pm::app::at_level(pm::app::kLightAtExit, menu.light_bar()));
     }
     for (SDL_GameController *c : controllers) {
         if (c != nullptr) {

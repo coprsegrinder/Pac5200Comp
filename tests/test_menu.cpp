@@ -240,7 +240,7 @@ PM_TEST(the_controls_page_swaps_the_pads_only_when_there_are_two) {
     PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain); // Enter goes back as before
     menu.show(Menu::Page::kControls);
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 2 && picture(menu) != plain);
+    PM_CHECK(menu.selected() == 3 && picture(menu) != plain);
     PM_CHECK(menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kControls); // stays on the page
     menu.set_pads(1, 0);                                                                       // a pad is unplugged
     PM_CHECK(menu.selected() == 0 && !menu.handle(Command::kSelect).swap_pads);
@@ -266,9 +266,9 @@ PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
     menu.handle(Command::kLeft);
     menu.handle(Command::kLeft);
     PM_CHECK(menu.vibration() == 2);
-    menu.set_pads(2, 0, true); // both items, round
+    menu.set_pads(2, 0, true); // vibration and swap, round
     menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 2);
+    PM_CHECK(menu.selected() == 3);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
     menu.handle(Command::kUp);
@@ -278,4 +278,28 @@ PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
     PM_CHECK(menu.selected() == 0 && menu.vibration() == 2);
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain);
+}
+
+PM_TEST(the_light_bar_setting_is_on_the_controls_page_when_a_pad_has_a_light) {
+    Menu menu;
+    PM_CHECK(menu.light_bar() == 2);
+    menu.show(Menu::Page::kControls);
+    menu.set_pads(1, 0, true, false);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 0); // only the vibration to choose
+    const std::vector<std::uint32_t> without = picture(menu);
+    menu.set_pads(1, 0, true, true);
+    PM_CHECK(picture(menu) != without);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 2);
+    menu.handle(Command::kRight); // heavy -> off
+    PM_CHECK(menu.light_bar() == 0 && menu.vibration() == 2);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.light_bar() == 1);
+    menu.handle(Command::kLeft);
+    PM_CHECK(menu.light_bar() == 0 && menu.page() == Menu::Page::kControls);
+    menu.set_pads(1, 0, true, false); // unplugged: an Xbox pad is left
+    PM_CHECK(menu.selected() == 0 && menu.light_bar() == 0);
 }

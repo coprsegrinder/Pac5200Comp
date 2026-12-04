@@ -167,3 +167,17 @@ run_app(o --push VPAD_PLUG:xbox,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,ENTER)
 file(READ ${INI} written)
 expect("${written}" "vibration=heavy" "vibration read: light, then the next")
 message(STATUS "app vibration: all checks passed")
+
+# 14. the light bar (Step 67): changed on the Controls page with a PlayStation pad (Down, Down = Light Bar; Enter = the
+#     next level: heavy -> off), the light goes out at once, written, and read again
+file(WRITE ${INI} "volume=100\n")
+run_app(o --push VPAD_PLUG:dualsense,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,DOWN,ENTER,WAIT)
+expect("${o}" "light pad 1: 70 55 0.*light pad 1: 0 0 0" "the light follows the setting")
+file(READ ${INI} written)
+expect("${written}" "light_bar=off" "light bar saved")
+expect("${written}" "vibration=heavy" "the vibration is not touched")
+run_app(o --push VPAD_PLUG:dualsense,WAIT,ESC)
+if(NOT o MATCHES "light pad 1: 0 0 0" OR o MATCHES "light pad 1: 255")
+    message(FATAL_ERROR "a saved Off keeps the light dark: ${o}")
+endif()
+message(STATUS "app light bar: all checks passed")

@@ -172,4 +172,38 @@ PM_TEST(either_holds_what_one_of_two_sticks_holds) {
     PM_CHECK(centred(either(pm::hw::Stick(), pm::hw::Stick())));
 }
 
+PM_TEST(whoever_starts_a_two_player_game_is_player_1) {
+    using pm::app::route;
+    using pm::app::Starter;
+    using pm::hw::second_port;
+    const pm::hw::Stick keys = {true, false, false, false}, keys2 = {false, true, false, false};
+    const pm::hw::Stick pad1 = {false, false, true, false}, pad2 = {false, false, false, true};
+    const pm::hw::Stick none;
+    const auto is = [](const pm::hw::Stick &s, bool l, bool r, bool u, bool d) {
+        return s.left == l && s.right == r && s.up == u && s.down == d;
+    };
+    // the keyboard started: the pads are away from player 1, and keys and pads all move player 2
+    for (int connected = 1; connected <= 2; ++connected) {
+        const auto s = route(Starter::kKeyboard, true, connected, keys, none, pad1, pad2);
+        PM_CHECK(is(s.first, true, false, false, false));
+        PM_CHECK(is(second_port(s.first, &s.second, s.share), true, false, true, true));
+    }
+    // a single pad started: the keys are away from player 1; player 2 has the pad and the keys
+    const auto p = route(Starter::kPad, true, 1, keys, keys2, pad1, none);
+    PM_CHECK(is(p.first, false, false, true, false));
+    PM_CHECK(is(second_port(p.first, &p.second, p.share), true, true, true, false));
+    // two pads, one of them started (it has the first place): each player their own
+    const auto two = route(Starter::kPad, true, 2, keys, keys2, pad1, pad2);
+    PM_CHECK(is(two.first, true, false, true, false));
+    PM_CHECK(is(second_port(two.first, &two.second, two.share), false, true, false, true));
+    // one player, or nobody known to have started, or no pad: every device moves as before
+    for (const auto &s : {route(Starter::kKeyboard, false, 1, keys, none, pad1, none),
+                          route(Starter::kPad, false, 1, keys, none, pad1, none),
+                          route(Starter::kUnknown, true, 1, keys, none, pad1, none)}) {
+        PM_CHECK(is(s.first, true, false, true, false) && s.share);
+    }
+    const auto alone = route(Starter::kKeyboard, true, 0, keys, keys2, none, none);
+    PM_CHECK(is(second_port(alone.first, &alone.second, alone.share), true, true, false, false));
+}
+
 int main() { return pmt::run_all(); }

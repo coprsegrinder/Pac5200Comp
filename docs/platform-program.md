@@ -41,3 +41,6 @@ The display mode and the FPS option are kept in `save/settings.ini` next to the 
 
 ## Sound page (Step 62)
 The pause menu has a Sound page (after Graphics Options): master volume 0-100 % in tens on an audio taper, and mute; both are kept in the settings file (`docs/sound-page.md`).
+
+## Vibration (Step 66)
+The pads rumble with the game's events; the setting is on the Controls page and in the settings file (`docs/vibration.md`).

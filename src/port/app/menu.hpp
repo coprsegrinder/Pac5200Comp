@@ -52,13 +52,18 @@ class Menu {
     Device view() const { return view_; }
     void set_device(Device d) { device_ = d; }
     void set_view(Device d) { view_ = d; }
-    // The program tells how many pads are connected and the place (0 or 1) of the one pressed last, -1 for none: the
-    // Controls page offers to swap two pads and says which player's the pressed one is.
-    void set_pads(int connected, int last_place) {
+    // The pads' rumble: 0 off, 1 light, 2 heavy (the default).
+    int vibration() const { return vibration_; }
+    void set_vibration(int level) { vibration_ = level < 0 ? 0 : level > 2 ? 2 : level; }
+    // The program tells how many pads are connected, the place (0 or 1) of the one pressed last (-1 for none) and
+    // whether one of them can rumble: the Controls page offers the vibration setting and to swap two pads, and says
+    // which player's the pressed pad is.
+    void set_pads(int connected, int last_place, bool can_rumble = false) {
         pads_ = connected;
         last_place_ = last_place;
-        if (page_ == Page::kControls && pads_ < 2) {
-            selected_ = 0; // nothing left to swap
+        rumble_ = can_rumble;
+        if (page_ == Page::kControls && !offered(selected_)) {
+            selected_ = 0; // what was chosen is not there any more
         }
     }
     void set_unlocked(bool on) { unlocked_ = on; }
@@ -167,10 +172,15 @@ class Menu {
             }
             break;
         case Page::kControls:
-            // two items: 0 (the page itself: Enter goes back) and, with two pads, 1 (the swap)
-            if ((command == Command::kUp || command == Command::kDown) && pads_ >= 2) {
-                selected_ = 1 - selected_;
-            } else if (command == Command::kSelect && selected_ == 1) {
+            // the items: 0 (the page itself: Left/Right show other devices, Enter goes back), the vibration setting
+            // when a pad can rumble, the swap when there are two pads
+            if (command == Command::kUp || command == Command::kDown) {
+                do {
+                    selected_ = (selected_ + (command == Command::kDown ? 1 : kControlsItems - 1)) % kControlsItems;
+                } while (!offered(selected_));
+            } else if (selected_ == kVibrationItem && command != Command::kBack) { // off, light, heavy, round
+                vibration_ = (vibration_ + (command == Command::kLeft ? 2 : 1)) % 3;
+            } else if (command == Command::kSelect && selected_ == kSwapItem) {
                 out.swap_pads = true;
             } else if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
@@ -201,7 +211,7 @@ class Menu {
         }
         canvas.dim();
         constexpr std::uint32_t kTitle = 0xFFE000, kText = 0xFFFFFF, kSelected = 0xFFE000, kDim = 0xA0A0A0,
-                                kPanel = 0x000030, kEdge = 0x4060FF;
+                                kGrey = 0x606070, kPanel = 0x000030, kEdge = 0x4060FF;
         const int w = canvas.width, h = canvas.height;
         canvas.fill(12, 12, w - 24, h - 24, kPanel);
         canvas.fill(12, 12, w - 24, 1, kEdge);
@@ -277,28 +287,38 @@ class Menu {
         }
         case Page::kControls: {
             const Device shown = layout_of(view_);
-            centred(22, std::string("CONTROLS: ") + device_name(view_), 2, kTitle);
+            centred(20, std::string("CONTROLS: ") + device_name(view_), 2, kTitle);
             const bool in_use = view_ == device_;
             if (pads_ >= 2 && last_place_ >= 0 && is_pad(device_)) { // also tells two pads of one kind apart
-                centred(40, "THE PAD PRESSED LAST IS PLAYER " + std::to_string(last_place_ + 1) + "'S", 1, 0x60FF60);
+                centred(39, "THE PAD PRESSED LAST IS PLAYER " + std::to_string(last_place_ + 1) + "'S", 1, 0x60FF60);
             } else {
-                centred(40, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
+                centred(39, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
                         in_use ? 0x60FF60 : kDim);
             }
-            int y = 54;
+            int y = 51;
             for (const controls::Row &r : controls::rows_for(shown)) {
                 canvas.text(24, y + 2, r.action, 1, kSelected);
                 controls::draw_row_parts(canvas, 152, y, r, 2, kText);
-                y += controls::kIcon + 3;
+                y += controls::kIcon + 2;
+            }
+            static const char *levels[3] = {"OFF", "LIGHT", "HEAVY"};
+            if (rumble_) {
+                centred(185, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
+                        selected_ == kVibrationItem ? kSelected : kText);
+            } else {
+                centred(185, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
             }
             if (pads_ >= 2) {
-                centred(197, selected_ == 1 ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
-                        selected_ == 1 ? kSelected : kText);
-                centred(h - 25, "UP/DOWN: SWAP  LEFT/RIGHT: DEVICES  ESC: BACK", 1, kDim);
+                centred(198, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
+                        selected_ == kSwapItem ? kSelected : kText);
             } else {
-                centred(197, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, 0x606070);
-                centred(h - 25, "LEFT/RIGHT: OTHER DEVICES   ESC/ENTER: BACK", 1, kDim);
+                centred(198, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
             }
+            centred(h - 25,
+                    selected_ == kVibrationItem ? "LEFT/RIGHT: CHANGE  UP/DOWN: CHOOSE  ESC: BACK"
+                    : rumble_ || pads_ >= 2     ? "UP/DOWN: SETTINGS  LEFT/RIGHT: DEVICES  ESC: BACK"
+                                                : "LEFT/RIGHT: OTHER DEVICES   ESC/ENTER: BACK",
+                    1, kDim);
             break;
         }
         case Page::kTips: {
@@ -328,6 +348,10 @@ class Menu {
     static constexpr std::size_t kMainItems = 6;
     static constexpr std::size_t kGraphicsItems = 3;
     static constexpr std::size_t kSoundItems = 4;
+    static constexpr std::size_t kControlsItems = 3, kVibrationItem = 1, kSwapItem = 2;
+    bool offered(std::size_t item) const {
+        return item == 0 || (item == kVibrationItem && rumble_) || (item == kSwapItem && pads_ >= 2);
+    }
     static constexpr Device kViewed[kViewedDevices] = {Device::kKeyboard, Device::kXbox, Device::kDualShock4,
                                                        Device::kDualSense};
     bool open_ = false;
@@ -343,6 +367,8 @@ class Menu {
     Device view_ = Device::kKeyboard;   // the device the Controls page shows
     int pads_ = 0;                      // pads connected
     int last_place_ = -1;               // the place of the pad pressed last
+    bool rumble_ = false;               // a connected pad can rumble
+    int vibration_ = 2;                 // heavy
 };
 
 } // namespace pm::app

@@ -153,3 +153,17 @@ PM_TEST(the_output_filter_is_kept_as_off_soft_or_warm) {
     PM_CHECK(!pm::app::parse_settings("output_filter=loud", x).filter && x.filter == 1);
     PM_CHECK(pm::app::parse_settings(" Output_Filter = WARM ", x).filter && x.filter == 2);
 }
+
+PM_TEST(the_vibration_is_kept_as_off_light_or_heavy) {
+    pm::app::Settings s;
+    PM_CHECK(s.vibration == 2);
+    for (int level = 0; level < 3; ++level) {
+        s.vibration = level;
+        pm::app::Settings back;
+        back.vibration = (level + 1) % 3;
+        PM_CHECK(pm::app::parse_settings(pm::app::format_settings(s), back).vibration && back.vibration == level);
+    }
+    pm::app::Settings x;
+    PM_CHECK(!pm::app::parse_settings("vibration=strong", x).vibration && x.vibration == 2);
+    PM_CHECK(pm::app::parse_settings(" Vibration = LIGHT ", x).vibration && x.vibration == 1);
+}

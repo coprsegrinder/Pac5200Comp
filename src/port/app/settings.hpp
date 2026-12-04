@@ -15,7 +15,8 @@ struct Settings {
     bool unlocked = true;   // FPS: unlocked (the default) or native
     int volume = 10;        // master volume in tenths (0 to 10); the file has it in percent
     bool mute = false;
-    int filter = 1; // output filter: 0 off, 1 soft (the default), 2 warm
+    int filter = 1;    // output filter: 0 off, 1 soft (the default), 2 warm
+    int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
 };
 
 // Which settings a text really gave (a line that was not understood is not one of them).
@@ -25,6 +26,7 @@ struct SettingsGiven {
     bool volume = false;
     bool mute = false;
     bool filter = false;
+    bool vibration = false;
 };
 
 namespace settings_detail {
@@ -89,6 +91,11 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.filter = value == "off" ? 0 : value == "soft" ? 1 : 2;
                 given.filter = true;
             }
+        } else if (key == "vibration") {
+            if (value == "off" || value == "light" || value == "heavy") {
+                settings.vibration = value == "off" ? 0 : value == "light" ? 1 : 2;
+                given.vibration = true;
+            }
         } else if (key == "mute") {
             if (value == "on" || value == "off") {
                 settings.mute = value == "on";
@@ -112,6 +119,10 @@ inline std::string format_settings(const Settings &settings) {
            (settings.filter == 0   ? "off"
             : settings.filter == 1 ? "soft"
                                    : "warm") +
+           "\n" + "vibration=" +
+           (settings.vibration == 0   ? "off"
+            : settings.vibration == 1 ? "light"
+                                      : "heavy") +
            "\n";
 }
 

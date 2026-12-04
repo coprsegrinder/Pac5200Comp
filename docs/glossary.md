@@ -185,3 +185,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Device in use | The kind of input used last (keyboard, Xbox pad, DualShock 4, DualSense, or another pad): the Controls page opens on it (`docs/controls-page.md`). |
 | Place (of a pad) | One of the two positions a gamepad can take: place 1 is player 1's stick, place 2 player 2's (`pads.hpp`). |
 | Hold-off | A button or direction held while the menu closes does nothing in the game until it is let go. |
+| Rumble | The two motors in a pad: a big low one and a small high one (`haptics.hpp`, `docs/vibration.md`). |

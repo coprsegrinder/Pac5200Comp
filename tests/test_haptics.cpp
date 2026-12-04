@@ -1,0 +1,149 @@
+// The rumble (Step 66): which changes of the game are events, the effects' strengths and lengths, the setting.
+#include "../src/port/app/haptics.hpp"
+#include "pm_test.hpp"
+
+using pm::app::at_level;
+using pm::app::Haptics;
+using pm::app::HapticsSnapshot;
+using pm::app::Rumble;
+
+namespace {
+
+HapticsSnapshot quiet() {
+    HapticsSnapshot s;
+    s.pellets = 0x0F;
+    return s;
+}
+
+// The frames for which the motors run from this state on, the first one included.
+int run_length(Haptics &h, const HapticsSnapshot &s) {
+    int n = 0;
+    while (n < 1000 && h.step(s) != Rumble()) {
+        ++n;
+    }
+    return n;
+}
+
+bool event_gives(const HapticsSnapshot &before, const HapticsSnapshot &after, int strong, int weak, int frames) {
+    Haptics h;
+    h.step(before);
+    Haptics again = h;
+    const Rumble first = h.step(after);
+    return first.strong == strong && first.weak == weak && run_length(again, after) == frames;
+}
+
+} // namespace
+
+PM_TEST(nothing_rumbles_in_a_quiet_game_or_on_the_first_state_seen) {
+    Haptics h;
+    HapticsSnapshot s = quiet();
+    s.dying = true; // seen first like this: not an event
+    PM_CHECK(h.step(s) == Rumble() && h.step(s) == Rumble());
+    PM_CHECK(h.step(quiet()) == Rumble() && h.step(quiet()) == Rumble());
+}
+
+PM_TEST(each_event_has_its_strength_and_length) {
+    HapticsSnapshot s = quiet();
+    s.pellets = 0x0B;
+    PM_CHECK(event_gives(quiet(), s, 140, 230, 22));
+    s = quiet();
+    s.eaten[2] = true;
+    PM_CHECK(event_gives(quiet(), s, 230, 255, 28));
+    s = quiet();
+    s.dying = true;
+    PM_CHECK(event_gives(quiet(), s, 255, 255, 80));
+    s = quiet();
+    s.extra_life = true;
+    PM_CHECK(event_gives(quiet(), s, 180, 230, 36));
+    s = quiet();
+    s.board_cleared = true;
+    PM_CHECK(event_gives(quiet(), s, 220, 220, 44));
+}
+
+PM_TEST(an_effect_holds_then_falls_over_its_last_quarter) {
+    Haptics h;
+    h.step(quiet());
+    HapticsSnapshot s = quiet();
+    s.dying = true;
+    for (int i = 0; i < 60; ++i) { // 80 frames: 60 full
+        PM_CHECK(h.step(s).strong == 255);
+    }
+    int last = 255;
+    for (int i = 60; i < 80; ++i) {
+        const int now = h.step(s).strong;
+        PM_CHECK(now <= last && now > 0);
+        last = now;
+    }
+    PM_CHECK(last < 40 && h.step(s) == Rumble());
+}
+
+PM_TEST(a_state_that_goes_back_and_a_change_of_turn_are_not_events) {
+    Haptics h;
+    HapticsSnapshot s = quiet();
+    s.pellets = 0;
+    s.eaten[0] = s.dying = s.extra_life = s.board_cleared = true;
+    h.step(s);
+    PM_CHECK(h.step(quiet()) == Rumble()); // the next board, the next life: everything back
+    HapticsSnapshot other = s;
+    other.player = 1;
+    PM_CHECK(h.step(other) == Rumble());
+}
+
+PM_TEST(effects_together_give_the_stronger_of_each_motor_and_a_second_ghost_starts_again) {
+    Haptics h;
+    h.step(quiet());
+    HapticsSnapshot s = quiet();
+    s.pellets = 0x0E;
+    s.board_cleared = true;
+    const Rumble both = h.step(s);
+    PM_CHECK(both.strong == 220 && both.weak == 230);
+    Haptics g;
+    g.step(quiet());
+    s = quiet();
+    s.eaten[0] = true;
+    for (int i = 0; i < 20; ++i) {
+        g.step(s);
+    }
+    s.eaten[1] = true;
+    PM_CHECK(run_length(g, s) == 28);
+}
+
+PM_TEST(rest_stops_the_motors_and_forgets_the_last_state) {
+    Haptics h;
+    h.step(quiet());
+    HapticsSnapshot s = quiet();
+    s.dying = true;
+    h.step(s);
+    h.rest();
+    PM_CHECK(h.step(s) == Rumble()); // the death's effect is gone
+    h.step(quiet());
+    h.rest();
+    PM_CHECK(h.step(s) == Rumble()); // and what changed while the game stood still is not an event
+}
+
+PM_TEST(the_setting_is_off_light_or_heavy) {
+    const Rumble r = {200, 255};
+    PM_CHECK(at_level(r, 0) == Rumble());
+    PM_CHECK((at_level(r, 1) == Rumble{80, 102}));
+    PM_CHECK(at_level(r, 2) == r);
+}
+
+PM_TEST(with_two_pads_only_the_pad_of_the_player_in_turn_rumbles) {
+    using pm::app::pad_rumbles;
+    PM_CHECK(pad_rumbles(0, 0, 2) && !pad_rumbles(1, 0, 2));
+    PM_CHECK(!pad_rumbles(0, 1, 2) && pad_rumbles(1, 1, 2));
+    PM_CHECK(pad_rumbles(0, 1, 1) && pad_rumbles(1, 0, 1)); // a single pad serves both players
+}
+
+PM_TEST(a_change_of_turn_stops_what_the_last_turn_started) {
+    Haptics h;
+    h.step(quiet());
+    HapticsSnapshot s = quiet();
+    s.dying = true;
+    PM_CHECK(h.step(s) != Rumble());
+    HapticsSnapshot other = quiet();
+    other.player = 1;
+    PM_CHECK(h.step(other) == Rumble());
+}
+
+int main() { return pmt::run_all(); }

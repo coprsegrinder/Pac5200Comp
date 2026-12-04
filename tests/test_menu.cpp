@@ -240,8 +240,42 @@ PM_TEST(the_controls_page_swaps_the_pads_only_when_there_are_two) {
     PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain); // Enter goes back as before
     menu.show(Menu::Page::kControls);
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 1 && picture(menu) != plain);
+    PM_CHECK(menu.selected() == 2 && picture(menu) != plain);
     PM_CHECK(menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kControls); // stays on the page
     menu.set_pads(1, 0);                                                                       // a pad is unplugged
     PM_CHECK(menu.selected() == 0 && !menu.handle(Command::kSelect).swap_pads);
+}
+
+PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
+    Menu menu;
+    PM_CHECK(menu.vibration() == 2); // heavy
+    menu.show(Menu::Page::kControls);
+    menu.set_pads(1, 0, false);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 0);
+    const std::vector<std::uint32_t> without = picture(menu);
+    menu.set_pads(1, 0, true);
+    PM_CHECK(picture(menu) != without);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 1);
+    const pm::app::Device shown = menu.view();
+    menu.handle(Command::kRight); // heavy -> off, and the page does not turn to another device
+    PM_CHECK(menu.vibration() == 0 && menu.view() == shown);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.vibration() == 1 && menu.page() == Menu::Page::kControls);
+    menu.handle(Command::kLeft);
+    menu.handle(Command::kLeft);
+    PM_CHECK(menu.vibration() == 2);
+    menu.set_pads(2, 0, true); // both items, round
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 2);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 0);
+    menu.handle(Command::kUp);
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 1);
+    menu.set_pads(0, -1, false); // unplugged
+    PM_CHECK(menu.selected() == 0 && menu.vibration() == 2);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain);
 }

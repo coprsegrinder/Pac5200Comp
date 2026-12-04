@@ -154,3 +154,16 @@ if(NOT p_warm LESS ${p_off})
     message(FATAL_ERROR "warm should be quieter than off (${p_off}), the peak was ${p_warm}")
 endif()
 message(STATUS "app output filter: peak ${p_off} off, ${p_soft} soft, ${p_warm} warm")
+
+# 13. the vibration (Step 66): changed on the Controls page with a pad that can rumble (Escape, Down x3, Enter = the page;
+#     Down = Vibration; Enter = the next level: heavy -> off), written, and read again
+file(WRITE ${INI} "volume=100\n")
+run_app(o --push VPAD_PLUG:xbox,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,ENTER)
+file(READ ${INI} written)
+expect("${written}" "vibration=off" "vibration saved")
+expect("${written}" "volume=100" "the other settings are kept")
+file(WRITE ${INI} "vibration=light\n")
+run_app(o --push VPAD_PLUG:xbox,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,ENTER)
+file(READ ${INI} written)
+expect("${written}" "vibration=heavy" "vibration read: light, then the next")
+message(STATUS "app vibration: all checks passed")

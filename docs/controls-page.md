@@ -9,7 +9,9 @@ The keys or buttons of the **device used last**, each with an icon the program d
 - a DualShock 4 and a DualSense: the PlayStation symbols (cross, circle), the pills OPTIONS and SHARE (DualShock 4) or CREATE (DualSense);
 - another pad (SDL's other types): called GAMEPAD and shown with the Xbox layout.
 
-**Swap player 1 and 2 pads** (under the rows; your decision after testing Step 65): with two pads, Up or Down chooses the line and Enter (A, Cross) exchanges the pads' places, until the program is closed or a pad is unplugged and another takes its place. With fewer than two pads the line is greyed. With two pads, the line under the title says which player the pad pressed last is, which also tells two pads of one kind apart.
+**Vibration** (under the rows, Step 66, `docs/vibration.md`): Off, Light or Heavy, greyed when no pad can rumble.
+
+**Swap player 1 and 2 pads** (under it; your decision after testing Step 65): with two pads, Up or Down chooses the line and Enter (A, Cross) exchanges the pads' places, until the program is closed or a pad is unplugged and another takes its place. With fewer than two pads the line is greyed. With two pads, the line under the title says which player the pad pressed last is, which also tells two pads of one kind apart.
 
 Left and Right show the other devices, round and round; a line under the title says whether the page shows the device in use. Looking does not change the device in use; pressing a key or button on a device does.
 

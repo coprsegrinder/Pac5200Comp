@@ -87,6 +87,9 @@ pm_add_test(test_pads)
 target_link_libraries(test_pads PRIVATE pm_hw)
 add_test(NAME pads COMMAND test_pads)
 
+pm_add_test(test_haptics)
+add_test(NAME haptics COMMAND test_haptics)
+
 pm_add_test(test_interpolator)
 target_link_libraries(test_interpolator PRIVATE pm_hw)
 add_test(NAME interpolator COMMAND test_interpolator ${PM_ROM_FILE} ${PM_FIRMWARE_FILE})

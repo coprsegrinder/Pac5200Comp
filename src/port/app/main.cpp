@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "haptics.hpp"
 #include "menu.hpp"
 #include "pads.hpp"
 #include "pm/hw/controls.hpp"
@@ -64,8 +65,8 @@ struct Options {
                         // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
     // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
-    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play) work SDL's virtual pads (n counts
-    // the plugged ones from 1)
+    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play; WAIT_RUMBLE: until a motor has
+    // run; WAIT_TITLE, WAIT_TURN2: until the title menu, player 2's turn) work SDL's virtual pads (n counts from 1)
     std::string push_keys;
     long frames = -1;     // end after this many frames (-1: until closed)
     long start_at = -1;   // press START at this frame
@@ -344,6 +345,12 @@ class VirtualPads {
         desc.nbuttons = SDL_CONTROLLER_BUTTON_MAX;
         desc.vendor_id = kind == "xbox" ? 0x045E : 0x054C;
         desc.product_id = kind == "xbox" ? 0x02EA : kind == "ds4" ? 0x09CC : 0x0CE6;
+        desc.userdata = reinterpret_cast<void *>(static_cast<std::uintptr_t>(ids_.size() + 1)); // the n of `VPAD_...`
+        desc.Rumble = [](void *pad, Uint16 low, Uint16 high) -> int { // what the motors were told
+            std::printf("rumble pad %d: %u %u%c", static_cast<int>(reinterpret_cast<std::uintptr_t>(pad)),
+                        static_cast<unsigned>(low), static_cast<unsigned>(high), 10);
+            return 0;
+        };
         const int index = SDL_JoystickAttachVirtualEx(&desc);
         if (index < 0) {
             std::fprintf(stderr, "virtual pad: %s\n", SDL_GetError());
@@ -436,6 +443,9 @@ int main(int argc, char **argv) {
     if (settings_on && file_given.filter) {
         menu.set_filter(file_settings.filter);
     }
+    if (settings_on && file_given.vibration) {
+        menu.set_vibration(file_settings.vibration);
+    }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
     sound.set_volume(menu.volume());
     sound.set_mute(menu.mute());
@@ -524,17 +534,22 @@ int main(int argc, char **argv) {
     bool seen_borderless = menu.borderless(), seen_unlocked = menu.unlocked();
     int seen_volume = menu.volume(), seen_filter = menu.filter();
     bool seen_mute = menu.mute();
+    int seen_vibration = menu.vibration();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
         if (!settings_on ||
             (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
-             menu.mute() == seen_mute && menu.filter() == seen_filter)) {
+             menu.mute() == seen_mute && menu.filter() == seen_filter && menu.vibration() == seen_vibration)) {
             return;
         }
         if (menu.filter() != seen_filter) {
             file_settings.filter = menu.filter();
         }
         seen_filter = menu.filter();
+        if (menu.vibration() != seen_vibration) {
+            file_settings.vibration = menu.vibration();
+        }
+        seen_vibration = menu.vibration();
         if (menu.volume() != seen_volume) {
             file_settings.volume = menu.volume();
         }
@@ -574,8 +589,55 @@ int main(int argc, char **argv) {
         canvas.text(4 * scale, y + 9 * scale, line2, scale, 0xFFFFFF);
         return true;
     };
+    // The pads' motors: with two pads only that of the player in turn runs (`pad_rumbles`). Sent when it changes, and
+    // again every 100 ms while a motor runs (the order runs out by itself after 300 ms, so nothing is left running if
+    // the program stops answering).
+    pm::app::Haptics haptics;
+    pm::app::Rumble motors_sent;
+    Uint32 motors_sent_at = 0;
+    int motors_sent_to = 0;   // the player in turn at the last order
+    bool has_rumbled = false; // for `WAIT_RUMBLE`
+    const auto send_rumble = [&](pm::app::Rumble r, int player = 0) {
+        const bool running_still = r != pm::app::Rumble() && SDL_GetTicks() - motors_sent_at >= 100;
+        if (r == motors_sent && player == motors_sent_to && !running_still) {
+            return;
+        }
+        motors_sent = r;
+        motors_sent_at = SDL_GetTicks();
+        motors_sent_to = player;
+        has_rumbled = has_rumbled || r != pm::app::Rumble();
+        for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
+            if (controllers[place] != nullptr) {
+                const pm::app::Rumble its =
+                    pm::app::pad_rumbles(place, player, pads.connected()) ? r : pm::app::Rumble();
+                SDL_GameControllerRumble(controllers[place], static_cast<Uint16>(its.strong * 257),
+                                         static_cast<Uint16>(its.weak * 257), its != pm::app::Rumble() ? 300 : 0);
+            }
+        }
+    };
+    // After a frame of the game: the motors follow what happened in it (the game is only read).
+    const auto follow_game = [&]() {
+        const pm::Ram &ram = machine.ram();
+        if (!machine.in_game() || ram.pause_flag != 0) {
+            haptics.rest();
+            send_rumble(pm::app::Rumble());
+            return;
+        }
+        pm::app::HapticsSnapshot now;
+        now.player = ram.current_player & 1;
+        now.pellets = ram.pellet_mask[now.player];
+        for (std::size_t i = 0; i < now.eaten.size(); ++i) {
+            now.eaten[i] = ram.ghost_mode[i] == 0x42; // eyes setting out
+        }
+        now.dying = ram.death_phase != 0;
+        now.extra_life = ram.extra_life_awarded[now.player] != 0;
+        now.board_cleared = ram.board_cleared != 0;
+        send_rumble(pm::app::at_level(haptics.step(now), menu.vibration()), now.player);
+    };
     const auto open_menu = [&]() {
         menu.open();
+        haptics.rest();
+        send_rumble(pm::app::Rumble());
         stick = pm::hw::Stick();
         stick2 = pm::hw::Stick();
         pending_key = pm::hw::kNoKey;
@@ -585,9 +647,18 @@ int main(int argc, char **argv) {
         }
     };
     SDL_JoystickID last_pad = -1; // the pad whose button or stick was used last
-    const auto tell_pads = [&]() { menu.set_pads(pads.connected(), pads.place_of(last_pad)); };
+    const auto tell_pads = [&]() {
+        bool can_rumble = false;
+        for (SDL_GameController *c : controllers) {
+            can_rumble = can_rumble || (c != nullptr && SDL_GameControllerHasRumble(c) == SDL_TRUE);
+        }
+        menu.set_pads(pads.connected(), pads.place_of(last_pad), can_rumble);
+    };
     // Opens the controller of SDL's device `index` when a place is free for it.
     const auto add_pad = [&](int index) {
+        if (options.headless && SDL_JoystickIsVirtual(index) == SDL_FALSE) {
+            return; // a test run is not disturbed by (and does not buzz) a real pad that happens to be plugged in
+        }
         if (SDL_IsGameController(index) == 0 || pads.connected() == pm::app::Pads::kPlaces ||
             pads.place_of(SDL_JoystickGetDeviceInstanceID(index)) >= 0) {
             return;
@@ -762,7 +833,12 @@ int main(int argc, char **argv) {
         if (pushed < options.push_keys.size()) { // the next key of `--push`, as the keyboard would send it
             const std::size_t end = std::min(options.push_keys.find(',', pushed), options.push_keys.size());
             const std::string name = options.push_keys.substr(pushed, end - pushed);
-            pushed = name == "WAIT_PLAY" && !machine.in_play() ? pushed : end + 1;
+            const bool waiting = (name == "WAIT_PLAY" && !machine.in_play()) ||
+                                 (name == "WAIT_RUMBLE" && !has_rumbled) ||
+                                 (name == "WAIT_TITLE" && !(machine.started() && machine.ram().title_state == 2)) ||
+                                 (name == "WAIT_TURN2" && !(machine.in_play() && machine.ram().current_player == 1));
+            has_rumbled = has_rumbled && !(name == "WAIT_TURN2" && !waiting); // the next wait is for player 2's
+            pushed = waiting ? pushed : end + 1;
             if (name == "SHOW") {
                 show_sticks();
             } else {
@@ -1011,6 +1087,7 @@ int main(int argc, char **argv) {
             given2 = pm::hw::second_port(first, &second, share);
             const std::size_t n =
                 machine.run_frame(pm::hw::make_input(first, key, &second, share), key, samples.data(), samples.size());
+            follow_game();
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
             stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
             last_death_phase = machine.ram().death_phase;

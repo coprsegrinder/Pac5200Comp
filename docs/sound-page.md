@@ -42,3 +42,5 @@ The volume is the program's own gain, never the Windows mixer's. It is on an aud
 Checks: `test_filter` (5 tests: the plain samples unchanged; responses on sine waves; the 32 kHz tone 929 against 0.8; the counts; Off is the plain sound), the menu and settings tests, the real program (the largest sample 16,380 / 17,843 / 15,620 for off / soft / warm), eight hand mutations (seven detected, one equivalent).
 
 Limits: **not heard by a person**; the Warm numbers are choices; a square wave through the sharp low-pass overshoots by 9 % (17,843 of 32,767: no clipping); the sound is one frame of 44.1 kHz samples later by the filter's delay (0.36 ms).
+
+The achievement chime is added before the volume and the mute, so both apply to it (Step 71).

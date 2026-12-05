@@ -33,3 +33,5 @@ SDL's order to a DualSense with current firmware uses the newer rumble mode, whi
 
 ## Limits
 Tested with real pads by the user and approved (2026-12-04). Of the five events the program test meets only the death in a real game; the other four are checked on made-up snapshots.
+
+An achievement earned adds one short pulse (Step 71, `docs/achievements.md` section 6).

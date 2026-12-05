@@ -230,3 +230,52 @@ PM_TEST(a_dualsense_report_carries_both_motors_and_is_empty_to_stop) {
 }
 
 int main() { return pmt::run_all(); }
+
+PM_TEST(an_achievement_gives_one_short_pulse_and_a_second_and_a_half_of_gold) {
+    Haptics h;
+    h.step(quiet());
+    h.achievement();
+    int pulse = 0, gold = 0, pale = 0;
+    for (int i = 0; i < 120; ++i) {
+        const Rumble r = h.step(quiet());
+        if (i == 0) {
+            PM_CHECK((r == Rumble{110, 170}));
+        }
+        pulse += r != Rumble() ? 1 : 0;
+        gold += h.colour() == pm::app::kLightGold ? 1 : 0;
+        pale += h.colour() == pm::app::kLightPaleGold ? 1 : 0;
+    }
+    PM_CHECK(pulse == 16 && gold + pale == 90 && gold >= 40 && pale >= 40);
+    PM_CHECK(h.colour() == pm::app::kLightYellow);
+}
+
+PM_TEST(a_deaths_red_goes_before_the_gold_and_rest_or_a_change_of_player_ends_it) {
+    const auto is_gold = [](const Haptics &h) {
+        return h.colour() == pm::app::kLightGold || h.colour() == pm::app::kLightPaleGold;
+    };
+    Haptics h;
+    HapticsSnapshot s = quiet();
+    h.step(s);
+    s.dying = true;
+    h.achievement();
+    for (int i = 0; i < 80; ++i) { // the frames of a death's red
+        h.step(s);
+        PM_CHECK(!is_gold(h));
+    }
+    int gold = 0;
+    for (int i = 0; i < 120; ++i) {
+        h.step(s);
+        gold += is_gold(h) ? 1 : 0;
+    }
+    PM_CHECK(gold == 90); // none of it was lost behind the red
+    h.achievement();
+    h.rest();
+    h.step(quiet());
+    PM_CHECK(!is_gold(h));
+    h.achievement();
+    h.step(quiet());
+    PM_CHECK(is_gold(h));
+    HapticsSnapshot other = quiet();
+    other.player = 1;
+    PM_CHECK(h.step(other) == Rumble() && !is_gold(h));
+}

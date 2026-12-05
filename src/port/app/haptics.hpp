@@ -2,9 +2,10 @@
 // What the pads' two rumble motors and the light bar of a PlayStation pad do while the game is played (Steps 66 and
 // 67, docs/vibration.md, docs/light-bar.md). After each frame of the
 // game the program takes a small snapshot of the game's state; the events are found in the changes (a power pellet, a
-// ghost eaten, Pac-Man caught, the extra life, a board cleared) and each gives the motors a short effect. The game is
-// only read, never written. Effects are counted in frames of the game, so nothing runs on while the game stands still.
-// The strengths and lengths are those of the PacAtari8Comp port. Nothing here knows SDL or the `Ram` layout
+// ghost eaten, Pac-Man caught, the extra life, a board cleared; the program adds an achievement earned, Step 71) and
+// each gives the motors a short effect. The game is only read, never written. Effects are counted in frames of the
+// game, so nothing runs on while the game stands still. The strengths and lengths are those of the PacAtari8Comp port.
+// Nothing here knows SDL or the `Ram` layout
 // (`main.cpp` fills the snapshot), so that `tests/test_haptics.cpp` can check it.
 #include <array>
 #include <cstddef>
@@ -30,7 +31,7 @@ struct Rumble {
     bool operator!=(const Rumble &o) const { return !(*this == o); }
 };
 
-enum class HapticEvent : std::uint8_t { kPellet, kGhostEaten, kDeath, kExtraLife, kBoardCleared, kCount };
+enum class HapticEvent : std::uint8_t { kPellet, kGhostEaten, kDeath, kExtraLife, kBoardCleared, kAchievement, kCount };
 
 struct HapticEffect {
     std::uint8_t strong;
@@ -44,6 +45,7 @@ constexpr std::array<HapticEffect, static_cast<std::size_t>(HapticEvent::kCount)
     {255, 255, 80}, // Pac-Man caught
     {180, 230, 36}, // the extra life
     {220, 220, 44}, // the board cleared
+    {110, 170, 16}, // an achievement earned
 }};
 
 // A DualSense's motors are driven by the program's own report (SDL's "effects" layout, 47 bytes) in the pad's older
@@ -53,7 +55,7 @@ using Ds5Report = std::array<std::uint8_t, 47>;
 inline Ds5Report ds5_rumble_report(Rumble r) {
     Ds5Report report{};
     if (r != Rumble()) {
-        report[0] = 0x03; // rumble emulation on, audio haptics off
+        report[0] = 0x03;     // rumble emulation on, audio haptics off
         report[2] = r.weak;   // the right motor
         report[3] = r.strong; // the left one
     }
@@ -91,8 +93,12 @@ constexpr Colour kLightWhite = {255, 255, 255}; // the flash of a ghost eaten
 constexpr Colour kLightPaused = {70, 55, 0};    // the menu or the game's pause
 constexpr Colour kLightAtExit = {0, 0, 64};     // left behind when the program ends
 constexpr int kLightFlashFrames = 12;           // of the white flash
-constexpr int kLightRedFadeFrames = 30;        // the last of a death's red, turning back to yellow
-constexpr int kLightBarPercent = 35;            // "light": this much of the brightness
+constexpr int kLightRedFadeFrames = 30;         // the last of a death's red, turning back to yellow
+constexpr Colour kLightGold = {255, 170, 0};    // an achievement earned: gold and a lighter gold in turn
+constexpr Colour kLightPaleGold = {255, 230, 120};
+constexpr int kLightGoldFrames = 90; // 1.5 s
+constexpr int kLightGoldBlink = 8;   // frames of each of the two
+constexpr int kLightBarPercent = 35; // "light": this much of the brightness
 
 // The Light Bar setting (0 off, 1 light, 2 heavy) applied to a colour.
 inline Colour at_level(Colour c, int level) {
@@ -127,6 +133,7 @@ class Haptics {
             left_ = {}; // what the last player's turn started does not move on to the next one's pad
             flash_ = 0;
             dying_ = 0;
+            gold_ = 0;
         }
         if (seen_ && previous_.player == now.player) { // a change of turn is not an event
             if ((previous_.pellets & ~now.pellets) != 0) {
@@ -149,11 +156,14 @@ class Haptics {
         }
         previous_ = now;
         seen_ = true;
-        // the light bar: the red of a death (held, then fading back to yellow), else the white of a ghost eaten, else blue while
-        // a ghost is, else yellow
+        // the light bar: the red of a death (held, then fading back to yellow), else the gold of an achievement (it
+        // waits behind a death), else the white of a ghost eaten, else blue while a ghost is, else yellow
         if (dying_ > 0) {
             const int k = dying_ >= kLightRedFadeFrames ? 255 : dying_ * 255 / kLightRedFadeFrames;
             colour_ = {255, static_cast<std::uint8_t>(kLightYellow.g * (255 - k) / 255), 0};
+        } else if (gold_ > 0) {
+            colour_ = (gold_ / kLightGoldBlink) % 2 != 0 ? kLightPaleGold : kLightGold;
+            --gold_;
         } else if (flash_ > 0) {
             colour_ = kLightWhite;
         } else {
@@ -177,6 +187,12 @@ class Haptics {
         return out;
     }
 
+    // An achievement was earned: one short pulse, and gold on the light bar from the next `step` on.
+    void achievement() {
+        start(HapticEvent::kAchievement);
+        gold_ = kLightGoldFrames;
+    }
+
     // The light bar's colour after the last `step` (before the setting).
     Colour colour() const { return colour_; }
 
@@ -186,6 +202,7 @@ class Haptics {
         seen_ = false;
         flash_ = 0;
         dying_ = 0;
+        gold_ = 0;
         colour_ = kLightYellow;
     }
 
@@ -200,6 +217,7 @@ class Haptics {
     bool seen_ = false;
     int flash_ = 0; // frames of the white flash left
     int dying_ = 0; // frames of the red left
+    int gold_ = 0;  // frames of the gold left
     Colour colour_ = kLightYellow;
     std::array<int, static_cast<std::size_t>(HapticEvent::kCount)> left_{};
 };

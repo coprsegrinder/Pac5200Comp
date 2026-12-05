@@ -110,3 +110,42 @@ PM_TEST(a_saved_setting_is_there_from_the_first_sample) {
 }
 
 int main() { return pmt::run_all(); }
+
+PM_TEST(the_chime_is_four_rising_notes_added_once_to_the_sound) {
+    using pm::app::Chime;
+    Chime chime;
+    std::vector<std::int16_t> out(Chime::kLength + 100, 0);
+    chime.mix(out.data(), out.size());
+    PM_CHECK(!chime.sounding() && std::count(out.begin(), out.end(), 0) == static_cast<long long>(out.size()));
+    chime.start();
+    for (std::size_t i = 0; i < out.size(); i += 735) { // frame by frame, as the program does
+        chime.mix(out.data() + i, std::min<std::size_t>(735, out.size() - i));
+    }
+    PM_CHECK(!chime.sounding() && Chime::kLength == 19404);
+    // each note's pitch, from the changes of sign in its first 1,764 samples (40 ms)
+    const int expected[4] = {84, 105, 125, 167};
+    for (std::size_t k = 0; k < 4; ++k) {
+        int changes = 0, peak = 0;
+        for (std::size_t i = k * Chime::kNote + 1; i < k * Chime::kNote + 1764; ++i) {
+            changes += (out[i] < 0) != (out[i - 1] < 0) ? 1 : 0;
+            peak = std::max(peak, std::abs(static_cast<int>(out[i])));
+        }
+        PM_CHECK(std::abs(changes - expected[k]) <= 2);
+        PM_CHECK(peak > 4000 && peak < 7210); // 22 % of full scale at the most
+    }
+    PM_CHECK(std::abs(static_cast<int>(out[Chime::kLength - 1])) < 400); // it has died away
+    for (std::size_t i = Chime::kLength; i < out.size(); ++i) {
+        PM_CHECK(out[i] == 0);
+    }
+    // over loud sound it is held inside the 16 bits, and starting again starts from the beginning
+    std::vector<std::int16_t> loud(2000, 32000), quiet_first(2000, 0), again(2000, 0);
+    chime.start();
+    chime.mix(loud.data(), loud.size());
+    PM_CHECK(*std::max_element(loud.begin(), loud.end()) == 32767 &&
+             *std::min_element(loud.begin(), loud.end()) > 20000);
+    chime.start();
+    chime.mix(quiet_first.data(), quiet_first.size());
+    chime.start();
+    chime.mix(again.data(), again.size());
+    PM_CHECK(quiet_first == again);
+}

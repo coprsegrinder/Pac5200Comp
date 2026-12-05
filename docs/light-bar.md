@@ -28,3 +28,5 @@ In a running game only the pad of the player whose turn it is is lit; the waitin
 
 ## Limits
 Tested with a real pad by the user and approved (2026-12-04). The program test meets a death in a real game; blue and white are checked on made-up snapshots. The gold flash for an achievement comes with Step 71.
+
+An achievement earned flashes gold for 1.5 s, after a death's red and before the other colours (Step 71, `docs/achievements.md` section 6).

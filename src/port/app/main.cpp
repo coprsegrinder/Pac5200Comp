@@ -40,6 +40,7 @@
 #include "pm/types.hpp"
 #include "settings.hpp"
 #include "sound.hpp"
+#include "toast.hpp"
 
 namespace {
 
@@ -71,8 +72,9 @@ struct Options {
                            // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
     // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
-    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play; WAIT_RUMBLE: until a motor has
-    // run; WAIT_TITLE, WAIT_TURN2: until the title menu, player 2's turn) work SDL's virtual pads (n counts from 1)
+    // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play; WAIT_RUMBLE: until both motors
+    // have run at full strength, as for Pac-Man caught; WAIT_FRAMES:n: n frames of the game; WAIT_TITLE, WAIT_TURN2:
+    // until the title menu, player 2's turn) work SDL's virtual pads (n counts from 1)
     std::string push_keys;
     long frames = -1;     // end after this many frames (-1: until closed)
     long start_at = -1;   // press START at this frame
@@ -642,7 +644,7 @@ int main(int argc, char **argv) {
         motors_sent = r;
         motors_sent_at = SDL_GetTicks();
         motors_sent_to = player;
-        has_rumbled = has_rumbled || r != pm::app::Rumble();
+        has_rumbled = has_rumbled || (r.strong == 255 && r.weak == 255); // (an achievement's pulse is not)
         for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
             if (controllers[place] != nullptr) {
                 const pm::app::Rumble its =
@@ -688,6 +690,8 @@ int main(int argc, char **argv) {
     // file (`achievement_file.hpp`). Neither in a run that forces a board clear (`--intermission`). As with the
     // settings, a headless run uses a file only when one is named. Test runs print what is read and earned.
     pm::app::Achievements achievements;
+    pm::app::Toasts toasts; // an achievement earned is announced: a notice in the picture, a chime, the pads (Step 71)
+    pm::app::Chime chime;
     const bool achievements_watched = options.intermission == 0;
     std::string achievements_path = options.achievements_path;
     if (achievements_path.empty() && !options.headless) {
@@ -750,6 +754,9 @@ int main(int argc, char **argv) {
             if (options.stats) {
                 std::printf("achievement: %s%c", pm::app::kAchievements[static_cast<std::size_t>(a)].name, 10);
             }
+            toasts.push(a);
+            chime.start();
+            haptics.achievement(); // the settings of the Controls page apply, as to the game's own effects
         }
         if (!store.tick(achievements.progress())) {
             achievements_failed();
@@ -942,7 +949,8 @@ int main(int argc, char **argv) {
     // The picture of the machine as it is, or with the notice of the settings drawn over it.
     const auto present_surface = [&]() {
         std::memcpy(overlay.data(), surface->pixels, overlay.size() * sizeof(std::uint32_t));
-        if (draw_notice(overlay.data(), kWidth, kHeight, 1)) {
+        const bool toast = toasts.draw({overlay.data(), kWidth, kHeight}, 1);
+        if (draw_notice(overlay.data(), kWidth, kHeight, 1) || toast) {
             present(overlay.data(), kWidth * static_cast<int>(sizeof(std::uint32_t)));
         } else {
             present(surface->pixels, surface->pitch);
@@ -990,6 +998,7 @@ int main(int argc, char **argv) {
     };
     std::size_t pushed = 0; // how much of `--push` has been fed
     unsigned passes_after_push = 0;
+    long wait_from = -1; // the frame `WAIT_FRAMES` began at
     VirtualPads virtual_pads;
     pm::hw::Stick given1, given2; // the sticks the machine was given last (for SHOW)
     const auto show_sticks = [&]() {
@@ -1004,11 +1013,19 @@ int main(int argc, char **argv) {
         if (pushed < options.push_keys.size()) { // the next key of `--push`, as the keyboard would send it
             const std::size_t end = std::min(options.push_keys.find(',', pushed), options.push_keys.size());
             const std::string name = options.push_keys.substr(pushed, end - pushed);
-            const bool waiting = (name == "WAIT_PLAY" && !machine.in_play()) ||
+            // (a plain WAIT is one pass of this loop, which is not a fixed time of the game)
+            long frames_wanted = 0;
+            if (name.rfind("WAIT_FRAMES:", 0) == 0) {
+                frames_wanted = std::atol(name.c_str() + 12);
+                wait_from = wait_from < 0 ? frame : wait_from;
+            }
+            const bool waiting = (frames_wanted > 0 && frame - wait_from < frames_wanted) ||
+                                 (name == "WAIT_PLAY" && !machine.in_play()) ||
                                  (name == "WAIT_RUMBLE" && !has_rumbled) ||
                                  (name == "WAIT_TITLE" && !(machine.started() && machine.ram().title_state == 2)) ||
                                  (name == "WAIT_TURN2" && !(machine.in_play() && machine.ram().current_player == 1));
             has_rumbled = has_rumbled && !(name == "WAIT_TURN2" && !waiting); // the next wait is for player 2's
+            wait_from = waiting ? wait_from : -1;
             pushed = waiting ? pushed : end + 1;
             if (name == "SHOW") {
                 show_sticks();
@@ -1268,6 +1285,10 @@ int main(int argc, char **argv) {
                                                     key, samples.data(), samples.size());
             follow_game();
             watch_achievements();
+            if (toasts.tick() && options.stats) {
+                std::printf("notice: %s%c", pm::app::kAchievements[static_cast<std::size_t>(toasts.current())].name,
+                            10);
+            }
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
             stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
             last_death_phase = machine.ram().death_phase;
@@ -1283,6 +1304,11 @@ int main(int argc, char **argv) {
                 const std::size_t out_n =
                     output_filter.process(static_cast<pm::app::FilterMode>(menu.filter()), samples.data(), n, hq.data(),
                                           hq.size(), filtered.data());
+                const bool chiming = chime.sounding();
+                chime.mix(filtered.data(), out_n); // before the volume and the mute: both apply to it
+                if (chiming && !chime.sounding() && options.stats) {
+                    std::printf("chime played%c", 10);
+                }
                 sound.set_volume(menu.volume());
                 sound.set_mute(menu.mute());
                 sound.process(filtered.data(), out_n);
@@ -1366,6 +1392,9 @@ int main(int argc, char **argv) {
             interpolator.compose(playhead - low, canvas.data());
             const double c1 = seconds_now();
             compose_s += c1 - c0;
+            toasts.draw({canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
+                         static_cast<int>(pm::hw::Interpolator::kCanvasHeight)},
+                        static_cast<int>(pm::hw::Interpolator::kScale));
             draw_notice(canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
                         static_cast<int>(pm::hw::Interpolator::kCanvasHeight),
                         static_cast<int>(pm::hw::Interpolator::kScale));
@@ -1433,7 +1462,8 @@ int main(int argc, char **argv) {
         menu.draw({overlay.data(), kWidth, kHeight});
         std::memcpy(surface->pixels, overlay.data(), overlay.size() * sizeof(std::uint32_t));
     }
-    if (options.show_menu.empty()) { // for pictures: the notice as the player sees it
+    if (options.show_menu.empty()) { // for pictures: the notices as the player sees them
+        toasts.draw({static_cast<std::uint32_t *>(surface->pixels), kWidth, kHeight}, 1);
         draw_notice(static_cast<std::uint32_t *>(surface->pixels), kWidth, kHeight, 1, true);
     }
     if (!options.smooth_shot.empty() && interpolator.ready()) { // the picture half way between the last two frames

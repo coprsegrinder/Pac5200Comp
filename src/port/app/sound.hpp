@@ -162,4 +162,35 @@ class OutputFilter {
     Biquad lowpass_, highpass_;
 };
 
+// The chime of an achievement (Step 71): C6, E6, G6, C7, 80 ms each with a quick attack and a decay, the last one
+// ringing on, 0.44 s in all (the reference port's). Added to the frame's sound before the volume and the mute, so that
+// both apply to it. Starting it again starts it from the beginning.
+class Chime {
+  public:
+    static constexpr std::size_t kNote = 3528;               // samples at 44.1 kHz
+    static constexpr std::size_t kLength = 4 * kNote + 5292; // 0.44 s
+
+    void start() { at_ = 0; }
+    bool sounding() const { return at_ < kLength; }
+
+    // Adds what comes next to `samples` (held inside the 16 bits).
+    void mix(std::int16_t *samples, std::size_t count) {
+        static constexpr double kHz[4] = {1046.50, 1318.51, 1567.98, 2093.00};
+        constexpr double kPi = 3.14159265358979323846, kRate = 44100.0, kAttack = 0.004 * kRate;
+        for (std::size_t i = 0; i < count && at_ < kLength; ++i, ++at_) {
+            const std::size_t k = at_ / kNote < 3 ? at_ / kNote : 3;
+            const double local = static_cast<double>(at_ - k * kNote);
+            const double envelope =
+                (local < kAttack ? local / kAttack : 1.0) * std::exp(-local / ((k == 3 ? 0.07 : 0.045) * kRate));
+            const double v = std::floor(
+                0.22 * 32767.0 * envelope * std::sin(2.0 * kPi * kHz[k] * static_cast<double>(at_) / kRate) + 0.5);
+            const double sum = static_cast<double>(samples[i]) + v;
+            samples[i] = static_cast<std::int16_t>(sum > 32767.0 ? 32767.0 : sum < -32768.0 ? -32768.0 : sum);
+        }
+    }
+
+  private:
+    std::size_t at_ = kLength;
+};
+
 } // namespace pm::app

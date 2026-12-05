@@ -1,6 +1,6 @@
 # Achievements (Steps 68-71)
 
-**Asked for:** Modernization plan, Steps 68-71 (after the reference's `docs/74`). Step 68 is the list and the detection, Step 69 the sealed file, Step 70 the page in the menu. The notice of an unlock (71) is still to come.
+**Asked for:** Modernization plan, Steps 68-71 (after the reference's `docs/74`). Step 68 is the list and the detection, Step 69 the sealed file, Step 70 the page in the menu. Step 71 the announcement of an unlock.
 
 ## 1. The list (approved by you as proposed, 2026-12-05)
 | # | Name | Earned by |
@@ -70,7 +70,16 @@ Pause menu, **Achievements**, between Controls and Help.
 - The page only shows: there is no reset.
 - Not as your 8-bit port: eight rows and a part below for the chosen one, because of this menu's picture size.
 
-## 6. Checks
+## 6. The announcement (Step 71)
+When something is earned, as in your 8-bit port:
+
+- **Notice** (`toast.hpp`): a dark box with a gold rim and a cup, **ACHIEVEMENT UNLOCKED**, the name and the description, drawn into the game's picture at its **top left** for 4.5 seconds, faded in and out; several wait their turn. It **covers the 1UP score and the top left of the maze** while it shows. Its time is the game's frames: the menu hides it and it goes on afterwards.
+- **Chime** (`sound.hpp`): C6, E6, G6, C7, 0.44 s, added to the game's sound before the volume and the mute, so both apply. One chime for achievements earned in the same frame.
+- **Pads** (`haptics.hpp`): one short pulse (the Vibration setting applies, and with two pads only the player in turn); on a DualShock 4 or DualSense 1.5 s of gold and a lighter gold (the Light Bar setting applies; a death's red goes first).
+- There is no setting to switch the announcement off.
+- The notice is not in the reference's font (its is the game's 8-pixel one) but in this menu's.
+
+## 7. Checks
 - `test_achievements`: every rule from made-up states, and the snapshot from a made-up RAM.
 - `test_achievements_game` (needs the cartridge image): the real game played by a simple player in the test. One-player: 256 dots counted on each cleared board, ghosts equal to the game's own count with its score, every fruit caught paid points, one game finished. Two-player: finished once. A game from level 3 with a restart in the middle. The test writes the lives to keep the one-player game going. It plays whole games, so only the two release builds run it.
 - `ctest app_achievements`: the program itself earns First Bite.
@@ -79,7 +88,8 @@ Pause menu, **Achievements**, between Controls and Help.
 
 - Step 70: `test_menu` (the cursor and the pages, what changes the picture, hidden names), `ctest app_menu_achievements` and `app_achievement_file` (the page is given what the file holds), the pages looked at as pictures, 12 deliberate faults detected.
 
-## 7. Limits
+- Step 71: `test_toast`, `test_sound`, `test_haptics` (time, fading, queue, drawing and clipping; the chime's notes, length and limits; the pulse and the gold), `ctest app_achievement_file` (the real program with SDL's silent "dummy" sound device and a virtual DualSense: notice, chime, gold, pulse), both picture routes looked at, 21 deliberate faults detected. Tested and approved by you.
+
+## 8. Limits
 - Earned in the real-game runs: First Bite, Power Up, Ghost Buster, the three ghost combos, Fruit Salad, Bonus Life, Warming Up, Quick Draw, Two's Company; in a longer trial run also Five Alive, Marathon, Dot Collector and Second Helping. The others are checked on made-up states only; Close Call in particular was never met by the test player, which keeps away from ghosts, and its distance is a choice not tried by you.
-- Nothing announces an unlock yet (Step 71).
 - The write when the pause menu opens is not checked by a test (the same write is, at the end of a program).

@@ -1,6 +1,6 @@
 # The program and its achievements file (Step 69): what is earned is written, read by the next run, a file that is not
 # sealed is put aside, a file that cannot be written is said, and the page of the menu is given what the file holds
-# (Step 70).
+# (Step 70); and what is earned is announced (Step 71).
 # Run as: cmake -DEXE=<pacman5200> -DROM=<Pac-Man.a52> -DDIR=<scratch folder> -P app_achievements_check.cmake
 file(REMOVE_RECURSE ${DIR})
 file(MAKE_DIRECTORY ${DIR})
@@ -23,9 +23,21 @@ function(expect text pattern what)
     endif()
 endfunction()
 
-# 1. no file: First Bite is earned and the file is made
-run_app(o ${PMA})
+# 1. no file: First Bite is earned and the file is made. It is announced: the notice, the chime, and on a (virtual)
+# DualSense the gold of the light bar and a pulse. This run has a sound device, SDL's own "dummy" one, which plays
+# nothing: nothing is heard (the run takes as long as the game does).
+set(ENV{SDL_AUDIODRIVER} dummy)
+execute_process(COMMAND ${EXE} ${ROM} --headless --stats --start-at 440 --frames 900 --achievements ${PMA}
+                        --push VPAD_PLUG:dualsense OUTPUT_VARIABLE o ERROR_VARIABLE err RESULT_VARIABLE rc)
+if(NOT rc EQUAL 0)
+    message(FATAL_ERROR "program failed (${rc}): ${err}")
+endif()
 expect("${o}" "achievement: FIRST BITE" "earned")
+expect("${o}" "notice: FIRST BITE" "the notice")
+expect("${o}" "chime played" "the chime")
+expect("${o}" "light pad 1: 255 170 0" "gold")
+expect("${o}" "light pad 1: 255 230 120" "the lighter gold")
+expect("${o}" "rumble pad 1: 28270 43690" "the pulse")
 if(NOT EXISTS ${PMA})
     message(FATAL_ERROR "no file was written")
 endif()

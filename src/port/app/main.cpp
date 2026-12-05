@@ -4,6 +4,7 @@
 //
 //   pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom]
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
+//                            [--picture auto|sdl]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; //
 // arrow keys or WASD = the stick (it serves player 2 too, unless two pads are connected; IJKL is player 2's); whoever
@@ -14,6 +15,8 @@
 // START, X/Square PAUSE, LB/L1 `*`, RB/R1 `#`, Y/Triangle held a second RESET, View/Share/Create the menu.
 // `--frames N` ends after N frames, `--start-at N` presses START at frame N, `--screenshot` saves the last frame,
 // `--headless` uses no window and no sound device (for tests).
+// The picture is drawn with OpenGL 4.5 where the machine has it, else with SDL's renderer (`presenter.hpp`);
+// `--picture sdl` takes the second.
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 
@@ -38,6 +41,7 @@
 #include "pm/hw/palette.hpp"
 #include "pm/rom.hpp"
 #include "pm/types.hpp"
+#include "presenter.hpp"
 #include "settings.hpp"
 #include "sound.hpp"
 #include "toast.hpp"
@@ -68,8 +72,10 @@ struct Options {
     std::string achievements_path; // `--achievements FILE`; by default save/achievements.pma of the program's folder
     std::string show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, sound,
                            // controls, achievements, tips)
-    std::string device;    // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
-                           // dualsense, pad)
+    // `--picture`: auto, sdl, or no-gl (for the test of the fall back: asks for an OpenGL that does not exist)
+    pm::app::Presenter::Choice picture = pm::app::Presenter::Choice::kAuto;
+    std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
+                        // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
     // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
     // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play; WAIT_RUMBLE: until both motors
@@ -183,6 +189,19 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.device = v;
+        } else if (a == "--picture") {
+            const char *v = value("--picture");
+            if (v == nullptr) {
+                return false;
+            }
+            const std::string which = v;
+            if (which != "auto" && which != "sdl" && which != "no-gl") {
+                std::fprintf(stderr, "--picture is auto or sdl\n");
+                return false;
+            }
+            o.picture = which == "sdl"     ? pm::app::Presenter::Choice::kSdl
+                        : which == "no-gl" ? pm::app::Presenter::Choice::kUnavailableGl
+                                           : pm::app::Presenter::Choice::kAuto;
         } else if (a == "--no-settings") {
             o.no_settings = true;
         } else if (a == "--achievements") {
@@ -224,7 +243,7 @@ bool parse(int argc, char **argv, Options &o) {
             "usage: pacman5200 [Pac-Man.a52] [--windowed] [--scale 1-10] [--mute] [--firmware 5200.rom] [--frames N] "
             "[--start-at N] [--screenshot file.bmp] [--headless] [--stats] [--fuzz SEED] [--unlocked] [--smooth-shot "
             "file.bmp] [--show-menu "
-            "main|graphics|controls|tips]\n");
+            "main|graphics|controls|tips] [--picture auto|sdl]\n");
         return false;
     }
     return true;
@@ -474,25 +493,27 @@ int main(int argc, char **argv) {
     sound.set_volume(menu.volume());
     sound.set_mute(menu.mute());
     sound.snap(); // the saved setting from the first sample
-    SDL_Window *window = SDL_CreateWindow(
-        "Pac-Man 5200 (port)", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, kWidth * options.scale,
-        kHeight * options.scale,
-        SDL_WINDOW_RESIZABLE | (start_fullscreen ? static_cast<Uint32>(SDL_WINDOW_FULLSCREEN_DESKTOP) : 0u));
-    SDL_Renderer *renderer = window != nullptr ? SDL_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC) : nullptr;
-    if (renderer == nullptr) {
-        renderer = window != nullptr ? SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE) : nullptr;
-    }
-    if (renderer == nullptr) {
+    pm::app::Presenter presenter(kWidth, kHeight);
+    // (a headless run has no window to speak of: SDL's renderer, without asking for OpenGL, unless a test does)
+    const pm::app::Presenter::Choice picture_choice =
+        options.headless && options.picture == pm::app::Presenter::Choice::kAuto ? pm::app::Presenter::Choice::kSdl
+                                                                                 : options.picture;
+    if (!presenter.open("Pac-Man 5200 (port)", kWidth * options.scale, kHeight * options.scale,
+                        SDL_WINDOW_RESIZABLE |
+                            (start_fullscreen ? static_cast<Uint32>(SDL_WINDOW_FULLSCREEN_DESKTOP) : 0u),
+                        picture_choice)) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0"); // the picture itself is enlarged by whole numbers without blurring
-    SDL_Texture *texture =
-        SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, kWidth, kHeight);
-    SDL_Texture *enlarged = nullptr; // the picture enlarged by a whole number, drawn smoothly to the size of the window
-    int enlarged_by = 0;
+    SDL_Window *const window = presenter.window();
+    if (!presenter.gl_failure().empty()) {
+        std::fprintf(stderr, "OpenGL 4.5 is not used: %s\n", presenter.gl_failure().c_str());
+    }
+    if (options.stats) {
+        std::printf("picture: %s%c", presenter.uses_gl() ? "OpenGL 4.5" : "SDL renderer", 10);
+    }
     SDL_Surface *surface = SDL_CreateRGBSurface(0, kWidth, kHeight, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0);
-    if (texture == nullptr || surface == nullptr) {
+    if (surface == nullptr) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
@@ -906,44 +927,8 @@ int main(int argc, char **argv) {
                          ticks_per_second; // no catching up for the time spent in the menu
         }
     };
-    // The picture of the machine (and the menu over it) on the window, as large as fits and in the original's shape:
-    // enlarged by the next whole number with sharp pixels, then drawn at the exact size smoothly, so that every scale
-    // gives an even picture.
-    const auto present = [&](const void *pixels, int pitch) {
-        SDL_UpdateTexture(texture, nullptr, pixels, pitch);
-        int out_w = 0, out_h = 0;
-        SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
-        const double fit = std::min(static_cast<double>(out_w) / kWidth, static_cast<double>(out_h) / kHeight);
-        const int w = std::max(1, static_cast<int>(kWidth * fit)), h = std::max(1, static_cast<int>(kHeight * fit));
-        const SDL_Rect to = {(out_w - w) / 2, (out_h - h) / 2, w, h};
-        const int by = std::max(1, static_cast<int>(std::ceil(fit)));
-        SDL_SetRenderTarget(renderer, nullptr);
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        SDL_RenderClear(renderer);
-        if (w == kWidth * by) { // a whole number: no smoothing needed
-            SDL_RenderCopy(renderer, texture, nullptr, &to);
-        } else {
-            if (enlarged == nullptr || enlarged_by != by) {
-                if (enlarged != nullptr) {
-                    SDL_DestroyTexture(enlarged);
-                }
-                SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-                enlarged = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, kWidth * by,
-                                             kHeight * by);
-                SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
-                enlarged_by = by;
-            }
-            if (enlarged != nullptr) {
-                SDL_SetRenderTarget(renderer, enlarged);
-                SDL_RenderCopy(renderer, texture, nullptr, nullptr);
-                SDL_SetRenderTarget(renderer, nullptr);
-                SDL_RenderCopy(renderer, enlarged, nullptr, &to);
-            } else {
-                SDL_RenderCopy(renderer, texture, nullptr, &to);
-            }
-        }
-        SDL_RenderPresent(renderer);
-    };
+    // The picture of the machine (and the menu over it) on the window (`presenter.hpp`).
+    const auto present = [&](const void *pixels, int pitch) { presenter.show(pixels, pitch); };
     std::vector<std::uint32_t> overlay(static_cast<std::size_t>(kWidth) *
                                        kHeight); // the picture with the menu (or a notice) drawn over it
     // The picture of the machine as it is, or with the notice of the settings drawn over it.
@@ -960,7 +945,6 @@ int main(int argc, char **argv) {
     interpolator.set_smoothing(0.35); // spreads the game's uneven steps over a few frames (docs/smooth-motion.md)
     std::vector<std::uint32_t> canvas(static_cast<std::size_t>(pm::hw::Interpolator::kCanvasWidth) *
                                       pm::hw::Interpolator::kCanvasHeight);
-    SDL_Texture *canvas_texture = nullptr; // the smoothed picture, drawn smoothly to the size of the window
     // The unlocked picture follows a steady clock, not the arrival of frames (which jitter with the sound queue and
     // the scheduler): `playhead` counts in frames, advances at the game's own rate with every refresh, and is nudged
     // gently so that it stays half a frame behind the newest frame, which absorbs the jitter.
@@ -972,29 +956,8 @@ int main(int argc, char **argv) {
     long pictures = 0;                   // unlocked pictures drawn
     double last_tick = 0;                // seconds, at the last picture
     const auto present_canvas = [&]() {
-        if (canvas_texture == nullptr) {
-            SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-            canvas_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
-                                               static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
-                                               static_cast<int>(pm::hw::Interpolator::kCanvasHeight));
-            SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
-            if (canvas_texture == nullptr) {
-                return false;
-            }
-        }
-        SDL_UpdateTexture(canvas_texture, nullptr, canvas.data(),
-                          static_cast<int>(pm::hw::Interpolator::kCanvasWidth * sizeof(std::uint32_t)));
-        int out_w = 0, out_h = 0;
-        SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
-        const double fit = std::min(static_cast<double>(out_w) / kWidth, static_cast<double>(out_h) / kHeight);
-        const int w = std::max(1, static_cast<int>(kWidth * fit)), h = std::max(1, static_cast<int>(kHeight * fit));
-        const SDL_Rect to = {(out_w - w) / 2, (out_h - h) / 2, w, h};
-        SDL_SetRenderTarget(renderer, nullptr);
-        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-        SDL_RenderClear(renderer);
-        SDL_RenderCopy(renderer, canvas_texture, nullptr, &to);
-        SDL_RenderPresent(renderer);
-        return true;
+        return presenter.show_smooth(canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
+                                     static_cast<int>(pm::hw::Interpolator::kCanvasHeight));
     };
     std::size_t pushed = 0; // how much of `--push` has been fed
     unsigned passes_after_push = 0;
@@ -1496,15 +1459,7 @@ int main(int argc, char **argv) {
         SDL_CloseAudioDevice(audio);
     }
     SDL_FreeSurface(surface);
-    if (enlarged != nullptr) {
-        SDL_DestroyTexture(enlarged);
-    }
-    if (canvas_texture != nullptr) {
-        SDL_DestroyTexture(canvas_texture);
-    }
-    SDL_DestroyTexture(texture);
-    SDL_DestroyRenderer(renderer);
-    SDL_DestroyWindow(window);
+    presenter.close();
     SDL_Quit();
     return 0;
 }

@@ -99,6 +99,9 @@ add_test(NAME achievement_file COMMAND test_achievement_file)
 pm_add_test(test_toast)
 add_test(NAME toast COMMAND test_toast)
 
+pm_add_test(test_picture_fit)
+add_test(NAME picture_fit COMMAND test_picture_fit)
+
 pm_add_test(test_achievements_game)
 target_link_libraries(test_achievements_game PRIVATE pm_hw)
 # whole games are played: too slow for the debug builds, so it is run by the optimized ones only

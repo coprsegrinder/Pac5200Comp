@@ -15,7 +15,8 @@ output_filter=off | soft | warm   (Step 63; the default is soft)
 vibration=off | light | heavy     (Step 66; the default is heavy)
 light_bar=off | light | heavy     (Step 67; the default is heavy)
 ```
-More lines will be added with the later steps (sound, controls, shaders).
+More lines will be added with the later steps (shaders).
+The achievements are in their own sealed file beside it (Step 69, `docs/achievements.md` section 4).
 
 ## When it is read and written
 - **Read** once at the start, before the window is made.

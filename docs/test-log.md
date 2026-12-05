@@ -448,3 +448,9 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-440 | 2026-12-05 | 68 | A | 14 deliberate faults in the tracker | all detected | 14 detected | Pass | by hand |
 | T-441 | 2026-12-05 | 68 | A | `build_port.py` with the real-game test in every preset | all pass | the clang-debug tests passed the 900 s limit | Fail | the test now runs in the release presets only |
 | T-442 | 2026-12-05 | 68 | A | `build_port.py` again; reconstruction | all pass | debug presets 51 of 51, release presets 52 of 52; format, RAM layout, layers pass; reconstruction byte-identical | Pass | |
+| T-443 | 2026-12-05 | 69 | A | HMAC against RFC 4231; the format; every bit changed in turn; the file on disk, put aside, unreadable, unwritable; the schedule of writes | as stated | 8 of 8 | Pass | `test_achievement_file` |
+| T-444 | 2026-12-05 | 69 | A | The program: file made, read by the next run, dots added up, an edited file put aside, an unwritable folder, `--no-settings` | as stated | pass | Pass | `ctest app_achievement_file` |
+| T-445 | 2026-12-05 | 69 | A | The program's seal against Python's HMAC; a file sealed by Python read; one changed bit put aside byte for byte | agree | agree | Pass | by hand |
+| T-446 | 2026-12-05 | 69 | B | The notice for a file put aside looked at | readable | readable | Pass | `--screenshot` |
+| T-447 | 2026-12-05 | 69 | A | 13 deliberate faults in `achievement_file.hpp` (three first written so that they did not compile, rewritten) | all detected | 13 detected | Pass | by hand |
+| T-448 | 2026-12-05 | 69 | A | `build_port.py`; reconstruction | all pass | debug presets 53 of 53, release presets 54 of 54; format, RAM layout, layers pass; byte-identical | Pass | |

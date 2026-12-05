@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 
+#include "achievement_file.hpp"
 #include "achievements.hpp"
 #include "haptics.hpp"
 #include "menu.hpp"
@@ -62,7 +63,8 @@ struct Options {
     bool fps_given = false;    // `--native` or `--unlocked` was on the command line (it wins over the settings file)
     std::string
         settings_path; // the settings file (`--settings FILE`; by default save/settings.ini of the program's folder)
-    bool no_settings = false; // `--no-settings`: neither read nor write the file
+    bool no_settings = false;      // `--no-settings`: neither read nor write the file (the achievements' neither)
+    std::string achievements_path; // `--achievements FILE`; by default save/achievements.pma of the program's folder
     std::string
         show_menu;      // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
     std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
@@ -181,6 +183,12 @@ bool parse(int argc, char **argv, Options &o) {
             o.device = v;
         } else if (a == "--no-settings") {
             o.no_settings = true;
+        } else if (a == "--achievements") {
+            const char *v = value("--achievements");
+            if (v == nullptr) {
+                return false;
+            }
+            o.achievements_path = v;
         } else if (a == "--settings") {
             const char *v = value("--settings");
             if (v == nullptr) {
@@ -544,7 +552,17 @@ int main(int argc, char **argv) {
     unsigned pending_intermission =
         options.intermission;   // 1 to 3: the menu asked for it; played as soon as a game is in play
     bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
-    double notice_until = settings_unsaveable ? 8.0 : 0.0; // seconds after the start: "settings cannot be saved"
+    // The notice over the bottom of the picture (something cannot be saved, or was put aside): two lines for 8 seconds.
+    const char *notice1 = settings_unsaveable ? "SETTINGS CANNOT BE SAVED" : nullptr;
+    const char *notice2 = "THE GAME FOLDER IS NOT WRITABLE";
+    double notice_until = settings_unsaveable ? 8.0 : 0.0; // seconds after the start
+    const auto show_notice = [&](const char *line1, const char *line2) {
+        notice1 = line1;
+        notice2 = line2;
+        notice_until = static_cast<double>(SDL_GetPerformanceCounter() - started) /
+                           static_cast<double>(SDL_GetPerformanceFrequency()) +
+                       8.0;
+    };
     bool seen_borderless = menu.borderless(), seen_unlocked = menu.unlocked();
     int seen_volume = menu.volume(), seen_filter = menu.filter();
     bool seen_mute = menu.mute();
@@ -588,24 +606,21 @@ int main(int argc, char **argv) {
         if (!pm::app::write_settings_file(settings_path, file_settings) && !settings_unsaveable) {
             settings_unsaveable = true;
             menu.set_save_failed(true);
-            notice_until = static_cast<double>(SDL_GetPerformanceCounter() - started) /
-                               static_cast<double>(SDL_GetPerformanceFrequency()) +
-                           8.0;
+            show_notice("SETTINGS CANNOT BE SAVED", "THE GAME FOLDER IS NOT WRITABLE");
             std::fprintf(stderr, "settings cannot be saved: %s%c", settings_path.c_str(), 10);
         }
     };
     // The notice drawn over the picture (`scale` canvas pixels to a pixel of the machine's picture).
     const auto draw_notice = [&](std::uint32_t *pixels, int w, int h, int scale, bool always = false) {
         const double since = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
-        if (!settings_unsaveable || (!always && since > notice_until)) {
+        if (notice1 == nullptr || (!always && since > notice_until)) {
             return false;
         }
         const pm::app::Canvas canvas = {pixels, w, h};
-        const std::string line1 = "SETTINGS CANNOT BE SAVED", line2 = "THE GAME FOLDER IS NOT WRITABLE";
         const int y = h - 22 * scale;
         canvas.fill(0, y - 2 * scale, w, 20 * scale, 0x300000);
-        canvas.text(4 * scale, y, line1, scale, 0xFFE000);
-        canvas.text(4 * scale, y + 9 * scale, line2, scale, 0xFFFFFF);
+        canvas.text(4 * scale, y, notice1, scale, 0xFFE000);
+        canvas.text(4 * scale, y + 9 * scale, notice2, scale, 0xFFFFFF);
         return true;
     };
     pm::app::Starter starter = pm::app::Starter::kUnknown; // who pressed the game's START: that one is player 1
@@ -669,10 +684,60 @@ int main(int argc, char **argv) {
         now.board_cleared = ram.board_cleared != 0;
         send_rumble(pm::app::at_level(haptics.step(now), menu.vibration()), now.player);
     };
-    // The achievements (docs/achievements.md): watched after each frame, the game only read. Not saved yet, and not
-    // watched in a run that forces a board clear (`--intermission`). Test runs print what is earned.
+    // The achievements (docs/achievements.md): watched after each frame, the game only read, and kept in a sealed
+    // file (`achievement_file.hpp`). Neither in a run that forces a board clear (`--intermission`). As with the
+    // settings, a headless run uses a file only when one is named. Test runs print what is read and earned.
     pm::app::Achievements achievements;
     const bool achievements_watched = options.intermission == 0;
+    std::string achievements_path = options.achievements_path;
+    if (achievements_path.empty() && !options.headless) {
+        char *base = SDL_GetBasePath();
+        if (base != nullptr) {
+            achievements_path = std::string(base) + "save/achievements.pma";
+            SDL_free(base);
+        }
+    }
+    pm::app::AchievementStore store;
+    if (achievements_watched && !options.no_settings && !achievements_path.empty()) {
+        pm::app::AchievementProgress kept;
+        switch (store.open(achievements_path, kept)) {
+        case pm::app::AchievementStore::Load::kNone:
+            break;
+        case pm::app::AchievementStore::Load::kLoaded: {
+            unsigned earned = 0;
+            for (std::size_t i = 0; i < pm::app::kAchievementCount; ++i) {
+                earned += kept.unlocked >> i & 1u;
+            }
+            if (options.stats) {
+                std::printf("achievements read: %u earned, %u dots%c", earned, static_cast<unsigned>(kept.dots), 10);
+            }
+            break;
+        }
+        case pm::app::AchievementStore::Load::kPutAside:
+            std::fprintf(stderr, "%s was not taken: put aside as achievements.bad%c", achievements_path.c_str(), 10);
+            std::printf("achievements file put aside%c", 10);
+            show_notice("ACHIEVEMENTS FILE NOT VALID", "KEPT AS ACHIEVEMENTS.BAD");
+            break;
+        case pm::app::AchievementStore::Load::kUnreadable:
+            std::fprintf(stderr, "%s cannot be read: achievements are not saved%c", achievements_path.c_str(), 10);
+            std::printf("achievements cannot be saved%c", 10);
+            show_notice("ACHIEVEMENTS CANNOT BE SAVED", "THE FILE CANNOT BE READ");
+            break;
+        }
+        achievements.set_progress(kept);
+    }
+    const auto achievements_failed = [&]() {
+        std::fprintf(stderr, "achievements cannot be saved: %s%c", achievements_path.c_str(), 10);
+        std::printf("achievements cannot be saved%c", 10);
+        if (!settings_unsaveable) { // (else the player has been told that nothing can be written)
+            show_notice("ACHIEVEMENTS CANNOT BE SAVED", "THE FILE IS NOT WRITABLE");
+        }
+    };
+    const auto save_achievements = [&]() {
+        if (!store.flush(achievements.progress())) {
+            achievements_failed();
+        }
+    };
     const auto watch_achievements = [&]() {
         if (!achievements_watched || machine.in_intermission()) {
             return;
@@ -683,6 +748,9 @@ int main(int argc, char **argv) {
             if (options.stats) {
                 std::printf("achievement: %s%c", pm::app::kAchievements[static_cast<std::size_t>(a)].name, 10);
             }
+        }
+        if (!store.tick(achievements.progress())) {
+            achievements_failed();
         }
     };
     // The light bars: the colour of this moment, sent when it changes (also in the menu, where a new setting is seen
@@ -720,6 +788,7 @@ int main(int argc, char **argv) {
     };
     const auto open_menu = [&]() {
         menu.open();
+        save_achievements();
         haptics.rest();
         send_rumble(pm::app::Rumble());
         stick = pm::hw::Stick();
@@ -1370,6 +1439,7 @@ int main(int argc, char **argv) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
+    save_achievements();
     send_rumble(pm::app::Rumble()); // a DualSense's motors do not stop by themselves
     for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
         send_light(place, pm::app::at_level(pm::app::kLightAtExit, menu.light_bar()));

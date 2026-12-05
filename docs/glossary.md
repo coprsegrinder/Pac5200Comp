@@ -189,3 +189,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Light bar | The coloured light of a DualShock 4 or DualSense (`docs/light-bar.md`). |
 | Starter | Who pressed the START of the game being played (keyboard or pad); that one is player 1 (`pads.hpp` `route`). |
 | Achievement | A goal earned by playing, found by watching the game's state (`docs/achievements.md`). |
+| Seal (HMAC-SHA-256) | A check number over a file made with a key; a file changed by hand no longer matches it. |

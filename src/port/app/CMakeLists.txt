@@ -35,6 +35,8 @@ if(SDL2_FOUND)
         # the achievements in the program: a game left alone still eats a few dots
         add_test(NAME app_achievements COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --stats --start-at 440 --frames 1500)
         set_tests_properties(app_achievements PROPERTIES PASS_REGULAR_EXPRESSION "achievement: FIRST BITE")
+        # the achievements file through the real program (made, read again, a bad file put aside, a folder that cannot be written)
+        add_test(NAME app_achievement_file COMMAND ${CMAKE_COMMAND} -DEXE=$<TARGET_FILE:pacman5200> -DROM=${CMAKE_SOURCE_DIR}/Pac-Man.a52 -DDIR=${CMAKE_BINARY_DIR}/app_achievements_scratch -P ${CMAKE_SOURCE_DIR}/tests/app_achievements_check.cmake)
         add_test(NAME app_native COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --native --start-at 440 --frames 900)
         # a headless game with the unlocked frame rate (the smoothed pictures are made and drawn every pass of the loop)
         add_test(NAME app_unlocked COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --unlocked --start-at 440 --frames 900)

@@ -1,6 +1,6 @@
 # Achievements (Steps 68-71)
 
-**Asked for:** Modernization plan, Steps 68-71 (after the reference's `docs/74`). Step 68 is the list and the detection. The sealed file (69), the page (70) and the notice (71) are still to come: **what is earned is not yet kept or shown**.
+**Asked for:** Modernization plan, Steps 68-71 (after the reference's `docs/74`). Step 68 is the list and the detection, Step 69 the sealed file. The page (70) and the notice of an unlock (71) are still to come: **what is earned is kept but not yet shown**.
 
 ## 1. The list (approved by you as proposed, 2026-12-05)
 | # | Name | Earned by |
@@ -47,12 +47,26 @@
 | fruit eaten, which one | `var_007f` (its score is shown), `$48` + player (1 or 2) |
 | score, high score | the digits of the score line |
 
-## 4. Checks
+## 4. The file (Step 69)
+`save/achievements.pma` in the program's folder, beside the settings. 164 bytes: `PMAC`, version 1, 0, 27, 0; then 32-bit little-endian numbers (the bits of what is earned, dots, ghosts, games finished, the time of each of the 27); then a 32-byte HMAC-SHA-256 seal over all of that (`achievement_file.hpp`).
+
+- **Read** once at the start.
+- **Written** at once when something is earned or a game is finished; counts of dots and ghosts alone every 10 seconds of play at most; and when the pause menu opens and when the program ends. Through a temporary file and a rename.
+- **Edited by hand or damaged** (any bit changed, shorter, longer, not sealed): the file is renamed to `achievements.bad`, unchanged (an older `.bad` is replaced), the achievements start again, and a notice says so for 8 seconds.
+- **Cannot be read** (or cannot be renamed): it is left alone, nothing is saved in that run, and a notice says so.
+- **Cannot be written:** the game goes on, a notice says so, and the write is tried again every 10 seconds of play.
+- **No file in:** headless runs (unless `--achievements FILE`), `--no-settings`, `--intermission`.
+- **The seal's limit:** its key is in the source, so somebody who reads the source can seal a file of their own. It keeps out editing by hand only.
+- A crash can lose up to 10 seconds of dot and ghost counts, never an achievement already written. Two copies of the program running at once would overwrite each other's file.
+
+## 5. Checks
 - `test_achievements`: every rule from made-up states, and the snapshot from a made-up RAM.
 - `test_achievements_game` (needs the cartridge image): the real game played by a simple player in the test. One-player: 256 dots counted on each cleared board, ghosts equal to the game's own count with its score, every fruit caught paid points, one game finished. Two-player: finished once. A game from level 3 with a restart in the middle. The test writes the lives to keep the one-player game going. It plays whole games, so only the two release builds run it.
 - `ctest app_achievements`: the program itself earns First Bite.
 - 14 deliberate faults, all detected.
+- Step 69: `test_achievement_file` (HMAC against RFC 4231 cases 1, 2 and 6; every bit of a file changed in turn; the file on disk and the schedule of writes), `ctest app_achievement_file` (the program writes, reads, puts aside, reports), the seal compared with Python's HMAC both ways, 13 deliberate faults detected.
 
-## 5. Limits
+## 6. Limits
 - Earned in the real-game runs: First Bite, Power Up, Ghost Buster, the three ghost combos, Fruit Salad, Bonus Life, Warming Up, Quick Draw, Two's Company; in a longer trial run also Five Alive, Marathon, Dot Collector and Second Helping. The others are checked on made-up states only; Close Call in particular was never met by the test player, which keeps away from ghosts, and its distance is a choice not tried by you.
-- Nothing is saved yet (Step 69).
+- Nothing shows the achievements in the game yet (Steps 70, 71).
+- The write when the pause menu opens is not checked by a test (the same write is, at the end of a program).

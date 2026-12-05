@@ -188,3 +188,4 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Rumble | The two motors in a pad: a big low one and a small high one (`haptics.hpp`, `docs/vibration.md`). |
 | Light bar | The coloured light of a DualShock 4 or DualSense (`docs/light-bar.md`). |
 | Starter | Who pressed the START of the game being played (keyboard or pad); that one is player 1 (`pads.hpp` `route`). |
+| Achievement | A goal earned by playing, found by watching the game's state (`docs/achievements.md`). |

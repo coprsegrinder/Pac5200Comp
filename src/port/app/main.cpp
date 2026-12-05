@@ -23,11 +23,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <vector>
 
+#include "achievements.hpp"
 #include "haptics.hpp"
-#include "pm/types.hpp"
 #include "menu.hpp"
 #include "pads.hpp"
 #include "pm/hw/controls.hpp"
@@ -35,6 +36,7 @@
 #include "pm/hw/machine.hpp"
 #include "pm/hw/palette.hpp"
 #include "pm/rom.hpp"
+#include "pm/types.hpp"
 #include "settings.hpp"
 #include "sound.hpp"
 
@@ -634,12 +636,13 @@ int main(int argc, char **argv) {
                 // and where that report is refused
                 SDL_GameController *c = controllers[place];
                 const pm::app::Ds5Report report = pm::app::ds5_rumble_report(its);
-                const bool own_report = SDL_GameControllerGetType(c) == SDL_CONTROLLER_TYPE_PS5 &&
-                                        SDL_GameControllerHasRumble(c) == SDL_TRUE &&
-                                        SDL_GameControllerSendEffect(c, report.data(), static_cast<int>(report.size())) == 0;
+                const bool own_report =
+                    SDL_GameControllerGetType(c) == SDL_CONTROLLER_TYPE_PS5 &&
+                    SDL_GameControllerHasRumble(c) == SDL_TRUE &&
+                    SDL_GameControllerSendEffect(c, report.data(), static_cast<int>(report.size())) == 0;
                 if (!own_report) {
-                    SDL_GameControllerRumble(c, static_cast<Uint16>(its.strong * 257), static_cast<Uint16>(its.weak * 257),
-                                             its != pm::app::Rumble() ? 300 : 0);
+                    SDL_GameControllerRumble(c, static_cast<Uint16>(its.strong * 257),
+                                             static_cast<Uint16>(its.weak * 257), its != pm::app::Rumble() ? 300 : 0);
                 }
             }
         }
@@ -666,6 +669,22 @@ int main(int argc, char **argv) {
         now.board_cleared = ram.board_cleared != 0;
         send_rumble(pm::app::at_level(haptics.step(now), menu.vibration()), now.player);
     };
+    // The achievements (docs/achievements.md): watched after each frame, the game only read. Not saved yet, and not
+    // watched in a run that forces a board clear (`--intermission`). Test runs print what is earned.
+    pm::app::Achievements achievements;
+    const bool achievements_watched = options.intermission == 0;
+    const auto watch_achievements = [&]() {
+        if (!achievements_watched || machine.in_intermission()) {
+            return;
+        }
+        achievements.step(pm::app::snapshot_of(machine.ram(), machine.settled()),
+                          static_cast<std::uint32_t>(std::time(nullptr)));
+        for (const pm::app::Achievement a : achievements.take()) {
+            if (options.stats) {
+                std::printf("achievement: %s%c", pm::app::kAchievements[static_cast<std::size_t>(a)].name, 10);
+            }
+        }
+    };
     // The light bars: the colour of this moment, sent when it changes (also in the menu, where a new setting is seen
     // at once).
     pm::app::Colour lights_sent[pm::app::Pads::kPlaces];
@@ -680,7 +699,8 @@ int main(int argc, char **argv) {
         SDL_GameControllerSetLED(controllers[place], colour.r, colour.g, colour.b);
         // SDL's light order to a DualSense says nothing of the motors, which the program drives itself: while they run,
         // their order is given again after it.
-        if (SDL_GameControllerGetType(controllers[place]) == SDL_CONTROLLER_TYPE_PS5 && motors_sent != pm::app::Rumble() &&
+        if (SDL_GameControllerGetType(controllers[place]) == SDL_CONTROLLER_TYPE_PS5 &&
+            motors_sent != pm::app::Rumble() &&
             pm::app::pad_rumbles(place, motors_sent_to, pads.connected(), keyboard_first())) {
             const pm::app::Ds5Report report = pm::app::ds5_rumble_report(motors_sent);
             SDL_GameControllerSendEffect(controllers[place], report.data(), static_cast<int>(report.size()));
@@ -693,9 +713,8 @@ int main(int argc, char **argv) {
                                            : ram.pause_flag != 0 ? pm::app::Standing::kGamePaused
                                                                  : pm::app::Standing::kPlaying;
         for (int place = 0; place < pm::app::Pads::kPlaces; ++place) {
-            const pm::app::Colour colour =
-                pm::app::pad_colour(standing, haptics.colour(), place, ram.current_player & 1, pads.connected(),
-                                    keyboard_first());
+            const pm::app::Colour colour = pm::app::pad_colour(
+                standing, haptics.colour(), place, ram.current_player & 1, pads.connected(), keyboard_first());
             send_light(place, pm::app::at_level(colour, menu.light_bar()));
         }
     };
@@ -1169,14 +1188,14 @@ int main(int argc, char **argv) {
             if (!options.push_keys.empty() && key != pm::hw::kNoKey) {
                 std::printf("key %02X%c", static_cast<unsigned>(key), 10);
             }
-            const pm::app::Sticks sticks = pm::app::route(starter, two_players(), pads.connected(), stick, stick2,
-                                                          pads.stick(0), pads.stick(1));
+            const pm::app::Sticks sticks =
+                pm::app::route(starter, two_players(), pads.connected(), stick, stick2, pads.stick(0), pads.stick(1));
             given1 = sticks.first;
             given2 = pm::hw::second_port(sticks.first, &sticks.second, sticks.share);
-            const std::size_t n =
-                machine.run_frame(pm::hw::make_input(sticks.first, key, &sticks.second, sticks.share), key, samples.data(),
-                                  samples.size());
+            const std::size_t n = machine.run_frame(pm::hw::make_input(sticks.first, key, &sticks.second, sticks.share),
+                                                    key, samples.data(), samples.size());
             follow_game();
+            watch_achievements();
             const double run_ms = static_cast<double>(SDL_GetPerformanceCounter() - before) * 1000.0 / ticks_per_second;
             stats.deaths += machine.ram().death_phase == 1 && last_death_phase != 1 ? 1u : 0u;
             last_death_phase = machine.ram().death_phase;

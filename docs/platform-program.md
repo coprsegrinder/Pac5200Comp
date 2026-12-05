@@ -47,3 +47,6 @@ The pads rumble with the game's events; the setting is on the Controls page and 
 
 ## Light bar (Step 67)
 The light bar of a PlayStation pad follows the game; the setting is on the Controls page and in the settings file (`docs/light-bar.md`). Also from this step: whoever presses START is player 1 (`docs/controls-page.md`), and a DualSense is rumbled with the program's own report (`docs/vibration.md`).
+
+## Achievements (Step 68)
+Detected from the game's state, not yet saved or shown (`docs/achievements.md`).

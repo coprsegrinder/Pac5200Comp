@@ -258,6 +258,6 @@ Ghost release (when each ghost leaves the house: `$9649`, observed at 80, 348 an
 - With the scripted pellet run **all 107 functions have executed** in the union of the runs (the six that never ran in Step 31 are the pellet, ghost-eating and frightened-ghost routines).
 
 ## 4. Limits
-1. Ghost release timing and the eaten ghosts' way home are observed but not modelled; fruit does not appear in any run (the game may have none).
+1. Ghost release timing and the eaten ghosts' way home are observed but not modelled; fruit does not appear in any run (settled at Step 68: it does appear, F-476).
 2. The pellet and ghost-eating run is a **scripted poke** (positions), one pellet, one ghost, level 0; levels with other speed classes were exercised only in the simulator and by the tables.
 3. The models read the ROM's tables; a wrong table value would pass the model and is caught only by the documented values, which come from the same ROM.

@@ -90,6 +90,17 @@ add_test(NAME pads COMMAND test_pads)
 pm_add_test(test_haptics)
 add_test(NAME haptics COMMAND test_haptics)
 
+pm_add_test(test_achievements)
+add_test(NAME achievements COMMAND test_achievements)
+
+pm_add_test(test_achievements_game)
+target_link_libraries(test_achievements_game PRIVATE pm_hw)
+# whole games are played: too slow for the debug builds, so it is run by the optimized ones only
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_test(NAME achievements_game COMMAND test_achievements_game ${PM_ROM_FILE})
+    set_tests_properties(achievements_game PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
 pm_add_test(test_interpolator)
 target_link_libraries(test_interpolator PRIVATE pm_hw)
 add_test(NAME interpolator COMMAND test_interpolator ${PM_ROM_FILE} ${PM_FIRMWARE_FILE})

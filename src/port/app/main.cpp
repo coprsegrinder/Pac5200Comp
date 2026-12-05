@@ -65,10 +65,10 @@ struct Options {
         settings_path; // the settings file (`--settings FILE`; by default save/settings.ini of the program's folder)
     bool no_settings = false;      // `--no-settings`: neither read nor write the file (the achievements' neither)
     std::string achievements_path; // `--achievements FILE`; by default save/achievements.pma of the program's folder
-    std::string
-        show_menu;      // for pictures: draw this page of the menu into the screenshot (main, graphics, controls, tips)
-    std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
-                        // dualsense, pad)
+    std::string show_menu; // for pictures: draw this page of the menu into the screenshot (main, graphics, sound,
+                           // controls, achievements, tips)
+    std::string device;    // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
+                           // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
     // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
     // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play; WAIT_RUMBLE: until a motor has
@@ -722,6 +722,7 @@ int main(int argc, char **argv) {
             std::fprintf(stderr, "%s cannot be read: achievements are not saved%c", achievements_path.c_str(), 10);
             std::printf("achievements cannot be saved%c", 10);
             show_notice("ACHIEVEMENTS CANNOT BE SAVED", "THE FILE CANNOT BE READ");
+            menu.set_achievements_unsaved(true);
             break;
         }
         achievements.set_progress(kept);
@@ -729,6 +730,7 @@ int main(int argc, char **argv) {
     const auto achievements_failed = [&]() {
         std::fprintf(stderr, "achievements cannot be saved: %s%c", achievements_path.c_str(), 10);
         std::printf("achievements cannot be saved%c", 10);
+        menu.set_achievements_unsaved(true);
         if (!settings_unsaveable) { // (else the player has been told that nothing can be written)
             show_notice("ACHIEVEMENTS CANNOT BE SAVED", "THE FILE IS NOT WRITABLE");
         }
@@ -789,6 +791,7 @@ int main(int argc, char **argv) {
     const auto open_menu = [&]() {
         menu.open();
         save_achievements();
+        menu.set_achievements(achievements.progress());
         haptics.rest();
         send_rumble(pm::app::Rumble());
         stick = pm::hw::Stick();
@@ -1391,6 +1394,14 @@ int main(int argc, char **argv) {
             : menu.filter() == 1 ? "soft"
                                  : "warm",
             pm::app::device_name(menu.device()), pm::app::device_name(menu.view()), 10);
+        if (menu.page() == pm::app::Menu::Page::kAchievementList) { // what the page was given to show
+            unsigned earned = 0;
+            for (std::size_t i = 0; i < pm::app::kAchievementCount; ++i) {
+                earned += menu.achievements().unlocked >> i & 1u;
+            }
+            std::printf("achievements page: %u earned, %u dots%c", earned,
+                        static_cast<unsigned>(menu.achievements().dots), 10);
+        }
     }
     if (options.stats) {
         std::printf("sound peak %d%c", stats.peak, 10);
@@ -1410,11 +1421,13 @@ int main(int argc, char **argv) {
         }
     }
     if (!options.show_menu.empty()) { // a picture of a page of the menu over the last frame
-        const pm::app::Menu::Page page = options.show_menu == "graphics"   ? pm::app::Menu::Page::kGraphics
-                                         : options.show_menu == "sound"    ? pm::app::Menu::Page::kSound
-                                         : options.show_menu == "controls" ? pm::app::Menu::Page::kControls
-                                         : options.show_menu == "tips"     ? pm::app::Menu::Page::kTips
-                                                                           : pm::app::Menu::Page::kMain;
+        const pm::app::Menu::Page page = options.show_menu == "graphics"       ? pm::app::Menu::Page::kGraphics
+                                         : options.show_menu == "sound"        ? pm::app::Menu::Page::kSound
+                                         : options.show_menu == "controls"     ? pm::app::Menu::Page::kControls
+                                         : options.show_menu == "tips"         ? pm::app::Menu::Page::kTips
+                                         : options.show_menu == "achievements" ? pm::app::Menu::Page::kAchievementList
+                                                                               : pm::app::Menu::Page::kMain;
+        menu.set_achievements(achievements.progress());
         menu.show(page);
         std::memcpy(overlay.data(), surface->pixels, overlay.size() * sizeof(std::uint32_t));
         menu.draw({overlay.data(), kWidth, kHeight});

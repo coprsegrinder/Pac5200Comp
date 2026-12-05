@@ -1,6 +1,6 @@
 # Achievements (Steps 68-71)
 
-**Asked for:** Modernization plan, Steps 68-71 (after the reference's `docs/74`). Step 68 is the list and the detection, Step 69 the sealed file. The page (70) and the notice of an unlock (71) are still to come: **what is earned is kept but not yet shown**.
+**Asked for:** Modernization plan, Steps 68-71 (after the reference's `docs/74`). Step 68 is the list and the detection, Step 69 the sealed file, Step 70 the page in the menu. The notice of an unlock (71) is still to come.
 
 ## 1. The list (approved by you as proposed, 2026-12-05)
 | # | Name | Earned by |
@@ -59,14 +59,27 @@
 - **The seal's limit:** its key is in the source, so somebody who reads the source can seal a file of their own. It keeps out editing by hand only.
 - A crash can lose up to 10 seconds of dot and ghost counts, never an achievement already written. Two copies of the program running at once would overwrite each other's file.
 
-## 5. Checks
+## 5. The page (Step 70)
+Pause menu, **Achievements**, between Controls and Help.
+
+- 27 entries, 8 to a page, 4 pages. Up/Down (W/S, d-pad, stick) choose one, round the whole list; Left/Right turn the page; Enter or Escape (A, B/Back) go back.
+- At the top how many of the 27 are earned. Earned entries are bright with **EARNED**, the others dim; those of a lifetime count show how far (**640 OF 1000**).
+- Under the list, for the chosen one: what it asks for; the day it was earned (this computer's time zone) or how far; **ONLY IN A GAME STARTED AT LEVEL 1** where that applies.
+- A hidden achievement shows **???** and **HIDDEN ACHIEVEMENT** until it is earned.
+- **ACHIEVEMENTS ARE NOT BEING SAVED** when the file cannot be read or written.
+- The page only shows: there is no reset.
+- Not as your 8-bit port: eight rows and a part below for the chosen one, because of this menu's picture size.
+
+## 6. Checks
 - `test_achievements`: every rule from made-up states, and the snapshot from a made-up RAM.
 - `test_achievements_game` (needs the cartridge image): the real game played by a simple player in the test. One-player: 256 dots counted on each cleared board, ghosts equal to the game's own count with its score, every fruit caught paid points, one game finished. Two-player: finished once. A game from level 3 with a restart in the middle. The test writes the lives to keep the one-player game going. It plays whole games, so only the two release builds run it.
 - `ctest app_achievements`: the program itself earns First Bite.
 - 14 deliberate faults, all detected.
 - Step 69: `test_achievement_file` (HMAC against RFC 4231 cases 1, 2 and 6; every bit of a file changed in turn; the file on disk and the schedule of writes), `ctest app_achievement_file` (the program writes, reads, puts aside, reports), the seal compared with Python's HMAC both ways, 13 deliberate faults detected.
 
-## 6. Limits
+- Step 70: `test_menu` (the cursor and the pages, what changes the picture, hidden names), `ctest app_menu_achievements` and `app_achievement_file` (the page is given what the file holds), the pages looked at as pictures, 12 deliberate faults detected.
+
+## 7. Limits
 - Earned in the real-game runs: First Bite, Power Up, Ghost Buster, the three ghost combos, Fruit Salad, Bonus Life, Warming Up, Quick Draw, Two's Company; in a longer trial run also Five Alive, Marathon, Dot Collector and Second Helping. The others are checked on made-up states only; Close Call in particular was never met by the test player, which keeps away from ghosts, and its distance is a choice not tried by you.
-- Nothing shows the achievements in the game yet (Steps 70, 71).
+- Nothing announces an unlock yet (Step 71).
 - The write when the pause menu opens is not checked by a test (the same write is, at the end of a program).

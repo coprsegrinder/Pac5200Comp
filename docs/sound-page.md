@@ -3,7 +3,7 @@
 **Asked for:** Modernization plan, Step 62 (after the reference's `docs/72`). Your decisions: the page sits right after Graphics Options; the volume is 0-100 % in tens on an audio taper. The output filter (Off / Soft / Warm) is Step 63, below.
 
 ## The page
-Pause menu: Resume, Graphics Options, **Sound**, Controls (Step 64), Help, Exit Game.
+Pause menu: Resume, Graphics Options, **Sound**, Controls (Step 64), Achievements (Step 70), Help, Exit Game.
 
 | Item | Choices | Keys |
 |---|---|---|

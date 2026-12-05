@@ -482,3 +482,4 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-477 | 2026-12-05 | Confirmed | `eaten_count` is also reset by a round start, not only by a power pellet (a test count that took every change as a ghost was too high: 40 against 33) | `round_setup`, `test_achievements_game` |
 | F-478 | 2026-12-05 | Decision | Achievements (approved as proposed): the 27 of `docs/achievements.md`, Second Helping in place of Pellet Popper; score and level ones only from level 1; New Record within one run | `achievements.hpp` |
 | F-480 | 2026-12-05 | Confirmed | The achievements file's seal equals Python's HMAC-SHA-256 for the same bytes, and a file sealed by Python is taken by the program | `achievement_file.hpp`, T-445 |
+| F-479 | 2026-12-05 | Confirmed | The menu's main page holds seven items at 18 pixels apart; the 27 achievements fit 8 to a page, the longest description is 40 of the 52 characters a line holds | `menu.hpp`, T-451 |

@@ -60,12 +60,17 @@ PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say)
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
     menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Achievements
+    PM_CHECK(menu.page() == Menu::Page::kAchievementList);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 4);
+    menu.handle(Command::kDown);
     menu.handle(Command::kSelect); // Help
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kRight); // nothing to turn to: Help is one page
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kBack);
-    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 4);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 5);
     menu.handle(Command::kDown);
     PM_CHECK(menu.handle(Command::kSelect).exit); // Exit Game
 }
@@ -74,7 +79,7 @@ PM_TEST(the_menu_wraps_around_at_both_ends) {
     Menu menu;
     menu.open();
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 5);
+    PM_CHECK(menu.selected() == 6);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
 }
@@ -115,8 +120,8 @@ PM_TEST(commands_do_nothing_while_the_menu_is_closed_and_every_page_draws) {
         PM_CHECK(pixels[0] == 0x808080 &&
                  pixels[336 * 120 + 168] == 0x808080); // a closed menu leaves the picture alone
     }
-    for (Menu::Page page :
-         {Menu::Page::kMain, Menu::Page::kGraphics, Menu::Page::kSound, Menu::Page::kControls, Menu::Page::kTips}) {
+    for (Menu::Page page : {Menu::Page::kMain, Menu::Page::kGraphics, Menu::Page::kSound, Menu::Page::kControls,
+                            Menu::Page::kTips, Menu::Page::kAchievementList}) {
         menu.show(page);
         PM_CHECK(lit(menu) > 2000);
     }
@@ -302,4 +307,88 @@ PM_TEST(the_light_bar_setting_is_on_the_controls_page_when_a_pad_has_a_light) {
     PM_CHECK(menu.light_bar() == 0 && menu.page() == Menu::Page::kControls);
     menu.set_pads(1, 0, true, false); // unplugged: an Xbox pad is left
     PM_CHECK(menu.selected() == 0 && menu.light_bar() == 0);
+}
+
+namespace {
+
+// The Achievements page, opened from the main menu, with the cursor moved down to entry `at`.
+Menu at_achievement(const pm::app::AchievementProgress &progress, int at) {
+    Menu menu;
+    menu.set_achievements(progress);
+    menu.show(Menu::Page::kAchievementList);
+    for (int i = 0; i < at; ++i) {
+        menu.handle(Command::kDown);
+    }
+    return menu;
+}
+
+} // namespace
+
+PM_TEST(the_achievements_cursor_goes_round_and_by_pages) {
+    Menu menu = at_achievement({}, 0);
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 26);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 0);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.selected() == 8);
+    menu.handle(Command::kRight);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.selected() == 24);
+    menu.handle(Command::kRight); // round to the first page
+    PM_CHECK(menu.selected() == 0);
+    menu.handle(Command::kLeft); // and back to the last
+    PM_CHECK(menu.selected() == 24);
+    menu = at_achievement({}, 7);
+    menu.handle(Command::kLeft); // the last page has three entries: the last of them
+    PM_CHECK(menu.selected() == 26);
+    PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 4);
+}
+
+PM_TEST(the_achievements_page_shows_what_is_earned_and_how_far) {
+    using pm::app::AchievementProgress;
+    const auto shows = [](const AchievementProgress &a, const AchievementProgress &b, int at) {
+        return picture(at_achievement(a, at)) != picture(at_achievement(b, at));
+    };
+    const AchievementProgress none;
+    AchievementProgress one;
+    one.unlocked = 1;
+    PM_CHECK(shows(none, one, 0));
+    AchievementProgress dated = one;
+    dated.when[0] = 1699963200; // 2023-11-14, noon UTC
+    PM_CHECK(shows(one, dated, 0));
+    PM_CHECK(pm::app::day_of(1699963200) == "2023-11-14");
+    AchievementProgress dots;
+    dots.dots = 500;
+    PM_CHECK(shows(none, dots, 20)); // Dot Collector
+    AchievementProgress more = dots;
+    more.dots = 2000000;
+    AchievementProgress full = dots;
+    full.dots = 1000000;
+    PM_CHECK(!shows(more, full, 20)); // no further than its target
+    AchievementProgress ghosts, games;
+    ghosts.ghosts = 40;
+    games.games = 4;
+    PM_CHECK(shows(none, ghosts, 22) && shows(none, games, 23));
+    // a hidden achievement earned is told
+    AchievementProgress hidden;
+    hidden.unlocked = 1u << static_cast<unsigned>(pm::app::Achievement::kQuickDraw);
+    PM_CHECK(shows(none, hidden, 26));
+    Menu menu = at_achievement(none, 0);
+    const std::vector<std::uint32_t> saved = picture(menu);
+    menu.set_achievements_unsaved(true);
+    PM_CHECK(picture(menu) != saved);
+}
+
+PM_TEST(a_hidden_achievement_is_told_only_once_earned) {
+    const std::size_t hidden = static_cast<std::size_t>(pm::app::Achievement::kQuickDraw);
+    Menu menu;
+    PM_CHECK(menu.shown_name(hidden) == "???" && menu.shown_description(hidden) == "HIDDEN ACHIEVEMENT");
+    PM_CHECK(menu.shown_name(0) == pm::app::kAchievements[0].name); // the others are told from the start
+    PM_CHECK(menu.shown_description(0) == pm::app::kAchievements[0].desc);
+    pm::app::AchievementProgress progress;
+    progress.unlocked = 1u << static_cast<unsigned>(hidden);
+    menu.set_achievements(progress);
+    PM_CHECK(menu.shown_name(hidden) == pm::app::kAchievements[hidden].name);
+    PM_CHECK(menu.shown_description(hidden) == pm::app::kAchievements[hidden].desc);
 }

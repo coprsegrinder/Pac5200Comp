@@ -454,3 +454,8 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-446 | 2026-12-05 | 69 | B | The notice for a file put aside looked at | readable | readable | Pass | `--screenshot` |
 | T-447 | 2026-12-05 | 69 | A | 13 deliberate faults in `achievement_file.hpp` (three first written so that they did not compile, rewritten) | all detected | 13 detected | Pass | by hand |
 | T-448 | 2026-12-05 | 69 | A | `build_port.py`; reconstruction | all pass | debug presets 53 of 53, release presets 54 of 54; format, RAM layout, layers pass; byte-identical | Pass | |
+| T-449 | 2026-12-05 | 70 | A | The page: cursor round, pages with the last one short, back; earned, dates, counts held at their targets, hidden names, the not-saved line | as stated | pass | Pass | `test_menu` |
+| T-450 | 2026-12-05 | 70 | A | The program: Down to Achievements and a page right; the page given what the file holds | as stated | pass | Pass | `ctest app_menu_achievements`, `app_achievement_file` |
+| T-451 | 2026-12-05 | 70 | B | Main menu and three pages of achievements looked at, with made-up progress | readable, nothing overlaps | readable | Pass | pictures drawn by a scratch program from `menu.hpp` |
+| T-452 | 2026-12-05 | 70 | A | 12 deliberate faults (two first not detected: the test of hidden names was added) | all detected | 12 detected | Pass | by hand |
+| T-453 | 2026-12-05 | 70 | A | `build_port.py`; reconstruction | all pass | debug presets 54 of 54, release presets 55 of 55; format, RAM layout, layers pass; byte-identical | Pass | |

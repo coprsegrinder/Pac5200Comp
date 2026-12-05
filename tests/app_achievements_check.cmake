@@ -1,5 +1,6 @@
 # The program and its achievements file (Step 69): what is earned is written, read by the next run, a file that is not
-# sealed is put aside, and a file that cannot be written is said.
+# sealed is put aside, a file that cannot be written is said, and the page of the menu is given what the file holds
+# (Step 70).
 # Run as: cmake -DEXE=<pacman5200> -DROM=<Pac-Man.a52> -DDIR=<scratch folder> -P app_achievements_check.cmake
 file(REMOVE_RECURSE ${DIR})
 file(MAKE_DIRECTORY ${DIR})
@@ -47,6 +48,11 @@ math(EXPR twice "${first} * 2")
 if(NOT CMAKE_MATCH_1 EQUAL twice)
     message(FATAL_ERROR "the dots after two games should be ${twice}: ${o}")
 endif()
+# the menu's Achievements page shows what was read (no game is started: nothing is added to it)
+math(EXPR thrice "${first} * 3")
+execute_process(COMMAND ${EXE} ${ROM} --headless --mute --frames 30 --achievements ${PMA}
+                        --push ESC,DOWN,DOWN,DOWN,DOWN,ENTER OUTPUT_VARIABLE o)
+expect("${o}" "achievements page: 1 earned, ${thrice} dots" "the page")
 
 # 3. a file that is not sealed is put aside as it is, and the achievements start again
 file(WRITE ${PMA} "PMAC edited by hand")

@@ -42,8 +42,11 @@ if(SDL2_FOUND)
         add_test(NAME app_unlocked COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --unlocked --start-at 440 --frames 900)
         add_test(NAME app_menu_resume COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 30 --push ESC,ESC)
         set_tests_properties(app_menu_resume PROPERTIES PASS_REGULAR_EXPRESSION "menu: closed")
-        add_test(NAME app_menu_exit COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 100000 --push ESC,DOWN,DOWN,DOWN,DOWN,DOWN,ENTER)
-        set_tests_properties(app_menu_exit PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 0, item 5")
+        add_test(NAME app_menu_exit COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 100000 --push ESC,DOWN,DOWN,DOWN,DOWN,DOWN,DOWN,ENTER)
+        set_tests_properties(app_menu_exit PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 0, item 6")
+        # the Achievements page: Down to it, Enter, a page to the right
+        add_test(NAME app_menu_achievements COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 30 --push ESC,DOWN,DOWN,DOWN,DOWN,ENTER,RIGHT)
+        set_tests_properties(app_menu_achievements PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 5, item 8")
         # the Controls page: the device used last (keyboard keys, a pad's buttons) is the one it shows
         add_test(NAME app_controls_keyboard COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 30 --device dualsense --push ESC,DOWN,DOWN,DOWN,ENTER)
         set_tests_properties(app_controls_keyboard PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 3, item 0.*device KEYBOARD, shown KEYBOARD")

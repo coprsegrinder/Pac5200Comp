@@ -1,14 +1,17 @@
 #pragma once
-// The pause menu of the program (Step 58): Resume, Graphics Options, Sound, Controls, Help, Exit Game. It knows nothing
+// The pause menu of the program (Step 58): Resume, Graphics Options, Sound, Controls, Achievements (Step 70), Help,
+// Exit Game. It knows nothing
 // of SDL: it is told what was pressed (`Command`) and draws itself into a picture of 0x00RRGGBB pixels, so that
 // `tests/test_menu.cpp` can check it. The text is drawn with a 5x7 font of its own (upper case, digits and the usual
 // marks), not with the console's.
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <vector>
 
+#include "achievements.hpp"
 #include "canvas.hpp"
 #include "controls.hpp"
 
@@ -24,9 +27,22 @@ struct Outcome {
     bool swap_pads = false;       // exchange player 1's and player 2's pads
 };
 
+// The day (of this computer's clock) of a time in seconds since 1970, as YYYY-MM-DD.
+inline std::string day_of(std::uint32_t seconds) {
+    const std::time_t t = static_cast<std::time_t>(seconds);
+    const std::tm *when = std::localtime(&t);
+    char text[16] = {};
+    if (when == nullptr || std::strftime(text, sizeof text, "%Y-%m-%d", when) == 0) {
+        return "";
+    }
+    return text;
+}
+
 class Menu {
   public:
-    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips };
+    // (the numbers are printed for the tests: a new page goes at the end)
+    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList };
+    static constexpr std::size_t kAchievementsPerPage = 8;
 
     bool is_open() const { return open_; }
     Page page() const { return page_; }
@@ -70,6 +86,16 @@ class Menu {
             selected_ = 0; // what was chosen is not there any more
         }
     }
+    // What the Achievements page shows; the program tells when the menu opens.
+    void set_achievements(const AchievementProgress &progress) { achievements_ = progress; }
+    const AchievementProgress &achievements() const { return achievements_; }
+    // The name and the description the page shows: a hidden achievement is not told until it is earned.
+    std::string shown_name(std::size_t i) const { return told(i) ? kAchievements[i].name : "???"; }
+    std::string shown_description(std::size_t i) const {
+        return told(i) ? kAchievements[i].desc : "HIDDEN ACHIEVEMENT";
+    }
+    // The achievements cannot be kept: their page says so.
+    void set_achievements_unsaved(bool unsaved) { achievements_unsaved_ = unsaved; }
     void set_unlocked(bool on) { unlocked_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
@@ -121,6 +147,10 @@ class Menu {
                     view_ = device_; // the page starts with the device in use
                     break;
                 case 4:
+                    page_ = Page::kAchievementList;
+                    selected_ = 0;
+                    break;
+                case 5:
                     page_ = Page::kTips;
                     selected_ = 0;
                     break;
@@ -203,6 +233,23 @@ class Menu {
         case Page::kTips:
             if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
+                selected_ = 5;
+            }
+            break;
+        case Page::kAchievementList: // up and down: one entry, round; left and right: a page
+            if (command == Command::kUp) {
+                selected_ = (selected_ + kAchievementCount - 1) % kAchievementCount;
+            } else if (command == Command::kDown) {
+                selected_ = (selected_ + 1) % kAchievementCount;
+            } else if (command == Command::kLeft || command == Command::kRight) { // the same row of the next page
+                const std::size_t pages = achievement_pages();
+                const std::size_t row = selected_ % kAchievementsPerPage;
+                const std::size_t page =
+                    (selected_ / kAchievementsPerPage + (command == Command::kRight ? 1 : pages - 1)) % pages;
+                const std::size_t to = page * kAchievementsPerPage + row;
+                selected_ = to < kAchievementCount ? to : kAchievementCount - 1;
+            } else {
+                page_ = Page::kMain;
                 selected_ = 4;
             }
             break;
@@ -232,12 +279,12 @@ class Menu {
         case Page::kMain: {
             centred(26, "PAC-MAN", 3, kTitle);
             centred(52, "PAUSED", 2, kText);
-            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS",
+            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS", "ACHIEVEMENTS",
                                                     "HELP",   "EXIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
-                centred(88 + static_cast<int>(i) * 24, items[i], 2, i == selected_ ? kSelected : kText);
+                centred(76 + static_cast<int>(i) * 18, items[i], 2, i == selected_ ? kSelected : kText);
                 if (i == selected_) {
-                    canvas.text(40, 88 + static_cast<int>(i) * 24, ">", 2, kSelected);
+                    canvas.text(40, 76 + static_cast<int>(i) * 18, ">", 2, kSelected);
                 }
             }
             centred(h - 36, "UP/DOWN CHOOSE   ENTER SELECT   ESC RESUME", 1, kDim);
@@ -354,11 +401,70 @@ class Menu {
             centred(h - 36, "ESC/ENTER: BACK", 1, kDim);
             break;
         }
+        case Page::kAchievementList: {
+            constexpr std::uint32_t kEarned = 0x60FF60;
+            centred(20, "ACHIEVEMENTS", 2, kTitle);
+            std::size_t earned = 0;
+            for (std::size_t i = 0; i < kAchievementCount; ++i) {
+                earned += has(i) ? 1u : 0u;
+            }
+            centred(39, std::to_string(earned) + " OF " + std::to_string(kAchievementCount) + " EARNED", 1, kText);
+            const std::size_t first = selected_ / kAchievementsPerPage * kAchievementsPerPage;
+            for (std::size_t i = first; i < first + kAchievementsPerPage && i < kAchievementCount; ++i) {
+                const int y = 54 + static_cast<int>(i - first) * 12;
+                const std::uint32_t colour = i == selected_ ? kSelected : has(i) ? kText : kDim;
+                if (i == selected_) {
+                    canvas.text(24, y, ">", 1, kSelected);
+                }
+                canvas.text(36, y, shown_name(i), 1, colour);
+                const std::string state = has(i) ? "EARNED" : progress_of(i);
+                canvas.text(w - 24 - static_cast<int>(state.size()) * font::kAdvance, y, state, 1,
+                            has(i) ? kEarned : kDim);
+            }
+            canvas.fill(24, 152, w - 48, 1, kEdge);
+            const AchievementDef &def = kAchievements[selected_];
+            centred(159, shown_description(selected_), 1, kText);
+            const std::uint32_t when = achievements_.when[selected_];
+            const std::string counted = progress_of(selected_);
+            centred(171,
+                    has(selected_)    ? (when != 0 ? "EARNED " + day_of(when) : std::string("EARNED"))
+                    : counted.empty() ? std::string("NOT YET EARNED")
+                                      : "SO FAR " + counted,
+                    1, has(selected_) ? kEarned : kDim);
+            if (def.level_one) {
+                centred(183, "ONLY IN A GAME STARTED AT LEVEL 1", 1, kDim);
+            }
+            if (achievements_unsaved_) {
+                centred(194, "ACHIEVEMENTS ARE NOT BEING SAVED", 1, 0xFF6060);
+            }
+            centred(h - 36,
+                    "PAGE " + std::to_string(first / kAchievementsPerPage + 1) + " OF " +
+                        std::to_string(achievement_pages()),
+                    1, kText);
+            centred(h - 25, "UP/DOWN CHOOSE  LEFT/RIGHT PAGE  ESC BACK", 1, kDim);
+            break;
+        }
         }
     }
 
   private:
-    static constexpr std::size_t kMainItems = 6;
+    static constexpr std::size_t kMainItems = 7;
+    static constexpr std::size_t achievement_pages() {
+        return (kAchievementCount + kAchievementsPerPage - 1) / kAchievementsPerPage;
+    }
+    bool has(std::size_t i) const { return (achievements_.unlocked >> i & 1u) != 0; }
+    bool told(std::size_t i) const { return has(i) || !kAchievements[i].hidden; }
+    // "N OF M" for an achievement of a lifetime count, else nothing.
+    std::string progress_of(std::size_t i) const {
+        const AchievementDef &def = kAchievements[i];
+        if (def.counter == Counter::kNone) {
+            return "";
+        }
+        const std::uint32_t count = def.counter == Counter::kDots     ? achievements_.dots
+                                    : def.counter == Counter::kGhosts ? achievements_.ghosts
+                                                                      : achievements_.games;
+        return std::to_string(count < def.target ? count : def.target) + " OF " + std::to_string(def.target);
+    }
     static constexpr std::size_t kGraphicsItems = 3;
     static constexpr std::size_t kSoundItems = 4;
     static constexpr std::size_t kControlsItems = 4, kVibrationItem = 1, kLightItem = 2, kSwapItem = 3;
@@ -385,6 +491,8 @@ class Menu {
     int vibration_ = 2;                 // heavy
     bool light_ = false;                // a connected pad has a light bar
     int light_bar_ = 2;                 // heavy
+    AchievementProgress achievements_;
+    bool achievements_unsaved_ = false;
 };
 
 } // namespace pm::app

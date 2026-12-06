@@ -489,3 +489,7 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-484 | 2026-12-05 | Confirmed | The SDL renderer's picture can be matched without a shader: framebuffer copies (nearest, then linear) give equal pixels at whole multiples and at most 3 of 255 apart where smoothed (2 on the game's own pictures) | `presenter.hpp`, T-459, T-460 |
 | F-485 | 2026-12-05 | Confirmed | In real windows both paths keep 59.9 game frames a second and about 180 pictures a second in Unlocked on this machine (180 Hz display) | T-461 |
 | F-486 | 2026-12-05 | Confirmed | A failed test build makes `ctest` fail whatever the code does: the first run of the planted faults counted "all caught" on a test that did not link. The faults are counted only from a passing start, and each faulty build must compile | T-463 |
+| F-487 | 2026-12-05 | Confirmed | The three presets have 19, 1 and 1 passes using 19 different shader files and 4 lookup textures (1024 x 32 RGB); no `#include`, `#pragma format` or `frame_count_mod`; every parameter has all four numbers | T-466 |
+| F-488 | 2026-12-05 | Confirmed | All 19 translated shaders compile and link on the NVIDIA 621.24 driver as they are | `test_slang_driver`, T-467 |
+| F-489 | 2026-12-05 | Confirmed | The PNG reader gives the same pixels as Pillow for the four lookup textures and for made-up files of every kind it takes | T-465 |
+| F-490 | 2026-12-05 | Confirmed | The shader files copied from the reference match their recorded SHA-256 (27 of 27) | `third-party/crt-shaders/SOURCES.txt`, T-466 |

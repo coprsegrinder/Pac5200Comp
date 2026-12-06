@@ -102,6 +102,13 @@ add_test(NAME toast COMMAND test_toast)
 pm_add_test(test_picture_fit)
 add_test(NAME picture_fit COMMAND test_picture_fit)
 
+# the CRT shaders: the preset and PNG readers, against made-up data and the files in third-party/crt-shaders
+pm_add_test(test_png)
+add_test(NAME png COMMAND test_png ${CMAKE_SOURCE_DIR}/third-party/crt-shaders)
+
+pm_add_test(test_slang)
+add_test(NAME slang COMMAND test_slang ${CMAKE_SOURCE_DIR}/third-party/crt-shaders)
+
 pm_add_test(test_achievements_game)
 target_link_libraries(test_achievements_game PRIVATE pm_hw)
 # whole games are played: too slow for the debug builds, so it is run by the optimized ones only

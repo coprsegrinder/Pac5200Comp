@@ -4,7 +4,7 @@
 //
 //   pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom]
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
-//                            [--picture auto|sdl]
+//                            [--picture auto|sdl] [--crt aperture|zfast]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; //
 // arrow keys or WASD = the stick (it serves player 2 too, unless two pads are connected; IJKL is player 2's); whoever
@@ -74,6 +74,7 @@ struct Options {
                            // controls, achievements, tips)
     // `--picture`: auto, sdl, or no-gl (for the test of the fall back: asks for an OpenGL that does not exist)
     pm::app::Presenter::Choice picture = pm::app::Presenter::Choice::kAuto;
+    std::string crt;    // `--crt`: the CRT shader to draw the picture through (aperture, zfast)
     std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
                         // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
@@ -202,6 +203,12 @@ bool parse(int argc, char **argv, Options &o) {
             o.picture = which == "sdl"     ? pm::app::Presenter::Choice::kSdl
                         : which == "no-gl" ? pm::app::Presenter::Choice::kUnavailableGl
                                            : pm::app::Presenter::Choice::kAuto;
+        } else if (a == "--crt") {
+            const char *v = value("--crt");
+            if (v == nullptr) {
+                return false;
+            }
+            o.crt = v;
         } else if (a == "--no-settings") {
             o.no_settings = true;
         } else if (a == "--achievements") {
@@ -506,6 +513,26 @@ int main(int argc, char **argv) {
         return 1;
     }
     SDL_Window *const window = presenter.window();
+    if (!options.crt.empty()) { // (to be chosen in the menu, Step 75)
+        const char *const names[][2] = {{"aperture", "crt-aperture.slangp"}, {"zfast", "zfast-crt-composite.slangp"}};
+        std::string error = "unknown shader " + options.crt;
+        for (const auto &n : names) {
+            if (options.crt == n[0]) {
+                char *base = SDL_GetBasePath();
+                const std::string folder = std::string(base != nullptr ? base : "") + "third-party/crt-shaders/crt/";
+                SDL_free(base);
+                error.clear();
+                if (!presenter.set_crt(folder + n[1], error)) {
+                    std::fprintf(stderr, "CRT shader %s not used: %s%c", n[0], error.c_str(), 10);
+                } else if (options.stats) {
+                    std::printf("crt shader: %s%c", n[0], 10);
+                }
+            }
+        }
+        if (!error.empty() && !presenter.crt_on()) {
+            std::fprintf(stderr, "%s%c", error.c_str(), 10);
+        }
+    }
     if (!presenter.gl_failure().empty()) {
         std::fprintf(stderr, "OpenGL 4.5 is not used: %s\n", presenter.gl_failure().c_str());
     }

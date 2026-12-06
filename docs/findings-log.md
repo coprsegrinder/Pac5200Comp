@@ -493,3 +493,7 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-488 | 2026-12-05 | Confirmed | All 19 translated shaders compile and link on the NVIDIA 621.24 driver as they are | `test_slang_driver`, T-467 |
 | F-489 | 2026-12-05 | Confirmed | The PNG reader gives the same pixels as Pillow for the four lookup textures and for made-up files of every kind it takes | T-465 |
 | F-490 | 2026-12-05 | Confirmed | The shader files copied from the reference match their recorded SHA-256 (27 of 27) | `third-party/crt-shaders/SOURCES.txt`, T-466 |
+| F-491 | 2026-12-06 | Confirmed | Both CRT shaders drawn by the driver equal an independent numpy calculation (mean difference 0.02 to 0.08 of 255, worst 6) at 7 output sizes, among them non-whole multiples of 336 x 240 | `ctest crt_shaders`, T-472 |
+| F-492 | 2026-12-06 | Confirmed | crt-aperture at a whole even scale puts its scanline on an exact tie of two rows: card-dependent by half a row; `SCANLINE_OFFSET` 0.97 removes the tie | T-472 |
+| F-493 | 2026-12-06 | Confirmed | crt-aperture at a fractional scale has scanlines of alternating 4 and 5 rows (`floor` in the shader): its design | T-472 |
+| F-494 | 2026-12-06 | Confirmed | The unlocked picture (4x) averaged back to 336 x 240 is the machine's picture exactly where nothing moves | `picture_fit`, T-471 |

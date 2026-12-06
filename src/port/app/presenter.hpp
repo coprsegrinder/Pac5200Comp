@@ -13,10 +13,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
 
+#include "canvas_downsample.hpp"
+#include "gl_api.hpp"
+#include "gl_chain.hpp"
 #include "picture_fit.hpp"
 
 namespace pm::app {
@@ -53,6 +57,20 @@ class Presenter {
         texture_ = make_texture(picture_w_, picture_h_, SDL_TEXTUREACCESS_STREAMING, false);
         return texture_ != nullptr;
     }
+
+    // A CRT shader preset (`gl_chain.hpp`) for every picture from now on; OpenGL only. False with the reason in
+    // `error`.
+    bool set_crt(const std::string &preset_path, std::string &error) {
+        if (!uses_gl()) {
+            error = "OpenGL 4.5 is not in use";
+            return false;
+        }
+        return chain_.load(gl_, preset_path, error);
+    }
+    void clear_crt() { chain_.release(); }
+    bool crt_on() const { return chain_.loaded(); }
+    // A value of the shader's parameters (by its name in the shader); false when no pass has it.
+    bool set_crt_parameter(const std::string &name, float value) { return chain_.set_parameter(name, value); }
 
     SDL_Window *window() const { return window_; }
     bool uses_gl() const { return context_ != nullptr; }
@@ -114,16 +132,16 @@ class Presenter {
                 draw_gl_sharp(pixels, pitch, target.framebuffer, out_w, out_h);
             }
             std::vector<std::uint32_t> rows(out.size());
-            gl_.bind_framebuffer(GL_READ_FRAMEBUFFER, target.framebuffer);
-            gl_.read_pixels(0, 0, out_w, out_h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, rows.data());
-            gl_.bind_framebuffer(GL_READ_FRAMEBUFFER, 0);
+            gl_.BindFramebuffer(GL_READ_FRAMEBUFFER, target.framebuffer);
+            gl_.ReadPixels(0, 0, out_w, out_h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, rows.data());
+            gl_.BindFramebuffer(GL_READ_FRAMEBUFFER, 0);
             for (int y = 0; y < out_h; ++y) { // OpenGL's first row is the bottom one
                 std::memcpy(&out[static_cast<std::size_t>(y) * static_cast<std::size_t>(out_w)],
                             &rows[static_cast<std::size_t>(out_h - 1 - y) * static_cast<std::size_t>(out_w)],
                             static_cast<std::size_t>(out_w) * sizeof(std::uint32_t));
             }
             drop_surface(target);
-            return ok && gl_.get_error() == GL_NO_ERROR;
+            return ok && gl_.GetError() == GL_NO_ERROR;
         }
         SDL_Texture *target = make_texture(out_w, out_h, SDL_TEXTUREACCESS_TARGET, false);
         if (target == nullptr) {
@@ -146,6 +164,7 @@ class Presenter {
 
     void close() {
         if (context_ != nullptr) {
+            chain_.release();
             drop_surface(source_);
             drop_surface(enlarged_surface_);
             drop_surface(smooth_surface_);
@@ -175,47 +194,6 @@ class Presenter {
         GLuint texture = 0, framebuffer = 0;
         int w = 0, h = 0;
     };
-    struct Gl {
-        void(APIENTRY *create_textures)(GLenum, GLsizei, GLuint *);
-        void(APIENTRY *texture_storage)(GLuint, GLsizei, GLenum, GLsizei, GLsizei);
-        void(APIENTRY *texture_sub_image)(GLuint, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void *);
-        void(APIENTRY *delete_textures)(GLsizei, const GLuint *);
-        void(APIENTRY *create_framebuffers)(GLsizei, GLuint *);
-        void(APIENTRY *framebuffer_texture)(GLuint, GLenum, GLuint, GLint);
-        GLenum(APIENTRY *framebuffer_status)(GLuint, GLenum);
-        void(APIENTRY *delete_framebuffers)(GLsizei, const GLuint *);
-        void(APIENTRY *bind_framebuffer)(GLenum, GLuint);
-        void(APIENTRY *blit_framebuffer)(GLuint, GLuint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint,
-                                         GLbitfield, GLenum);
-        void(APIENTRY *clear_framebuffer)(GLuint, GLenum, GLint, const GLfloat *);
-        void(APIENTRY *pixel_store)(GLenum, GLint);
-        void(APIENTRY *read_pixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *);
-        GLenum(APIENTRY *get_error)();
-    };
-
-    template <typename F> bool load(F &f, const char *name) {
-        void *address = SDL_GL_GetProcAddress(name);
-        static_assert(sizeof f == sizeof address, "function pointers are as wide as data pointers here");
-        std::memcpy(&f, &address, sizeof f);
-        if (address == nullptr) {
-            gl_failure_ = std::string("no ") + name;
-        }
-        return address != nullptr;
-    }
-
-    bool load_gl() {
-        return load(gl_.create_textures, "glCreateTextures") && load(gl_.texture_storage, "glTextureStorage2D") &&
-               load(gl_.texture_sub_image, "glTextureSubImage2D") && load(gl_.delete_textures, "glDeleteTextures") &&
-               load(gl_.create_framebuffers, "glCreateFramebuffers") &&
-               load(gl_.framebuffer_texture, "glNamedFramebufferTexture") &&
-               load(gl_.framebuffer_status, "glCheckNamedFramebufferStatus") &&
-               load(gl_.delete_framebuffers, "glDeleteFramebuffers") &&
-               load(gl_.bind_framebuffer, "glBindFramebuffer") &&
-               load(gl_.blit_framebuffer, "glBlitNamedFramebuffer") &&
-               load(gl_.clear_framebuffer, "glClearNamedFramebufferfv") && load(gl_.pixel_store, "glPixelStorei") &&
-               load(gl_.read_pixels, "glReadPixels") && load(gl_.get_error, "glGetError");
-    }
-
     bool open_gl(const char *title, int w, int h, Uint32 window_flags, bool unavailable) {
         gl_failure_.clear();
         SDL_GL_ResetAttributes();
@@ -232,7 +210,7 @@ class Presenter {
         if (!ok) {
             gl_failure_ = SDL_GetError();
         }
-        ok = ok && load_gl() && make_surface(source_, picture_w_, picture_h_);
+        ok = ok && gl_.load(gl_failure_) && make_surface(source_, picture_w_, picture_h_);
         if (ok) {
             SDL_GL_SetSwapInterval(1); // wait for the display, as the SDL renderer is asked to
         } else if (gl_failure_.empty()) {
@@ -250,11 +228,11 @@ class Presenter {
             return true;
         }
         drop_surface(s);
-        gl_.create_textures(GL_TEXTURE_2D, 1, &s.texture);
-        gl_.texture_storage(s.texture, 1, GL_RGBA8, w, h);
-        gl_.create_framebuffers(1, &s.framebuffer);
-        gl_.framebuffer_texture(s.framebuffer, GL_COLOR_ATTACHMENT0, s.texture, 0);
-        if (gl_.framebuffer_status(s.framebuffer, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        gl_.CreateTextures(GL_TEXTURE_2D, 1, &s.texture);
+        gl_.TextureStorage2D(s.texture, 1, GL_RGBA8, w, h);
+        gl_.CreateFramebuffers(1, &s.framebuffer);
+        gl_.NamedFramebufferTexture(s.framebuffer, GL_COLOR_ATTACHMENT0, s.texture, 0);
+        if (gl_.CheckNamedFramebufferStatus(s.framebuffer, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             drop_surface(s);
             return false;
         }
@@ -265,37 +243,52 @@ class Presenter {
 
     void drop_surface(Surface &s) {
         if (s.framebuffer != 0) {
-            gl_.delete_framebuffers(1, &s.framebuffer);
+            gl_.DeleteFramebuffers(1, &s.framebuffer);
         }
         if (s.texture != 0) {
-            gl_.delete_textures(1, &s.texture);
+            gl_.DeleteTextures(1, &s.texture);
         }
         s = Surface();
     }
 
     void upload(const Surface &s, const void *pixels, int pitch) {
-        gl_.pixel_store(GL_UNPACK_ROW_LENGTH, pitch / static_cast<int>(sizeof(std::uint32_t)));
-        gl_.texture_sub_image(s.texture, 0, 0, 0, s.w, s.h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
-        gl_.pixel_store(GL_UNPACK_ROW_LENGTH, 0);
+        gl_.PixelStorei(GL_UNPACK_ROW_LENGTH, pitch / static_cast<int>(sizeof(std::uint32_t)));
+        gl_.TextureSubImage2D(s.texture, 0, 0, 0, s.w, s.h, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels);
+        gl_.PixelStorei(GL_UNPACK_ROW_LENGTH, 0);
     }
 
     // `from` into the picture's rectangle of `target` (0: the window), black around it. The rows of a texture are kept
     // top first, OpenGL counts an output's from the bottom: the rectangle is given upside down.
     void place(const Surface &from, GLuint target, int out_h, const PictureFit &f, GLenum filter) {
         const GLfloat black[4] = {0, 0, 0, 1};
-        gl_.clear_framebuffer(target, GL_COLOR, 0, black);
-        gl_.blit_framebuffer(from.framebuffer, target, 0, 0, from.w, from.h, f.x, out_h - f.y, f.x + f.w,
-                             out_h - f.y - f.h, GL_COLOR_BUFFER_BIT, filter);
+        gl_.ClearNamedFramebufferfv(target, GL_COLOR, 0, black);
+        gl_.BlitNamedFramebuffer(from.framebuffer, target, 0, 0, from.w, from.h, f.x, out_h - f.y, f.x + f.w,
+                                 out_h - f.y - f.h, GL_COLOR_BUFFER_BIT, filter);
+    }
+
+    // The picture of the machine in `source_` through the CRT shader into the rectangle; false when it cannot (the
+    // shader is then given up and the plain picture follows).
+    bool shade(GLuint target, int out_h, const PictureFit &f) {
+        std::string error;
+        if (chain_.run(source_.texture, picture_w_, picture_h_, target, out_h, f, pictures_++, error)) {
+            return true;
+        }
+        std::fprintf(stderr, "CRT shader given up: %s%c", error.c_str(), 10);
+        chain_.release();
+        return false;
     }
 
     void draw_gl_sharp(const void *pixels, int pitch, GLuint target, int out_w, int out_h) {
         const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_);
         upload(source_, pixels, pitch);
+        if (chain_.loaded() && shade(target, out_h, f)) {
+            return;
+        }
         if (f.whole) {
             place(source_, target, out_h, f, GL_NEAREST);
         } else if (make_surface(enlarged_surface_, picture_w_ * f.by, picture_h_ * f.by)) {
-            gl_.blit_framebuffer(source_.framebuffer, enlarged_surface_.framebuffer, 0, 0, source_.w, source_.h, 0, 0,
-                                 enlarged_surface_.w, enlarged_surface_.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            gl_.BlitNamedFramebuffer(source_.framebuffer, enlarged_surface_.framebuffer, 0, 0, source_.w, source_.h, 0,
+                                     0, enlarged_surface_.w, enlarged_surface_.h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
             place(enlarged_surface_, target, out_h, f, GL_LINEAR);
         } else {
             place(source_, target, out_h, f, GL_NEAREST);
@@ -303,6 +296,13 @@ class Presenter {
     }
 
     bool draw_gl_smooth(const std::uint32_t *pixels, int w, int h, GLuint target, int out_w, int out_h) {
+        if (chain_.loaded() && w % picture_w_ == 0 && h % picture_h_ == 0 && w / picture_w_ == h / picture_h_) {
+            downsample_canvas(pixels, w, h, w / picture_w_, native_); // the shader works on the game's own pixels
+            upload(source_, native_.data(), picture_w_ * static_cast<int>(sizeof(std::uint32_t)));
+            if (shade(target, out_h, fit_picture(out_w, out_h, picture_w_, picture_h_))) {
+                return true;
+            }
+        }
         if (!make_surface(smooth_surface_, w, h)) {
             return false;
         }
@@ -386,7 +386,10 @@ class Presenter {
     int enlarged_by_ = 0, canvas_w_ = 0, canvas_h_ = 0;
     // the OpenGL path
     SDL_GLContext context_ = nullptr;
-    Gl gl_ = {};
+    GlApi gl_;
+    GlChain chain_; // the CRT shader, when one is chosen
+    unsigned pictures_ = 0;
+    std::vector<std::uint32_t> native_; // the smoothed picture brought back to the machine's size
     Surface source_, enlarged_surface_, smooth_surface_;
     std::string gl_failure_;
 };

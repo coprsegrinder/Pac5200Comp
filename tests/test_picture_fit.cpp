@@ -1,6 +1,10 @@
 // Where the picture goes in a window (Step 72, `picture_fit.hpp`).
+#include "../src/port/app/canvas_downsample.hpp"
 #include "../src/port/app/picture_fit.hpp"
 #include "pm_test.hpp"
+
+#include <cstdint>
+#include <vector>
 
 using pm::app::fit_picture;
 using pm::app::PictureFit;
@@ -38,6 +42,31 @@ PM_TEST(smaller_than_the_picture_or_nothing_at_all_it_stays_drawable) {
     PM_CHECK(is(fit_picture(168, 120, 336, 240), 0, 0, 168, 120, 1, false));
     const PictureFit none = fit_picture(1, 1, 336, 240);
     PM_CHECK(none.w == 1 && none.h == 1 && none.by == 1);
+}
+
+PM_TEST(the_finer_picture_comes_back_to_the_machines_size_by_the_mean_of_each_block) {
+    // a 4x4 enlargement of 2 x 1 pixels comes back exactly
+    std::vector<std::uint32_t> big(8 * 4);
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 8; ++x) {
+            big[static_cast<std::size_t>(y * 8 + x)] = x < 4 ? 0x00FF8001u : 0x00123456u;
+        }
+    }
+    std::vector<std::uint32_t> out;
+    pm::app::downsample_canvas(big.data(), 8, 4, 4, out);
+    PM_CHECK(out.size() == 2);
+    PM_CHECK(out[0] == 0x00FF8001u && out[1] == 0x00123456u);
+    // a sprite half way over the second pixel: 8 of the 16 samples white, 8 black: half
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 4; x < 8; ++x) {
+            big[static_cast<std::size_t>(y * 8 + x)] = x < 6 ? 0x00FFFFFFu : 0u;
+        }
+    }
+    pm::app::downsample_canvas(big.data(), 8, 4, 4, out);
+    PM_CHECK(out[1] == 0x00808080u); // 2040 / 16 = 127.5, rounded up
+    // the factor 1 changes nothing
+    pm::app::downsample_canvas(big.data(), 8, 4, 1, out);
+    PM_CHECK(out == big);
 }
 
 int main() { return pmt::run_all(); }

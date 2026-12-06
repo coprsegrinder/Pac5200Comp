@@ -497,3 +497,7 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-492 | 2026-12-06 | Confirmed | crt-aperture at a whole even scale puts its scanline on an exact tie of two rows: card-dependent by half a row; `SCANLINE_OFFSET` 0.97 removes the tie | T-472 |
 | F-493 | 2026-12-06 | Confirmed | crt-aperture at a fractional scale has scanlines of alternating 4 and 5 rows (`floor` in the shader): its design | T-472 |
 | F-494 | 2026-12-06 | Confirmed | The unlocked picture (4x) averaged back to 336 x 240 is the machine's picture exactly where nothing moves | `picture_fit`, T-471 |
+| F-495 | 2026-12-06 | Confirmed | The guest preset (19 passes, 4 lookup textures, mip-mapped inputs, 2 feedbacks) loads and draws on the driver; a black picture stays black, a white one is bright, a static picture settles | `ctest chain_passes`, T-477 |
+| F-496 | 2026-12-06 | Confirmed | Feedback, lookup textures and mip-mapped inputs behave as told with small shaders of known answers | T-477 |
+| F-497 | 2026-12-06 | Confirmed | The guest shader declares two parameter-block members it never uses (`LUTLOW`, `LUTBR`); they are left at 0 | T-477 |
+| F-498 | 2026-12-06 | Decision | The CRT shader choice is Off by default; kept as `crt_shader=` in the settings file; `--crt` wins for a run | T-478, T-479 |

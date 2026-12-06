@@ -6,8 +6,10 @@
 // What the three presets need is done: the textures Source, Original, OriginalHistory0, Pass<n> and the pass aliases;
 // the sizes (`<name>Size`, OutputSize, FinalViewportSize) and FrameCount; the parameters with their defaults and the
 // preset's values; the passes' filtering, wrap, size (source, viewport, absolute) and float framebuffers.
-// What the first two presets do not need is refused when the preset is loaded, with the reason: lookup textures,
-// mip-mapped inputs, feedback, older history, sRGB framebuffers (the guest shader's, Step 75).
+// Step 75 added what the guest shader needs: lookup textures (PNG files, `png.hpp`), mip-mapped inputs, and feedback
+// (`<alias>Feedback`, `PassFeedback<n>`: the picture a pass drew in the picture before, kept in a second texture).
+// What none of the three presets needs is refused when the preset is loaded, with the reason: older history,
+// sRGB framebuffers.
 #include <SDL.h>
 #include <SDL_opengl.h>
 
@@ -22,6 +24,7 @@
 
 #include "gl_api.hpp"
 #include "picture_fit.hpp"
+#include "png.hpp"
 #include "slang.hpp"
 
 namespace pm::app {
@@ -80,7 +83,7 @@ class GlChain {
                     "a framebuffer of " + std::to_string(p.out_w) + " x " + std::to_string(p.out_h) + " cannot be made";
                 return false;
             }
-            gl.BindFramebuffer(GL_FRAMEBUFFER, last ? target : p.target.framebuffer);
+            gl.BindFramebuffer(GL_FRAMEBUFFER, last ? target : p.now().framebuffer);
             if (last) {
                 gl.Viewport(rect.x, target_h - rect.y - rect.h, rect.w, rect.h);
             } else {
@@ -88,14 +91,29 @@ class GlChain {
             }
             gl.UseProgram(p.program);
             for (const Input &in : p.inputs) {
-                const GLuint texture =
-                    in.ref.pass < 0 ? original : passes_[static_cast<std::size_t>(in.ref.pass)].target.texture;
+                GLuint texture = original;
+                GLuint sampler = p.sampler;
+                if (in.ref.lut >= 0) {
+                    texture = luts_[static_cast<std::size_t>(in.ref.lut)].texture;
+                    sampler = luts_[static_cast<std::size_t>(in.ref.lut)].sampler;
+                } else if (in.ref.pass >= 0) {
+                    Pass &from = passes_[static_cast<std::size_t>(in.ref.pass)];
+                    texture = in.ref.feedback ? from.before().texture : from.now().texture;
+                }
                 gl.BindTextureUnit(static_cast<GLuint>(in.unit), texture);
-                gl.BindSampler(static_cast<GLuint>(in.unit), p.sampler);
+                gl.BindSampler(static_cast<GLuint>(in.unit), sampler);
             }
             fill_blocks(p, i, original_w, original_h, rect, frame);
             gl.BindVertexArray(last ? screen_array_ : chain_array_);
             gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+            if (!last && p.mips) {
+                gl.GenerateTextureMipmap(p.now().texture);
+            }
+        }
+        for (Pass &p : passes_) { // the picture of this time is the one "before" of the next
+            if (p.dual) {
+                p.cur = 1 - p.cur;
+            }
         }
         gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
         gl.BindVertexArray(0);
@@ -113,7 +131,8 @@ class GlChain {
         }
         const GlApi &gl = *gl_;
         for (Pass &p : passes_) {
-            drop_target(p);
+            drop_target(p.targets[0]);
+            drop_target(p.targets[1]);
             for (Block &b : p.blocks) {
                 gl.DeleteBuffers(1, &b.buffer);
             }
@@ -125,6 +144,11 @@ class GlChain {
             }
         }
         passes_.clear();
+        for (Lut &l : luts_) {
+            gl.DeleteTextures(1, &l.texture);
+            gl.DeleteSamplers(1, &l.sampler);
+        }
+        luts_.clear();
         for (GLuint *buffer : {&chain_buffer_, &screen_buffer_}) {
             if (*buffer != 0) {
                 gl.DeleteBuffers(1, buffer);
@@ -143,14 +167,16 @@ class GlChain {
   private:
     // A texture a shader reads: the picture itself (`pass` -1) or the output of a pass.
     struct Ref {
-        int pass = -1;
+        int pass = -1;         // -1: the picture itself
+        bool feedback = false; // the picture the pass drew before
+        int lut = -1;          // >= 0: a lookup texture
     };
     struct Input {
         std::string name;
         int unit = 0;
         Ref ref;
     };
-    enum class Kind { kMvp, kSize, kFinalViewportSize, kFrameCount, kFrameDirection, kParameter };
+    enum class Kind { kMvp, kSize, kFinalViewportSize, kFrameCount, kFrameDirection, kParameter, kUnused };
     struct Member {
         std::string name;
         GLint offset = 0;
@@ -169,6 +195,11 @@ class GlChain {
         GLuint texture = 0, framebuffer = 0;
         int w = 0, h = 0;
     };
+    struct Lut {
+        std::string name;
+        GLuint texture = 0, sampler = 0;
+        int w = 0, h = 0;
+    };
     struct Pass {
         SlangPass setup;
         SlangShader shader;
@@ -176,9 +207,14 @@ class GlChain {
         std::vector<Block> blocks;
         std::vector<Input> inputs;
         std::map<std::string, float> values; // the parameters
-        Target target;
+        Target targets[2]; // the second only where a pass reads this one's picture of the picture before
+        int cur = 0;       // the one drawn into in this picture
+        bool dual = false, mips = false;
         int out_w = 0, out_h = 0;
         bool floating = false;
+
+        Target &now() { return targets[cur]; }
+        Target &before() { return targets[dual ? 1 - cur : cur]; }
     };
 
     static std::string folder_of(const std::string &path) {
@@ -230,24 +266,24 @@ class GlChain {
             error = preset_path + ": " + error;
             return false;
         }
-        if (!preset.textures.empty()) {
-            error = "lookup textures are not supported yet";
+        const std::string folder = folder_of(preset_path);
+        if (!load_luts(preset, folder, error)) {
             return false;
         }
+        wanted_before_.assign(preset.passes.size(), false);
         const SlangPass &final_pass = preset.passes.back();
         if (final_pass.scale_type_x != SlangScale::kViewport || final_pass.scale_type_y != SlangScale::kViewport ||
             final_pass.scale_x != 1.0f || final_pass.scale_y != 1.0f) {
             error = "the last pass must be the size of the viewport";
             return false;
         }
-        const std::string folder = folder_of(preset_path);
         for (std::size_t i = 0; i < preset.passes.size(); ++i) {
             passes_.emplace_back();
             Pass &p = passes_.back();
             p.setup = preset.passes[i];
             const std::string what = "pass " + std::to_string(i) + " (" + p.setup.shader + ")";
-            if (p.setup.mipmap_input || p.setup.srgb_framebuffer) {
-                error = what + ": mip-mapped inputs and sRGB framebuffers are not supported yet";
+            if (p.setup.srgb_framebuffer) {
+                error = what + ": sRGB framebuffers are not supported yet";
                 return false;
             }
             if (!read_file(folder + p.setup.shader, text)) {
@@ -275,6 +311,13 @@ class GlChain {
                 return false;
             }
         }
+        for (std::size_t i = 0; i < passes_.size(); ++i) {
+            passes_[i].dual = wanted_before_[i];
+            if (passes_[i].dual && i + 1 == passes_.size()) {
+                error = "the last pass cannot be read by a later picture";
+                return false;
+            }
+        }
         const float quad[2][4][6] = {
             {{-1, -1, 0, 1, 0, 0}, {1, -1, 0, 1, 1, 0}, {-1, 1, 0, 1, 0, 1}, {1, 1, 0, 1, 1, 1}},
             {{-1, -1, 0, 1, 0, 1}, {1, -1, 0, 1, 1, 1}, {-1, 1, 0, 1, 0, 0}, {1, 1, 0, 1, 1, 0}}};
@@ -292,6 +335,49 @@ class GlChain {
                 gl.VertexArrayAttribBinding(array, attribute, 0);
                 gl.EnableVertexArrayAttrib(array, attribute);
             }
+        }
+        return true;
+    }
+
+    bool load_luts(const SlangPreset &preset, const std::string &folder, std::string &error) {
+        const GlApi &gl = *gl_;
+        for (const SlangTexture &t : preset.textures) {
+            std::string bytes;
+            PngImage image;
+            if (!read_file(folder + t.path, bytes) || decode_png(reinterpret_cast<const std::uint8_t *>(bytes.data()),
+                                                                 bytes.size(), image) != PngResult::kOk) {
+                error = "the texture " + t.path + " cannot be read";
+                return false;
+            }
+            luts_.emplace_back();
+            Lut &l = luts_.back();
+            l.name = t.name;
+            l.w = image.width;
+            l.h = image.height;
+            int levels = 1;
+            for (int side = std::max(l.w, l.h); t.mipmap && side > 1; side /= 2) {
+                ++levels;
+            }
+            gl.CreateTextures(GL_TEXTURE_2D, 1, &l.texture);
+            gl.TextureStorage2D(l.texture, levels, GL_RGBA8, l.w, l.h);
+            gl.PixelStorei(GL_UNPACK_ALIGNMENT, 1);
+            gl.TextureSubImage2D(l.texture, 0, 0, 0, l.w, l.h, GL_RGBA, GL_UNSIGNED_BYTE, image.rgba.data());
+            if (levels > 1) {
+                gl.GenerateTextureMipmap(l.texture);
+            }
+            gl.CreateSamplers(1, &l.sampler);
+            const GLint mag = t.linear ? GL_LINEAR : GL_NEAREST;
+            const GLint min = levels > 1 ? (t.linear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST) : mag;
+            gl.SamplerParameteri(l.sampler, GL_TEXTURE_MIN_FILTER, min);
+            gl.SamplerParameteri(l.sampler, GL_TEXTURE_MAG_FILTER, mag);
+            const GLint wrap = t.wrap == SlangWrap::kEdge     ? GL_CLAMP_TO_EDGE
+                               : t.wrap == SlangWrap::kRepeat ? GL_REPEAT
+                               : t.wrap == SlangWrap::kMirror ? GL_MIRRORED_REPEAT
+                                                              : GL_CLAMP_TO_BORDER;
+            gl.SamplerParameteri(l.sampler, GL_TEXTURE_WRAP_S, wrap);
+            gl.SamplerParameteri(l.sampler, GL_TEXTURE_WRAP_T, wrap);
+            const float border[4] = {0, 0, 0, 0};
+            gl.SamplerParameterfv(l.sampler, GL_TEXTURE_BORDER_COLOR, border);
         }
         return true;
     }
@@ -339,7 +425,9 @@ class GlChain {
         }
         gl.CreateSamplers(1, &p.sampler);
         const bool linear = p.setup.filter_linear;
-        gl.SamplerParameteri(p.sampler, GL_TEXTURE_MIN_FILTER, linear ? GL_LINEAR : GL_NEAREST);
+        const GLint min = p.setup.mipmap_input ? (linear ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST)
+                                               : (linear ? GL_LINEAR : GL_NEAREST);
+        gl.SamplerParameteri(p.sampler, GL_TEXTURE_MIN_FILTER, min);
         gl.SamplerParameteri(p.sampler, GL_TEXTURE_MAG_FILTER, linear ? GL_LINEAR : GL_NEAREST);
         const GLint wrap = p.setup.wrap == SlangWrap::kEdge     ? GL_CLAMP_TO_EDGE
                            : p.setup.wrap == SlangWrap::kRepeat ? GL_REPEAT
@@ -378,6 +466,35 @@ class GlChain {
                 return true;
             }
         }
+        for (std::size_t n = 0; n < luts_.size(); ++n) {
+            if (luts_[n].name == name) {
+                ref.lut = static_cast<int>(n);
+                return true;
+            }
+        }
+        // the picture a pass drew before: of any pass, this one too
+        const std::string tail = "Feedback";
+        if (name.size() > tail.size() && name.compare(name.size() - tail.size(), tail.size(), tail) == 0) {
+            const std::string base = name.substr(0, name.size() - tail.size());
+            for (std::size_t n = 0; n < preset.passes.size(); ++n) {
+                if (!preset.passes[n].alias.empty() && preset.passes[n].alias == base) {
+                    ref.pass = static_cast<int>(n);
+                    ref.feedback = true;
+                    return true;
+                }
+            }
+        }
+        if (name.compare(0, 12, "PassFeedback") == 0 && name.size() > 12) {
+            const std::string digits = name.substr(12);
+            if (digits.find_first_not_of("0123456789") == std::string::npos) {
+                const std::size_t n = static_cast<std::size_t>(std::atoi(digits.c_str()));
+                if (n < preset.passes.size()) {
+                    ref.pass = static_cast<int>(n);
+                    ref.feedback = true;
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
@@ -390,6 +507,11 @@ class GlChain {
             if (!resolve(s.name, index, preset, in.ref)) {
                 error = what + ": the texture " + s.name + " is not supported yet";
                 return false;
+            }
+            if (in.ref.feedback) {
+                wanted_before_[static_cast<std::size_t>(in.ref.pass)] = true;
+            } else if (p.setup.mipmap_input && in.ref.pass >= 0) {
+                passes_[static_cast<std::size_t>(in.ref.pass)].mips = true;
             }
             p.inputs.push_back(in);
         }
@@ -451,7 +573,7 @@ class GlChain {
         } else if (p.values.count(n) != 0) {
             m.kind = Kind::kParameter;
         } else {
-            return false;
+            m.kind = Kind::kUnused; // (declared in the block but no parameter: the shader does not use it; stays 0)
         }
         return true;
     }
@@ -486,31 +608,40 @@ class GlChain {
 
     bool make_target(Pass &p) {
         const GlApi &gl = *gl_;
-        if (p.target.texture != 0 && p.target.w == p.out_w && p.target.h == p.out_h) {
-            return true;
+        int levels = 1;
+        for (int side = std::max(p.out_w, p.out_h); p.mips && side > 1; side /= 2) {
+            ++levels;
         }
-        drop_target(p);
-        gl.CreateTextures(GL_TEXTURE_2D, 1, &p.target.texture);
-        gl.TextureStorage2D(p.target.texture, 1, p.floating ? GL_RGBA16F : GL_RGBA8, p.out_w, p.out_h);
-        gl.CreateFramebuffers(1, &p.target.framebuffer);
-        gl.NamedFramebufferTexture(p.target.framebuffer, GL_COLOR_ATTACHMENT0, p.target.texture, 0);
-        if (gl.CheckNamedFramebufferStatus(p.target.framebuffer, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-            drop_target(p);
-            return false;
+        for (int which = 0; which < (p.dual ? 2 : 1); ++which) {
+            Target &t = p.targets[which];
+            if (t.texture != 0 && t.w == p.out_w && t.h == p.out_h) {
+                continue;
+            }
+            drop_target(t);
+            gl.CreateTextures(GL_TEXTURE_2D, 1, &t.texture);
+            gl.TextureStorage2D(t.texture, levels, p.floating ? GL_RGBA16F : GL_RGBA8, p.out_w, p.out_h);
+            gl.CreateFramebuffers(1, &t.framebuffer);
+            gl.NamedFramebufferTexture(t.framebuffer, GL_COLOR_ATTACHMENT0, t.texture, 0);
+            if (gl.CheckNamedFramebufferStatus(t.framebuffer, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+                drop_target(t);
+                return false;
+            }
+            const float nothing[4] = {0, 0, 0, 0};
+            gl.ClearNamedFramebufferfv(t.framebuffer, GL_COLOR, 0, nothing);
+            t.w = p.out_w;
+            t.h = p.out_h;
         }
-        p.target.w = p.out_w;
-        p.target.h = p.out_h;
         return true;
     }
 
-    void drop_target(Pass &p) {
-        if (p.target.framebuffer != 0) {
-            gl_->DeleteFramebuffers(1, &p.target.framebuffer);
+    void drop_target(Target &t) {
+        if (t.framebuffer != 0) {
+            gl_->DeleteFramebuffers(1, &t.framebuffer);
         }
-        if (p.target.texture != 0) {
-            gl_->DeleteTextures(1, &p.target.texture);
+        if (t.texture != 0) {
+            gl_->DeleteTextures(1, &t.texture);
         }
-        p.target = Target();
+        t = Target();
     }
 
     static void put(std::vector<std::uint8_t> &bytes, GLint offset, const void *value, std::size_t size) {
@@ -523,8 +654,13 @@ class GlChain {
                      unsigned frame) {
         const GlApi &gl = *gl_;
         const auto size_of = [&](const Ref &r, float out[4]) {
-            const int w = r.pass < 0 ? original_w : passes_[static_cast<std::size_t>(r.pass)].out_w;
-            const int h = r.pass < 0 ? original_h : passes_[static_cast<std::size_t>(r.pass)].out_h;
+            const bool lut = r.lut >= 0;
+            const int w = lut          ? luts_[static_cast<std::size_t>(r.lut)].w
+                          : r.pass < 0 ? original_w
+                                       : passes_[static_cast<std::size_t>(r.pass)].out_w;
+            const int h = lut          ? luts_[static_cast<std::size_t>(r.lut)].h
+                          : r.pass < 0 ? original_h
+                                       : passes_[static_cast<std::size_t>(r.pass)].out_h;
             out[0] = static_cast<float>(w);
             out[1] = static_cast<float>(h);
             out[2] = 1.0f / static_cast<float>(w);
@@ -562,6 +698,8 @@ class GlChain {
                     v[0] = p.values[m.name];
                     put(b.bytes, m.offset, v, sizeof(float));
                     break;
+                case Kind::kUnused:
+                    break;
                 }
             }
             gl.NamedBufferSubData(b.buffer, 0, b.size, b.bytes.data());
@@ -571,6 +709,8 @@ class GlChain {
 
     const GlApi *gl_ = nullptr;
     std::vector<Pass> passes_;
+    std::vector<Lut> luts_;
+    std::vector<bool> wanted_before_; // passes whose earlier picture some pass reads
     GLuint chain_buffer_ = 0, screen_buffer_ = 0, chain_array_ = 0, screen_array_ = 0;
 };
 

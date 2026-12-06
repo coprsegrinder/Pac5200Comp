@@ -59,6 +59,12 @@ class Menu {
     bool mute() const { return mute_; }
     void set_volume(int steps) { volume_ = steps < 0 ? 0 : steps > 10 ? 10 : steps; }
     void set_mute(bool on) { mute_ = on; }
+    // The CRT shader of the picture (Step 75): 0 off (the default), 1 aperture, 2 zfast, 3 guest advanced. Without
+    // OpenGL 4.5 (`set_crt_available(false)`) the choice stays off and the page says why.
+    int crt() const { return crt_; }
+    void set_crt(int mode) { crt_ = mode < 0 ? 0 : mode > 3 ? 3 : mode; }
+    void set_crt_available(bool available) { crt_available_ = available; }
+    bool crt_available() const { return crt_available_; }
     // The output filter: 0 off, 1 soft (the default), 2 warm.
     int filter() const { return filter_; }
     void set_filter(int mode) { filter_ = mode < 0 ? 0 : mode > 2 ? 2 : mode; }
@@ -175,7 +181,12 @@ class Menu {
             } else if (selected_ == 1 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 unlocked_ = !unlocked_;
-            } else if (selected_ == 2 && command == Command::kSelect) {
+            } else if (selected_ == 2 && crt_available_ &&
+                       (command == Command::kSelect || command == Command::kRight)) {
+                crt_ = (crt_ + 1) % 4;
+            } else if (selected_ == 2 && crt_available_ && command == Command::kLeft) {
+                crt_ = (crt_ + 3) % 4;
+            } else if (selected_ == 3 && command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 1;
             }
@@ -297,20 +308,29 @@ class Menu {
             }
             const std::string mode =
                 std::string("DISPLAY: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
-            centred(80, mode, 1, selected_ == 0 ? kSelected : kText);
-            centred(96,
+            centred(64, mode, 1, selected_ == 0 ? kSelected : kText);
+            centred(78,
                     borderless_ ? "THE PICTURE FILLS THE SCREEN, KEEPING ITS SHAPE"
                                 : "A WINDOW YOU CAN RESIZE BY DRAGGING ITS EDGES",
                     1, kDim);
-            centred(108, "F11 SWITCHES AT ANY TIME", 1, kDim);
+            centred(88, "F11 SWITCHES AT ANY TIME", 1, kDim);
             const std::string fps = std::string("FPS: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
-            centred(128, fps, 1, selected_ == 1 ? kSelected : kText);
-            centred(144,
+            centred(108, fps, 1, selected_ == 1 ? kSelected : kText);
+            centred(122,
                     unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
                               : "59.92 PICTURES A SECOND, AS THE ORIGINAL",
                     1, kDim);
-            centred(156, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
-            centred(180, "BACK", 2, selected_ == 2 ? kSelected : kText);
+            centred(132, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
+            static const char *crt_names[4] = {"OFF", "APERTURE", "ZFAST", "GUEST ADVANCED"};
+            static const char *crt_notes[4] = {
+                "THE PICTURE AS THE MACHINE MAKES IT", "SCANLINES AND A SHARP PHOSPHOR MASK",
+                "LIGHT: CURVED GLASS AND SCANLINES", "FULL: NTSC COLOUR, GLOW, AFTERGLOW"};
+            centred(152,
+                    std::string("CRT SHADER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
+                        (crt_available_ ? " >" : ""),
+                    1, selected_ == 2 ? kSelected : kText);
+            centred(166, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
+            centred(186, "BACK", 2, selected_ == 3 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
             break;
         }
@@ -465,7 +485,7 @@ class Menu {
                                                                       : achievements_.games;
         return std::to_string(count < def.target ? count : def.target) + " OF " + std::to_string(def.target);
     }
-    static constexpr std::size_t kGraphicsItems = 3;
+    static constexpr std::size_t kGraphicsItems = 4;
     static constexpr std::size_t kSoundItems = 4;
     static constexpr std::size_t kControlsItems = 4, kVibrationItem = 1, kLightItem = 2, kSwapItem = 3;
     bool offered(std::size_t item) const {
@@ -483,6 +503,8 @@ class Menu {
     int volume_ = 10; // master volume in tenths: the default 100 %
     bool mute_ = false;
     int filter_ = 1;                    // the output filter: soft
+    int crt_ = 0;                       // the CRT shader: off
+    bool crt_available_ = true;         // OpenGL 4.5 is in use
     Device device_ = Device::kKeyboard; // the device used last
     Device view_ = Device::kKeyboard;   // the device the Controls page shows
     int pads_ = 0;                      // pads connected

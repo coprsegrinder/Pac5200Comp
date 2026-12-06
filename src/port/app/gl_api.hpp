@@ -56,7 +56,8 @@ namespace pm::app {
     X(PFNGLSAMPLERPARAMETERIPROC, SamplerParameteri)                                                                   \
     X(PFNGLSAMPLERPARAMETERFVPROC, SamplerParameterfv)                                                                 \
     X(PFNGLDELETESAMPLERSPROC, DeleteSamplers)                                                                         \
-    X(PFNGLBINDSAMPLERPROC, BindSampler)
+    X(PFNGLBINDSAMPLERPROC, BindSampler)                                                                               \
+    X(PFNGLGENERATETEXTUREMIPMAPPROC, GenerateTextureMipmap)
 
 // (the functions of OpenGL 1.1 have no `PFN` type of SDL's header: the type of the declaration is taken)
 #define PM_GL_FUNCTIONS_1_1(X)                                                                                         \

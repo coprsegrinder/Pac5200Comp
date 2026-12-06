@@ -12,6 +12,7 @@ fps=unlocked | native
 volume=0 .. 100          (tens; Step 62)
 mute=on | off
 output_filter=off | soft | warm   (Step 63; the default is soft)
+crt_shader=off | aperture | zfast | guest   (Step 75; the default is off)
 vibration=off | light | heavy     (Step 66; the default is heavy)
 light_bar=off | light | heavy     (Step 67; the default is heavy)
 ```

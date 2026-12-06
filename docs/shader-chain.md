@@ -30,3 +30,29 @@
 
 ## 6. To try it
 `pacman5200.exe Pac-Man.a52 --crt aperture` and `--crt zfast`, windowed and full screen, with the picture path OpenGL (the default). Also with the unlocked frame rate in the menu: movement should stay smooth.
+
+# Step 75: the guest shader and the CRT setting
+
+Findings F-495 to F-498, tests T-477 to T-482.
+
+## 7. The chain now also does
+- **Lookup textures** (the guest preset's four 1024 x 32 PNG files, read by `png.hpp`, kept as textures with their own sampler: filter, wrap and mip-mapping from the preset).
+- **Mip-mapped inputs** (`mipmap_inputN`): the pictures that pass reads from earlier passes get their mip levels made after they are drawn (the guest shader's average-luminance pass reads the smallest level).
+- **Feedback** (`<alias>Feedback`, `PassFeedback<n>`): a pass that is read by a later picture keeps two textures and swaps them after every picture (the guest shader's afterglow and average luminance read their own earlier picture). The earlier picture of the first drawing is black.
+- **Members of the parameter block no parameter names** are left at 0 (the guest shader declares two it never uses: `LUTLOW`, `LUTBR`; the reference does the same).
+- Still refused, with the reason: sRGB framebuffers and older history than the one picture (none of the three presets uses them).
+
+## 8. The CRT setting
+- **Graphics Options** has a new row before Back: `CRT SHADER: < OFF | APERTURE | ZFAST | GUEST ADVANCED >` (Left/Right/Enter; a line under it says what each one is). The default is **off**, the picture as before. Without OpenGL 4.5 the row says so and cannot be changed.
+- **Saved:** `crt_shader=off|aperture|zfast|guest` in `save/settings.ini` (`docs/saved-settings.md`), written at once, read at the start. `--crt off|aperture|zfast|guest` wins over the file for that run.
+- If a shader cannot be made (a file is missing, the driver refuses it) the picture stays plain, a notice says so for 8 seconds, and the setting goes back to off.
+- The shaders live in `third-party/crt-shaders/` next to the program; the program finds them from its own folder.
+
+## 9. The guest shader on the 336-pixel picture
+It was made for the reference's 384-pixel-wide picture. Its passes are sized by the source (NTSC decoding at 4 times the picture's width = 1344, 800 x 600 glow) so nothing in the preset is a pixel count of 384; it ran as it is and looked right at 1008 x 720 and 1920 x 1080 (no moire seen); the preset and shader files are unchanged (SHA-256).
+
+## 10. Checks (Step 75)
+- `ctest chain_passes` (`tests/test_chain.cpp`): small shaders with known answers: feedback (1/2, 3/4, 7/8 of a colour in three pictures), a lookup texture (every pixel against the PNG's texel; texel ties skipped), a mip-mapped input (flat colour; a third red and two thirds blue gives the mean; without the switch it does not), an unused block member, and the guest preset (loads, black stays black, white is bright, a static picture does not keep moving).
+- `ctest menu`, `ctest settings`: the new row and key.
+- Planted faults: feedback never swapping, mipmaps not made, lookup not bound, feedback reading the present picture, lookup uploaded one row short: all 5 caught.
+- Limit: the guest shader's picture has no independent numpy calculation (19 passes); it is judged by those checks and by looking.

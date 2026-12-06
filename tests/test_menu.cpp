@@ -105,10 +105,38 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     PM_CHECK(!menu.unlocked());
     menu.handle(Command::kRight);
     PM_CHECK(menu.unlocked());
+    menu.handle(Command::kDown); // the CRT shader
+    PM_CHECK(menu.crt() == 0);   // the default: off
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.crt() == 1);
+    menu.handle(Command::kRight);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.crt() == 3); // aperture, zfast, guest
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.crt() == 0); // and round
+    menu.handle(Command::kLeft);
+    PM_CHECK(menu.crt() == 3);
     menu.handle(Command::kDown); // Back
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain);
     menu.handle(Command::kSelect); // Graphics Options again: the settings stay
-    PM_CHECK(menu.unlocked() && menu.borderless() == false);
+    PM_CHECK(menu.unlocked() && menu.borderless() == false && menu.crt() == 3);
+}
+
+PM_TEST(the_crt_shader_cannot_be_chosen_without_opengl) {
+    Menu menu;
+    menu.set_crt_available(false);
+    menu.open();
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect);
+    menu.handle(Command::kDown);
+    menu.handle(Command::kDown); // the CRT shader
+    menu.handle(Command::kSelect);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.crt() == 0);
+    menu.set_crt(9); // out of range: the last
+    PM_CHECK(menu.crt() == 3);
+    menu.set_crt(-1);
+    PM_CHECK(menu.crt() == 0);
 }
 
 PM_TEST(commands_do_nothing_while_the_menu_is_closed_and_every_page_draws) {

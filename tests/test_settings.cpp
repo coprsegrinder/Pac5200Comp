@@ -154,6 +154,23 @@ PM_TEST(the_output_filter_is_kept_as_off_soft_or_warm) {
     PM_CHECK(pm::app::parse_settings(" Output_Filter = WARM ", x).filter && x.filter == 2);
 }
 
+PM_TEST(the_crt_shader_is_kept_as_off_aperture_zfast_or_guest) {
+    Settings d;
+    PM_CHECK(d.crt == 0); // the default: off
+    for (int mode = 0; mode < 4; ++mode) {
+        Settings s;
+        s.crt = mode;
+        const std::string text = pm::app::format_settings(s);
+        Settings back;
+        back.crt = (mode + 1) % 4;
+        PM_CHECK(pm::app::parse_settings(text, back).crt && back.crt == mode);
+    }
+    Settings x;
+    PM_CHECK(!pm::app::parse_settings("crt_shader=neon", x).crt && x.crt == 0);
+    PM_CHECK(pm::app::parse_settings(" CRT_Shader = Guest ", x).crt && x.crt == 3);
+    PM_CHECK(!pm::app::parse_settings("", x).crt); // a file without the line gives nothing
+}
+
 PM_TEST(the_vibration_is_kept_as_off_light_or_heavy) {
     pm::app::Settings s;
     PM_CHECK(s.vibration == 2);

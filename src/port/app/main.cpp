@@ -4,7 +4,7 @@
 //
 //   pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom]
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
-//                            [--picture auto|sdl] [--crt aperture|zfast]
+//                            [--picture auto|sdl] [--crt off|aperture|zfast|guest]
 //
 // Keys: Enter = START, P = PAUSE, Backspace = RESET, digits 0-9 = the keypad, KP * or F2 = `*`, KP / or F3 = `#`; //
 // arrow keys or WASD = the stick (it serves player 2 too, unless two pads are connected; IJKL is player 2's); whoever
@@ -74,7 +74,8 @@ struct Options {
                            // controls, achievements, tips)
     // `--picture`: auto, sdl, or no-gl (for the test of the fall back: asks for an OpenGL that does not exist)
     pm::app::Presenter::Choice picture = pm::app::Presenter::Choice::kAuto;
-    std::string crt;    // `--crt`: the CRT shader to draw the picture through (aperture, zfast)
+    std::string
+        crt; // `--crt`: the CRT shader to draw the picture through (off, aperture, zfast, guest); wins over the file
     std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
                         // dualsense, pad)
     // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
@@ -513,25 +514,50 @@ int main(int argc, char **argv) {
         return 1;
     }
     SDL_Window *const window = presenter.window();
-    if (!options.crt.empty()) { // (to be chosen in the menu, Step 75)
-        const char *const names[][2] = {{"aperture", "crt-aperture.slangp"}, {"zfast", "zfast-crt-composite.slangp"}};
-        std::string error = "unknown shader " + options.crt;
-        for (const auto &n : names) {
-            if (options.crt == n[0]) {
-                char *base = SDL_GetBasePath();
-                const std::string folder = std::string(base != nullptr ? base : "") + "third-party/crt-shaders/crt/";
-                SDL_free(base);
-                error.clear();
-                if (!presenter.set_crt(folder + n[1], error)) {
-                    std::fprintf(stderr, "CRT shader %s not used: %s%c", n[0], error.c_str(), 10);
-                } else if (options.stats) {
-                    std::printf("crt shader: %s%c", n[0], 10);
-                }
-            }
+    // The CRT shader (Step 75): the menu's choice, or `--crt`; the presets are in the program's own folder.
+    const char *const crt_names[4] = {"off", "aperture", "zfast", "guest"};
+    const char *const crt_files[4] = {"", "crt-aperture.slangp", "zfast-crt-composite.slangp",
+                                      "crt-guest-advanced-ntsc.slangp"};
+    int crt_now = settings_on && file_given.crt ? file_settings.crt : 0;
+    if (!options.crt.empty()) {
+        int found = -1;
+        for (int k = 0; k < 4; ++k) {
+            found = options.crt == crt_names[k] ? k : found;
         }
-        if (!error.empty() && !presenter.crt_on()) {
-            std::fprintf(stderr, "%s%c", error.c_str(), 10);
+        if (found < 0) {
+            std::fprintf(stderr, "unknown shader %s (off, aperture, zfast, guest)%c", options.crt.c_str(), 10);
+        } else {
+            crt_now = found;
         }
+    }
+    menu.set_crt_available(presenter.uses_gl());
+    int crt_applied = 0;
+    // Draws the picture through shader `mode` (0: plainly). False with the reason when the shader cannot be used.
+    const auto apply_crt = [&](int mode, std::string &error) {
+        crt_applied = mode;
+        presenter.clear_crt();
+        if (mode == 0) {
+            return true;
+        }
+        if (!presenter.uses_gl()) {
+            error = "the picture path has no OpenGL 4.5";
+            return false;
+        }
+        char *base = SDL_GetBasePath();
+        const std::string folder = std::string(base != nullptr ? base : "") + "third-party/crt-shaders/crt/";
+        SDL_free(base);
+        return presenter.set_crt(folder + crt_files[mode], error);
+    };
+    {
+        std::string error;
+        if (crt_now != 0 && !apply_crt(crt_now, error)) {
+            std::fprintf(stderr, "CRT shader %s not used: %s%c", crt_names[crt_now], error.c_str(), 10);
+            crt_now = 0;
+            crt_applied = 0;
+        } else if (crt_now != 0 && options.stats) {
+            std::printf("crt shader: %s%c", crt_names[crt_now], 10);
+        }
+        menu.set_crt(crt_now);
     }
     if (!presenter.gl_failure().empty()) {
         std::fprintf(stderr, "OpenGL 4.5 is not used: %s\n", presenter.gl_failure().c_str());
@@ -614,20 +640,25 @@ int main(int argc, char **argv) {
                        8.0;
     };
     bool seen_borderless = menu.borderless(), seen_unlocked = menu.unlocked();
-    int seen_volume = menu.volume(), seen_filter = menu.filter();
+    int seen_volume = menu.volume(), seen_filter = menu.filter(), seen_crt = menu.crt();
     bool seen_mute = menu.mute();
     int seen_vibration = menu.vibration();
     int seen_light = menu.light_bar();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
-        if (!settings_on || (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked &&
-                             menu.volume() == seen_volume && menu.mute() == seen_mute && menu.filter() == seen_filter &&
-                             menu.vibration() == seen_vibration && menu.light_bar() == seen_light)) {
+        if (!settings_on ||
+            (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
+             menu.mute() == seen_mute && menu.filter() == seen_filter && menu.crt() == seen_crt &&
+             menu.vibration() == seen_vibration && menu.light_bar() == seen_light)) {
             return;
         }
         if (menu.filter() != seen_filter) {
             file_settings.filter = menu.filter();
         }
+        if (menu.crt() != seen_crt) {
+            file_settings.crt = menu.crt();
+        }
+        seen_crt = menu.crt();
         seen_filter = menu.filter();
         if (menu.vibration() != seen_vibration) {
             file_settings.vibration = menu.vibration();
@@ -1197,6 +1228,16 @@ int main(int argc, char **argv) {
         }
         tell_pads();
         settings_sync();
+        if (menu.crt() != crt_applied) { // chosen in the menu
+            std::string error;
+            const int wanted = menu.crt();
+            if (!apply_crt(wanted, error)) {
+                std::fprintf(stderr, "CRT shader %s not used: %s%c", crt_names[wanted], error.c_str(), 10);
+                show_notice("THE CRT SHADER COULD NOT BE USED", "THE PICTURE STAYS PLAIN");
+                menu.set_crt(0);
+                crt_applied = 0;
+            }
+        }
         if (apply_display) {
             apply_display = false;
             if (menu.borderless()) {

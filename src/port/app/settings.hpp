@@ -16,6 +16,7 @@ struct Settings {
     int volume = 10;        // master volume in tenths (0 to 10); the file has it in percent
     bool mute = false;
     int filter = 1;    // output filter: 0 off, 1 soft (the default), 2 warm
+    int crt = 0;       // CRT shader (Step 75): 0 off (the default), 1 aperture, 2 zfast, 3 guest advanced
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
     int light_bar = 2; // a PlayStation pad's light bar: 0 off, 1 light, 2 heavy (the default)
 };
@@ -27,6 +28,7 @@ struct SettingsGiven {
     bool volume = false;
     bool mute = false;
     bool filter = false;
+    bool crt = false;
     bool vibration = false;
     bool light_bar = false;
 };
@@ -93,6 +95,11 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.filter = value == "off" ? 0 : value == "soft" ? 1 : 2;
                 given.filter = true;
             }
+        } else if (key == "crt_shader") {
+            if (value == "off" || value == "aperture" || value == "zfast" || value == "guest") {
+                settings.crt = value == "off" ? 0 : value == "aperture" ? 1 : value == "zfast" ? 2 : 3;
+                given.crt = true;
+            }
         } else if (key == "vibration") {
             if (value == "off" || value == "light" || value == "heavy") {
                 settings.vibration = value == "off" ? 0 : value == "light" ? 1 : 2;
@@ -126,6 +133,11 @@ inline std::string format_settings(const Settings &settings) {
            (settings.filter == 0   ? "off"
             : settings.filter == 1 ? "soft"
                                    : "warm") +
+           "\n" + "crt_shader=" +
+           (settings.crt == 0   ? "off"
+            : settings.crt == 1 ? "aperture"
+            : settings.crt == 2 ? "zfast"
+                                : "guest") +
            "\n" + "vibration=" +
            (settings.vibration == 0   ? "off"
             : settings.vibration == 1 ? "light"

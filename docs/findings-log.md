@@ -504,3 +504,9 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-499 | 2026-12-07 | Finding | First mutation run: 205 of 325 changes noticed; the picture, the effects, the filters and the 27-achievement table were checked only in part | T-484 |
 | F-500 | 2026-12-07 | Decision | Whole-picture and whole-sequence checksums (`tests/pinned_pictures.hpp`, the pinned sequences) added; regenerate on purpose only (`test_pinned_pictures --write`) | T-484 |
 | F-501 | 2026-12-07 | Finding | `sound.hpp:146`: the sign of the biquad's `b1` term is not noticed by any test because with it flipped in both filters (one line serves both) the Warm output is the same; an equivalent change, not a gap | T-485 |
+| F-502 | 2026-12-07 | Confirmed | The 64 tests execute 7,039 of 7,460 lines of `src/port` (94.4 %); of the game's lines 9 are never executed | T-487 |
+| F-503 | 2026-12-07 | Confirmed | The three runs compared with Altirra frame by frame have no power pellet, ghost eaten, fruit, extra life, game over or pause | T-488 |
+| F-504 | 2026-12-07 | Confirmed (corrected) | `pacman5200.exe` needed two libraries of the compiler's folder and did not start without it on the PATH; the `g++` build now links them in (`-static`); `clang++` does not link that way and is unchanged | T-489 |
+| F-505 | 2026-12-07 | Confirmed (from the source) | RESET turns the timing shadow off for the rest of the run (`machine.cpp:311-315`): RANDOM is no longer exact after it | `docs/testing-and-equivalence.md` G2 |
+| F-506 | 2026-12-07 | Confirmed | Full speed with each CRT shader, native and unlocked | T-490 |
+| F-507 | 2026-12-07 | Confirmed | No trap in 450,000 frames of three random players with the present program | T-491 |

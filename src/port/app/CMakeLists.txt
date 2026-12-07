@@ -9,6 +9,11 @@ if(SDL2_FOUND)
     set_target_properties(SDL2::SDL2 PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_sdl_inc}")
     target_include_directories(pacman5200 SYSTEM PRIVATE ${_sdl_inc})
     pm_apply_warnings(pacman5200)
+    # the compiler's runtime libraries are built into the program, so that it starts on a machine without the compiler; SDL2.dll stays beside it
+    # (g++ only: it is the g++ release build that is used; clang++ with this toolchain does not link that way)
+    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_link_options(pacman5200 PRIVATE -static)
+    endif()
     # the toolchain's own <intrin.h> (pulled in by SDL_cpuinfo.h) includes a deprecated clang header that carries a #warning
     target_compile_options(pacman5200 PRIVATE "$<$<CXX_COMPILER_ID:Clang>:-Wno-#warnings>")
     if(EXISTS ${PM_SDL2_ROOT}/bin/SDL2.dll)

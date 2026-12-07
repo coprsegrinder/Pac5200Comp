@@ -309,9 +309,9 @@ std::size_t Machine::run_frame(const Input &input, std::uint8_t key, std::int16_
     }
     if (action != interrupts::KeyAction::kNone) { // START or RESET replace the rest of the frame (the ROM jumps away)
         if (action == interrupts::KeyAction::kReset) {
+            // the original jumps back to its own start-up (`$8391`), not to the firmware's: the shadow goes on
+            // following
             boot::boot(ram_, tables_, out, false);
-            shadow_on_ =
-                false; // the firmware starts over: the shadow (which started at the first hand-over) does not follow
         }
         in_intermission_ = false;
         movie_ = intermission::Resume();

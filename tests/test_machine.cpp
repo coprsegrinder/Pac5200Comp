@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "../src/port/app/achievements.hpp"
 #include "pm/hw/controls.hpp"
 #include "pm/hw/machine.hpp"
 #include "pm/hw/pokey.hpp"
@@ -28,6 +29,7 @@ static const char *g_entry_path = nullptr;
 static const char *g_frames_dir = nullptr;
 static const char *g_capture_path = nullptr; // the RANDOM samples of Step 49 (`captures.txt`)
 static const char *g_scene_dir = nullptr;
+static const char *g_script_path = nullptr; // the inputs of the run `events` (`tests/script_events.txt`)
 
 namespace {
 
@@ -35,6 +37,7 @@ constexpr unsigned kRanges = 8;
 const unsigned kRangeStart[kRanges] = {0x00, 0x03, 0x05, 0x09, 0x19, 0x21, 0x4C, 0x200};
 const unsigned kRangeLength[kRanges] = {0x01, 0x01, 0x03, 0x08, 0x07, 0x29, 0xB4, 0x3E00};
 constexpr std::uint8_t kStartKey = 0x0C;
+constexpr std::uint8_t kResetKey = 0x0E;
 constexpr std::uint8_t kPlayersKey = 0x0A;
 constexpr unsigned kPlayersFrame = 400; // the frame at which the second capture presses `*`
 constexpr unsigned kKeyFrame = 700;     // the frame of Altirra's run at which START is pressed
@@ -172,6 +175,41 @@ pm::Input centred_sticks() {
     return in;
 }
 
+// The inputs of a run with moves of the stick: keys and the stick's direction from a frame on, and the last frame.
+struct Script {
+    std::vector<std::pair<unsigned, unsigned>> keys; // frame, key code
+    std::vector<std::pair<unsigned, int>> sticks;    // frame, -1 centred, 0 left, 1 right, 2 up, 3 down
+    struct Poke {
+        unsigned frame, address, value;
+    };
+    std::vector<Poke> pokes; // bytes of RAM set at a frame (to bring the fruit and the extra life near)
+    unsigned end = 0;
+};
+
+bool load_script(const std::string &path, Script &script) {
+    std::ifstream in(path);
+    std::string line;
+    while (std::getline(in, line)) {
+        unsigned frame = 0, code = 0;
+        int direction = 0;
+        if (std::sscanf(line.c_str(), "K %u %x", &frame, &code) == 2) {
+            script.keys.emplace_back(frame, code);
+        } else if (std::sscanf(line.c_str(), "S %u %d", &frame, &direction) == 2) {
+            script.sticks.emplace_back(frame, direction);
+        } else if (unsigned address = 0; std::sscanf(line.c_str(), "P %u %x %x", &frame, &address, &code) == 3) {
+            script.pokes.push_back({frame, address, code});
+        } else if (std::sscanf(line.c_str(), "E %u", &frame) == 1) {
+            script.end = frame;
+        }
+    }
+    return script.end != 0;
+}
+
+// What the compared frames of a run went through.
+struct Events {
+    unsigned pellets = 0, ghosts = 0, fruits = 0, extra_lives = 0, deaths = 0, game_overs = 0, pauses = 0, resets = 0;
+};
+
 // Runs the machine through the reference, frame by frame: the state after the window of a video frame (the vertical
 // blank of frame F, the pass it starts) is Altirra's state at the deferred handler of frame F+1, which the reference
 // holds under that number; both runs have the same clock (the timing shadow runs the original from the hand-over, the
@@ -187,15 +225,19 @@ struct Replay {
     unsigned pictures = 0;   // pictures of Altirra's the machine's picture was compared with
     unsigned picture_cells = 0;
     unsigned picture_bad = 0; // cells that differ
+    unsigned random_reads = 0;
+    Events events;
 };
 
 Replay replay(const pm::Tables &tables, const std::uint8_t *firmware, const Reference &ref,
               const std::vector<Picture> &pictures, unsigned frames, bool clears, bool two_players,
-              std::uint32_t origin) {
+              std::uint32_t origin, const Script *script = nullptr) {
     pm::hw::Machine machine(tables, firmware, pm::hw::Pokey(origin != 0 ? origin : 1));
     machine.power_on(); // the firmware's start-up runs in the shadow
-    const pm::Input input = centred_sticks();
+    pm::Input input = centred_sticks();
     Replay r;
+    std::size_t next_key = 0, next_stick = 0, next_poke = 0;
+    pm::app::AchievementSnapshot before;
     bool key_sent = false;
     bool players_sent = !two_players; // the `*` key on the title menu chooses two players (`CAPTURE_KEYS=400:0A`)
     unsigned pokes = 0;               // the two scripted board clears of the `clear2` capture
@@ -210,12 +252,34 @@ Replay replay(const pm::Tables &tables, const std::uint8_t *firmware, const Refe
             machine.set_pass_frame(ref.frame[r.matched]); // without the shadow: RANDOM is read at the cycle of the
                                                           // frame the state will be shown in
         }
-        machine.run_frame(input, key ? kStartKey : (players ? kPlayersKey : pm::hw::kNoKey), nullptr, 0);
+        std::uint8_t code = key ? kStartKey : (players ? kPlayersKey : pm::hw::kNoKey);
+        if (script != nullptr) {
+            code = pm::hw::kNoKey;
+            if (next_key < script->keys.size() && machine.next_vbi_frame() >= script->keys[next_key].first) {
+                code = static_cast<std::uint8_t>(script->keys[next_key++].second);
+                r.events.resets += code == kResetKey ? 1u : 0u;
+            }
+            while (next_stick < script->sticks.size() && machine.next_vbi_frame() >= script->sticks[next_stick].first) {
+                const int direction = script->sticks[next_stick++].second;
+                input.pots[0] = direction == 0   ? pm::hw::kPotLow
+                                : direction == 1 ? pm::hw::kPotHigh
+                                                 : pm::hw::kPotCentre;
+                input.pots[1] = direction == 2   ? pm::hw::kPotLow
+                                : direction == 3 ? pm::hw::kPotHigh
+                                                 : pm::hw::kPotCentre;
+            }
+        }
+        machine.run_frame(input, code, nullptr, 0);
         if (clears && pokes < 2 && machine.next_vbi_frame() >= (pokes == 0 ? kFirstPokeFrame : kSecondPokeFrame)) {
             machine.poke(0x3E,
                          0x01); // the dot counter one short of a cleared board, as the debugger set it at that frame
             machine.poke(0x3C, 0x03);
             ++pokes;
+        }
+        while (script != nullptr && next_poke < script->pokes.size() &&
+               machine.next_vbi_frame() >= script->pokes[next_poke].frame) {
+            const Script::Poke &p = script->pokes[next_poke++];
+            machine.poke(static_cast<std::uint16_t>(p.address), static_cast<std::uint8_t>(p.value));
         }
         if (!machine.settled()) {
             ++r.skipped; // the original's cartridge is still starting up or starting the game: its RAM is not a state
@@ -241,6 +305,16 @@ Replay replay(const pm::Tables &tables, const std::uint8_t *firmware, const Refe
         }
         r.last_frame = label;
         ++r.matched;
+        r.random_reads += machine.random_read() ? 1u : 0u;
+        const pm::app::AchievementSnapshot now_seen = pm::app::snapshot_of(machine.ram(), true);
+        r.events.pellets += (before.pellets & ~now_seen.pellets) != 0 ? 1u : 0u;
+        r.events.ghosts += now_seen.combo > before.combo ? 1u : 0u;
+        r.events.fruits += now_seen.fruit_caught && !before.fruit_caught ? 1u : 0u;
+        r.events.extra_lives += now_seen.extra_life && !before.extra_life ? 1u : 0u;
+        r.events.deaths += now_seen.dying && !before.dying ? 1u : 0u;
+        r.events.game_overs += now_seen.game_over && !before.game_over ? 1u : 0u;
+        r.events.pauses += now_seen.paused && !before.paused ? 1u : 0u;
+        before = now_seen;
         for (const Picture &p :
              pictures) { // the picture of Altirra's frame F is the display of the state at its vertical blank
             if (p.ref_frame == label) {
@@ -494,6 +568,48 @@ PM_TEST(a_restart_during_play_keeps_the_players_on_and_the_core_agrees_with_the_
     PM_CHECK(differing_frames == 0);
 }
 
+PM_TEST(after_a_reset_the_shadow_goes_on_following_the_original) {
+    if (g_rom_path == nullptr || g_firmware_path == nullptr) {
+        PM_SKIP("no ROM or firmware given");
+    }
+    const std::vector<std::uint8_t> rom = read_file(g_rom_path);
+    const std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
+    if (rom.size() != pm::kRomSize || firmware.size() != 2048) {
+        PM_SKIP("ROM or firmware not found");
+    }
+    const pm::Tables tables = {rom.data()};
+    pm::hw::Machine machine(tables, firmware.data(), pm::hw::Pokey(pmt::random_origin(g_capture_path)));
+    machine.power_on();
+    const pm::Input input = centred_sticks();
+    const std::uint8_t *core = reinterpret_cast<const std::uint8_t *>(&machine.ram());
+    const std::uint8_t *shadow = reinterpret_cast<const std::uint8_t *>(&machine.shadow().ram());
+    constexpr unsigned kReset = 1000, kStart = 1200;
+    unsigned differing_frames = 0, settled_frames = 0, reads = 0;
+    for (unsigned k = 0; k < kStart + 1900; ++k) {
+        const std::uint8_t key = k == 439 || k == kStart ? kStartKey : (k == kReset ? kResetKey : pm::hw::kNoKey);
+        machine.run_frame(input, key, nullptr, 0);
+        PM_CHECK(machine.shadow_on());
+        if (k == kStart + 300 || k == kStart + 585) { // the two board clears of `clear2`: the later boards read RANDOM
+            machine.poke(0x3E, 0x01);
+            machine.poke(0x3C, 0x03);
+        }
+        if (k > kReset && machine.settled()) {
+            ++settled_frames;
+            reads += machine.random_read() ? 1u : 0u;
+            unsigned differing = 0;
+            for (unsigned i = 0; i < 0x4000; ++i) {
+                differing += core[i] != shadow[i] && (i < 0x100 || i >= 0x200) && i != 0x4B ? 1u : 0u;
+            }
+            differing_frames += differing != 0 ? 1u : 0u;
+        }
+    }
+    std::printf("  after the reset: %u of %u settled frames with a different RAM, %u reads of RANDOM%c",
+                differing_frames, settled_frames, reads, 10);
+    PM_CHECK(settled_frames > 1800);
+    PM_CHECK(differing_frames == 0);
+    PM_CHECK(reads > 0);
+}
+
 PM_TEST(the_stick_moves_the_player_in_its_direction) {
     if (g_rom_path == nullptr) {
         PM_SKIP("no ROM given");
@@ -587,6 +703,36 @@ PM_TEST(the_firmwares_screen_saver_rotates_the_colours_of_a_game_left_paused) {
 
 PM_TEST(the_machine_plays_a_two_player_game_as_altirra_does) { check_run("frames_play2.txt", false, 2500, true); }
 
+PM_TEST(the_machine_plays_pellets_ghosts_fruit_extra_life_game_over_pause_and_reset_as_altirra_does) {
+    if (g_rom_path == nullptr || g_firmware_path == nullptr || g_frames_dir == nullptr || g_script_path == nullptr) {
+        PM_SKIP("no ROM, firmware, frames or script given");
+    }
+    const std::vector<std::uint8_t> rom = read_file(g_rom_path);
+    const std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
+    Reference ref;
+    Script script;
+    if (rom.size() != pm::kRomSize || firmware.size() != 2048 || !load_script(g_script_path, script) ||
+        !load_frames(std::string(g_frames_dir) + "/frames_events.txt", ref)) {
+        PM_SKIP("ROM, firmware, script or frames not found (run tools/capture_frames.py events 0 script)");
+    }
+    const pm::Tables tables = {rom.data()};
+    const Replay r = replay(tables, firmware.data(), ref, std::vector<Picture>(), 40000, false, false,
+                            pmt::random_origin(g_capture_path), &script);
+    const Events &e = r.events;
+    std::printf("  events: %u frames equal (up to frame %u of %u), %u not compared, %u reads of RANDOM%c", r.matched,
+                r.last_frame, script.end, r.skipped, r.random_reads, 10);
+    std::printf("  pellets %u, ghosts %u, fruits %u, extra lives %u, deaths %u, game overs %u, pauses %u, resets %u%c",
+                e.pellets, e.ghosts, e.fruits, e.extra_lives, e.deaths, e.game_overs, e.pauses, e.resets, 10);
+    if (r.first_bad != 0) {
+        std::printf("  the machine's state is not that of Altirra's frame %u (ranges %02X differ)%c", r.first_bad,
+                    r.bad_ranges, 10);
+    }
+    PM_CHECK(r.first_bad == 0);
+    PM_CHECK(r.last_frame + 5 >= script.end);
+    PM_CHECK(e.pellets > 0 && e.ghosts > 0 && e.fruits > 0 && e.extra_lives > 0);
+    PM_CHECK(e.deaths > 0 && e.game_overs > 0 && e.pauses > 0 && e.resets > 0);
+}
+
 PM_TEST(the_machine_runs_two_scripted_board_clears_and_the_intermission_as_altirra_does) {
     check_run("frames_clear2.txt", true, 2550);
 }
@@ -603,6 +749,9 @@ int main(int argc, char **argv) {
     }
     if (argc > 6) {
         g_capture_path = argv[6];
+    }
+    if (argc > 7 && argv[7][0] != 0) {
+        g_script_path = argv[7];
     }
     const int result = pmt::run_all();
     return result;

@@ -59,9 +59,15 @@ pm_add_test(test_video)
 target_link_libraries(test_video PRIVATE pm_hw)
 add_test(NAME video COMMAND test_video ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_SCENE_DIR})
 
+# the long run with moves of the stick (15,000 frames) is too slow for the debug builds: the optimized ones run it
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(PM_SCRIPT_FILE "")
+else()
+    set(PM_SCRIPT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/script_events.txt)
+endif()
 pm_add_test(test_machine)
 target_link_libraries(test_machine PRIVATE pm_hw)
-add_test(NAME machine COMMAND test_machine ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_ENTRY_FILE} ${PM_FRAMES_DIR} ${PM_SCENE_DIR} ${PM_CAPTURE_FILE})
+add_test(NAME machine COMMAND test_machine ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM_ENTRY_FILE} ${PM_FRAMES_DIR} ${PM_SCENE_DIR} ${PM_CAPTURE_FILE} ${PM_SCRIPT_FILE})
 
 pm_add_test(test_shadow)
 target_link_libraries(test_shadow PRIVATE pm_hw)

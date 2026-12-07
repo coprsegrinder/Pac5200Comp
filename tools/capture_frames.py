@@ -11,6 +11,8 @@ snapshot is) and the stack page. START is pressed at frame
 
 Output `analysis/step52/frames_<name>.txt` (local, ADR-0001): `F;frame;crc;crc;crc;crc;crc;crc` per frame.
 Usage: python -I tools/capture_frames.py <name> <last frame> [clear2 [frames whose whole RAM is kept]]
+       python -I tools/capture_frames.py events 0 script    the inputs of tests/script_events.txt (Step 78): moves of the
+       stick (written into the pots' RAM at each deferred handler) and keys; the last frame is the script's.
 """
 import os
 import re
@@ -25,7 +27,39 @@ OUT = os.path.join(ROOT, "analysis", "step52")
 RANGES = ((0x00, 0x01), (0x03, 0x01), (0x05, 0x03), (0x09, 0x08), (0x19, 0x07), (0x21, 0x29), (0x4C, 0xB4), (0x200, 0x3E00))
 
 
-def commands(last, clear, dumps=(), window=None):
+SCRIPT = os.path.join(ROOT, "tests", "script_events.txt")
+POTS = {0: (0x10, 0x72), 1: (0xD0, 0x72), 2: (0x72, 0x10), 3: (0x72, 0xD0)}  # left, right, up, down: $11, $12
+
+
+def read_script():
+    keys, sticks, end, pokes = [], [], 0, []
+    for line in open(SCRIPT):
+        part = line.split()
+        if part and part[0] == "K":
+            keys.append((int(part[1]), part[2]))
+        elif part and part[0] == "S":
+            sticks.append((int(part[1]), int(part[2])))
+        elif part and part[0] == "P":
+            pokes.append((int(part[1]), int(part[2], 16), int(part[3], 16)))
+        elif part and part[0] == "E":
+            end = int(part[1])
+    return keys, sticks, end, pokes
+
+
+def script_commands(keys, sticks, end, pokes):
+    c = []
+    for frame in sorted(set(p[0] for p in pokes)):
+        c.append('bx -n "pc=$85D1 and @frame=%d" "%s"' % (frame, "; ".join("e %x %02x" % p[1:] for p in pokes if p[0] == frame)))
+    for i, (frame, code) in enumerate(keys):
+        if (frame, code) != (700, "0C"):  # START at 700 is already there
+            c.append('bx "pc=$85D1 and @frame>=%d and @t%d=$00" "r @t%d $01; r a %s; r pc 85e5; g"' % (frame, 3 + i, 3 + i, code))
+    for (frame, direction), following in zip(sticks, sticks[1:] + [(end + 100, -1)]):
+        if direction >= 0:
+            c.append('bx -n "pc=$85D1 and @frame>=%d and @frame<%d" "e 11 %02x; e 12 %02x"' % ((frame, following[0]) + POTS[direction]))
+    return c
+
+
+def commands(last, clear, dumps=(), window=None, script=None):
     W = A.WORK
     c = [".logopen " + os.path.join(W, "log.txt"),
          'bx "pc=$85D1 and @frame>=700 and @t0=$00" "r @t0 $01; r a 0c; r pc 85e5; g"']
@@ -34,6 +68,8 @@ def commands(last, clear, dumps=(), window=None):
     for i, item in enumerate(k for k in os.environ.get("CAPTURE_KEYS", "").split(",") if k):
         frame, code = item.split(":")
         c.append('bx "pc=$85D1 and @frame>=%s and @t%d=$00" "r @t%d $01; r a %s; r pc 85e5; g"' % (frame, 3 + i, 3 + i, code))
+    if script:
+        c += script_commands(*script)
     if clear:
         c += ['bx -n "pc=$85D1 and @frame>=1000 and @t1=$00" "r @t1 $01; e 3e 01; e 3c 03"',
               'bx -n "pc=$85D1 and @frame>=1285 and @t1=$01" "r @t1 $02; e 3e 01; e 3c 03"']
@@ -66,12 +102,16 @@ def main(argv):
         return 2
     name, last, clear = argv[1], int(argv[2]), len(argv) > 3 and argv[3] == "clear2"
     window = None
+    script = None
+    if len(argv) > 3 and argv[3] == "script":
+        script = read_script()
+        last = script[2]
     if len(argv) > 4 and argv[4] == "bytes":
         window = (int(argv[5]), int(argv[6]))
         dumps = []
     else:
         dumps = [int(a) for a in argv[4:]]
-    ok = A.run(commands(last, clear, dumps, window), A.WORK, timeout=3000)
+    ok = A.run(commands(last, clear, dumps, window, script), A.WORK, timeout=3000)
     if window:
         text = open(os.path.join(A.WORK, "log.txt"), errors="replace").read()
         out = []

@@ -510,3 +510,6 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-505 | 2026-12-07 | Confirmed (from the source) | RESET turns the timing shadow off for the rest of the run (`machine.cpp:311-315`): RANDOM is no longer exact after it | `docs/testing-and-equivalence.md` G2 |
 | F-506 | 2026-12-07 | Confirmed | Full speed with each CRT shader, native and unlocked | T-490 |
 | F-507 | 2026-12-07 | Confirmed | No trap in 450,000 frames of three random players with the present program | T-491 |
+| F-508 | 2026-12-07 | Confirmed (corrects F-505 and the remark of F-424) | The original's RESET is `jmp $8391` in the key handler: the firmware does not start over. The shadow now goes on following after RESET | `src/reconstruction/pacman.s` `$8607`, T-492 |
+| F-509 | 2026-12-07 | Confirmed | The port equals Altirra frame by frame for 14,848 frames of a game with moves of the stick, pellets, ghosts, fruit, extra life, deaths, game over, pause, RESET and a new game (412 reads of RANDOM) | T-493 |
+| F-510 | 2026-12-07 | Confirmed | The video model draws blue ghosts, a ghost's eyes, the catching and the death animation as Altirra does (closes that limit of F-391) | T-494 |

@@ -93,7 +93,7 @@ void Interpolator::push(const Layers &layers, bool follow) {
         if (x < 0 || y < 0 || x >= static_cast<int>(kFrameWidth) || y >= static_cast<int>(kFrameHeight)) {
             return false;
         }
-        return ((previous_.sprites[y][x] >> player) & 1u) != 0;
+        return ((previous_.sprites[y][x] >> player) & 1) != 0;
     };
     for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {
         const Sprite &c = current_sprites_[i];
@@ -163,11 +163,11 @@ void Interpolator::push(const Layers &layers, bool follow) {
         const Sprite &b = previous_sprites_[p.before];
         const auto before_has = [&](int x, int y) {
             return x >= 0 && y >= 0 && x < static_cast<int>(kFrameWidth) && y < static_cast<int>(kFrameHeight) &&
-                   ((previous_.sprites[y][x] >> c.player) & 1u) != 0;
+                   ((previous_.sprites[y][x] >> c.player) & 1) != 0;
         };
         const auto now_has = [&](int x, int y) {
             return x >= 0 && y >= 0 && x < static_cast<int>(kFrameWidth) && y < static_cast<int>(kFrameHeight) &&
-                   ((current_.sprites[y][x] >> c.player) & 1u) != 0;
+                   ((current_.sprites[y][x] >> c.player) & 1) != 0;
         };
         std::vector<std::uint32_t> solid;
         for (const std::uint32_t cell : c.cells) {

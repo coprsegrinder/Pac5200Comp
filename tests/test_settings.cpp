@@ -154,6 +154,35 @@ PM_TEST(the_output_filter_is_kept_as_off_soft_or_warm) {
     PM_CHECK(pm::app::parse_settings(" Output_Filter = WARM ", x).filter && x.filter == 2);
 }
 
+PM_TEST(a_file_is_read_whole_whatever_its_length_and_a_huge_one_only_so_far) {
+    const std::string path = std::filesystem::temp_directory_path().string() + "/pm_test_settings_sizes.ini";
+    for (const std::size_t size : {std::size_t{1}, std::size_t{1023}, std::size_t{1024}, std::size_t{1025},
+                                   std::size_t{2049}, std::size_t{65536}}) {
+        {
+            std::FILE *f = std::fopen(path.c_str(), "wb");
+            PM_CHECK(f != nullptr);
+            if (f == nullptr) {
+                return;
+            }
+            const std::string body(size, 'a');
+            std::fwrite(body.data(), 1, body.size(), f);
+            std::fclose(f);
+        }
+        std::string text;
+        PM_CHECK(pm::app::read_settings_text(path, text) && text.size() == size);
+    }
+    {
+        std::FILE *f = std::fopen(path.c_str(), "wb");
+        const std::string body(300000, 'a');
+        std::fwrite(body.data(), 1, body.size(), f);
+        std::fclose(f);
+        std::string text;
+        PM_CHECK(pm::app::read_settings_text(path, text) && text.size() >= 65536 && text.size() < 70000);
+    }
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+}
+
 PM_TEST(the_crt_shader_is_kept_as_off_aperture_zfast_or_guest) {
     Settings d;
     PM_CHECK(d.crt == 0); // the default: off

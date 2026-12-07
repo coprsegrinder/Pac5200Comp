@@ -83,9 +83,10 @@ PM_TEST(other_files_and_other_kinds_are_refused_and_change_nothing) {
     PM_CHECK(decode(text, image) == PngResult::kNotPng && decode({}, image) == PngResult::kNotPng);
     const std::vector<std::uint8_t> good = file_of(png_vectors::cases[1]);
     // IHDR begins at 8: its body at 16 (width), 20 (height), 24 (depth), 25 (type), 28 (interlace)
-    const std::size_t offsets[] = {24, 25, 28};
-    const std::uint8_t values[] = {16, 5, 1};
-    for (std::size_t i = 0; i < 3; ++i) {
+    // (and 26 the compression method, 27 the filter method: only 0 is defined)
+    const std::size_t offsets[] = {24, 25, 26, 27, 28};
+    const std::uint8_t values[] = {16, 5, 1, 1, 1};
+    for (std::size_t i = 0; i < 5; ++i) {
         std::vector<std::uint8_t> other = good;
         other[offsets[i]] = values[i];
         PM_CHECK(decode(other, image) == PngResult::kUnsupported);

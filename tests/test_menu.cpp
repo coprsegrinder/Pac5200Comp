@@ -243,6 +243,18 @@ PM_TEST(the_controls_page_starts_with_the_device_in_use_and_the_others_are_a_pre
     PM_CHECK(menu.view() == Device::kDualShock4); // the next after the Xbox layout
 }
 
+PM_TEST(a_closed_menu_is_not_moved_by_any_command) {
+    for (Command c :
+         {Command::kUp, Command::kDown, Command::kLeft, Command::kRight, Command::kSelect, Command::kBack}) {
+        Menu menu;
+        const pm::app::Outcome out = menu.handle(c);
+        PM_CHECK(!out.exit && !out.display_changed && !out.swap_pads);
+        PM_CHECK(!menu.is_open() && menu.page() == Menu::Page::kMain && menu.selected() == 0);
+        menu.open();
+        PM_CHECK(menu.selected() == 0 && menu.page() == Menu::Page::kMain);
+    }
+}
+
 PM_TEST(the_four_devices_draw_four_different_pages) {
     using pm::app::Device;
     Menu menu;

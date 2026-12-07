@@ -109,6 +109,34 @@ PM_TEST(a_preset_gives_its_passes_textures_and_values) {
     PM_CHECK(p.overrides[0].name == "GAMMA" && p.overrides[0].value == 2.4f && p.overrides[1].value == -0.5f);
 }
 
+PM_TEST(a_pass_the_preset_says_nothing_of_has_the_plain_defaults) {
+    SlangPreset p;
+    std::string error;
+    PM_CHECK(parse_slang_preset("shaders = 2\nshader0 = a.slang\nshader1 = b.slang\nshader1000 = c.slang\n", p, error));
+    PM_CHECK(p.passes.size() == 2); // a key with a number of 4 digits is no pass's
+    for (const pm::app::SlangPass &pass : p.passes) {
+        PM_CHECK(!pass.filter_linear && !pass.mipmap_input && !pass.float_framebuffer && !pass.srgb_framebuffer);
+        PM_CHECK(pass.wrap == SlangWrap::kBorder && pass.alias.empty() && !pass.scale_set);
+        PM_CHECK(pass.scale_x == 1.0f && pass.scale_y == 1.0f);
+    }
+    PM_CHECK(p.textures.empty() && p.overrides.empty());
+}
+
+PM_TEST(a_layout_may_have_blanks_before_its_bracket_and_a_parameter_more_numbers_than_it_needs) {
+    SlangShader s;
+    std::string error;
+    const std::string text =
+        "#version 450\n#pragma parameter FIVE \"Five\" 1 2 3 4 5\n#pragma stage vertex\nvoid main() {}\n"
+        "#pragma stage fragment\nlayout (set = 0, binding = 2) uniform sampler2D Source;\n"
+        "layout\t(set = 0, binding = 3) uniform sampler2D Other;\nvoid main() {}\n";
+    PM_CHECK(translate_slang(text, s, error));
+    PM_CHECK(has(s.fragment, "layout(binding = 2) uniform sampler2D Source") && !has_set_qualifier(s.fragment));
+    PM_CHECK(has(s.fragment, "layout(binding = 3) uniform sampler2D Other") && s.samplers.size() == 2 &&
+             s.samplers[1].binding == 3);
+    PM_CHECK(s.parameters.size() == 1 && s.parameters[0].initial == 1 && s.parameters[0].minimum == 2 &&
+             s.parameters[0].maximum == 3 && s.parameters[0].step == 4);
+}
+
 PM_TEST(a_last_pass_with_a_size_of_its_own_keeps_it) {
     for (const char *size : {"scale_type0 = source", "scale0 = 2.0", "scale_x0 = 2.0", "scale_type_y0 = source"}) {
         SlangPreset p;

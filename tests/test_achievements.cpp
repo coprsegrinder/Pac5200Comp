@@ -1,4 +1,7 @@
 // The achievements (Step 68): each from made-up states of the game, and the snapshot taken from the RAM.
+#include <cstdint>
+#include <cstdio>
+
 #include "../src/port/app/achievements.hpp"
 #include "pm_test.hpp"
 
@@ -381,9 +384,35 @@ PM_TEST(the_snapshot_is_read_from_the_ram) {
     PM_CHECK(s.playing && !s.game_over && s.player == 1 && s.level == 4 && s.dots == 258 && s.combo == 0);
     PM_CHECK(s.score == 12340 && s.high_score == 12340 && s.fruit_number == 2 && s.x == 100);
     PM_CHECK(!pm::app::snapshot_of(ram, false).playing);
+    PM_CHECK(!s.board_cleared);
+    ram.board_cleared = 1;
+    PM_CHECK(pm::app::snapshot_of(ram, true).board_cleared);
+    ram.board_cleared = 0;
     ram.title_state = 3;
     s = pm::app::snapshot_of(ram, true);
     PM_CHECK(!s.playing && s.game_over);
+}
+
+PM_TEST(the_list_of_27_is_as_it_was_approved_word_for_word) {
+    // pinned: the names, the descriptions, which are hidden, which count what to what number, which are of level 1 only
+    std::uint64_t h = 1469598103934665603ULL;
+    const auto mix = [&h](unsigned v) { h = (h ^ v) * 1099511628211ULL; };
+    for (const pm::app::AchievementDef &def : pm::app::kAchievements) {
+        for (const char *text : {def.name, def.desc}) {
+            for (const char *c = text; *c != 0; ++c) {
+                mix(static_cast<unsigned char>(*c));
+            }
+            mix(0);
+        }
+        mix(def.hidden ? 1u : 0u);
+        mix(static_cast<unsigned>(def.counter));
+        mix(def.target);
+        mix(def.level_one ? 1u : 0u);
+    }
+    if (h != 0xde961bc5ffbe0369ULL) {
+        std::printf("  the list: %016llx\n", static_cast<unsigned long long>(h));
+    }
+    PM_CHECK(h == 0xde961bc5ffbe0369ULL);
 }
 
 int main() { return pmt::run_all(); }

@@ -147,4 +147,90 @@ PM_TEST(soft_gives_as_many_samples_as_the_plain_sound_over_many_frames_and_off_i
     PM_CHECK(soft_total + 4 >= plain_total && soft_total <= plain_total + 4); // and over the run the same count
 }
 
+namespace {
+
+std::uint64_t fnv(std::uint64_t h, const std::vector<std::int16_t> &v) {
+    for (const std::int16_t x : v) {
+        h = (h ^ static_cast<std::uint16_t>(x)) * 1099511628211ULL;
+    }
+    return h;
+}
+
+} // namespace
+
+PM_TEST(the_filters_the_chime_and_the_gain_give_the_samples_they_gave_when_they_were_approved) {
+    // pinned (made by running them once; the tests above say what the numbers must be): any change of a tap, a corner,
+    // a note, an envelope or a step of the volume changes a sample, and fails here
+    std::uint64_t filters = 1469598103934665603ULL;
+    for (const FilterMode mode : {FilterMode::kOff, FilterMode::kSoft, FilterMode::kWarm}) {
+        for (const double frequency : {120.0, 440.0, 1000.0, 5000.0, 9000.0, 14000.0, 20000.0}) {
+            filters = fnv(filters, through(mode, frequency, 0.04));
+        }
+    }
+    for (const FilterMode mode :
+         {FilterMode::kSoft, FilterMode::kWarm}) { // noise: a tone cannot tell every term of a corner
+        OutputFilter noisy;
+        std::vector<std::int16_t> hq(OutputFilter::kFactor * 600), out(2000);
+        std::uint32_t seed = 12345;
+        for (std::int16_t &v : hq) {
+            seed = seed * 1664525u + 1013904223u;
+            v = static_cast<std::int16_t>(static_cast<int>(seed >> 18) - 8192);
+        }
+        const std::size_t got = noisy.process(mode, nullptr, 0, hq.data(), hq.size(), out.data());
+        out.resize(got);
+        filters = fnv(filters, out);
+    }
+    std::uint64_t chime = 1469598103934665603ULL;
+    {
+        pm::app::Chime c;
+        c.start();
+        std::vector<std::int16_t> frame(735, 1000);
+        while (c.sounding()) {
+            c.mix(frame.data(), frame.size());
+            chime = fnv(chime, frame);
+            std::fill(frame.begin(), frame.end(), static_cast<std::int16_t>(1000));
+        }
+        std::vector<std::int16_t> loud(5000, 32000); // held inside the 16 bits
+        c.start();
+        c.mix(loud.data(), loud.size());
+        chime = fnv(chime, loud);
+    }
+    std::uint64_t gain = 1469598103934665603ULL;
+    for (int steps = 0; steps <= 10; ++steps) {
+        for (int mute = 0; mute < 2; ++mute) {
+            pm::app::SoundStage stage;
+            stage.set_volume(steps);
+            stage.set_mute(mute != 0);
+            for (int frame = 0; frame < 3; ++frame) {
+                std::vector<std::int16_t> samples(147);
+                for (std::size_t i = 0; i < samples.size(); ++i) {
+                    samples[i] = static_cast<std::int16_t>(static_cast<int>(i) * 220 - 16000);
+                }
+                stage.process(samples.data(), samples.size());
+                gain = fnv(gain, samples);
+            }
+            stage.set_volume(
+                10); // back to the full volume: the gain rises to 1 over a frame, then leaves the samples be
+            stage.set_mute(false);
+            for (int frame = 0; frame < 2; ++frame) {
+                std::vector<std::int16_t> samples(147, 12000);
+                stage.process(samples.data(), samples.size());
+                gain = fnv(gain, samples);
+            }
+        }
+    }
+    const std::uint64_t want[3] = {0x09563d3760cbbe47ULL, 0xf7562b53bee93aa7ULL, 0xea795f8e492a341bULL};
+    const std::uint64_t got[3] = {filters, chime, gain};
+    for (int i = 0; i < 3; ++i) {
+        if (got[i] != want[i]) {
+            std::printf("  %s: %016llx, pinned %016llx\n",
+                        i == 0   ? "filters"
+                        : i == 1 ? "chime"
+                                 : "gain",
+                        static_cast<unsigned long long>(got[i]), static_cast<unsigned long long>(want[i]));
+        }
+        PM_CHECK(got[i] == want[i]);
+    }
+}
+
 int main() { return pmt::run_all(); }

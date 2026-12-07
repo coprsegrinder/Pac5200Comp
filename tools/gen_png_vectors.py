@@ -97,6 +97,9 @@ def build():
     cases.append(("fixed", make(6, 21, 12, 9, zlib.Z_FIXED, every)))
     cases.append(("split", make(2, 23, 13, 6, zlib.Z_DEFAULT_STRATEGY, [4, 3, 2, 1], pieces=5)))
     cases.append(("long_matches", make(0, 600, 6, 9, zlib.Z_RLE, [2])))
+    cases.append(("one_pixel", make(6, 1, 1, 9, zlib.Z_DEFAULT_STRATEGY, [0])))
+    cases.append(("one_wide", make(2, 1, 9, 9, zlib.Z_DEFAULT_STRATEGY, every)))
+    cases.append(("one_high", make(0, 9, 1, 9, zlib.Z_DEFAULT_STRATEGY, every)))
     out = ["#pragma once", "// Made by tools/gen_png_vectors.py: do not edit.", "#include <cstddef>", "#include <cstdint>", "",
            "namespace png_vectors {", ""]
     for name, png in cases:

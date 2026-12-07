@@ -1,4 +1,7 @@
 // The rumble (Step 66): which changes of the game are events, the effects' strengths and lengths, the setting.
+#include <cstdint>
+#include <cstdio>
+
 #include "../src/port/app/haptics.hpp"
 #include "pm_test.hpp"
 
@@ -227,6 +230,100 @@ PM_TEST(a_dualsense_report_carries_both_motors_and_is_empty_to_stop) {
         PM_CHECK(on[i] == 0); // no light or other order goes with it
     }
     PM_CHECK(ds5_rumble_report(Rumble()) == Ds5Report{});
+}
+
+namespace {
+
+std::uint64_t mix(std::uint64_t h, unsigned v) { return (h ^ v) * 1099511628211ULL; }
+
+// Every frame's motors and light of a scripted game, as one number: the strengths, lengths and colours of all the
+// effects, pinned (they were chosen with the user's pads and approved; a change of any of them must be meant).
+std::uint64_t sequence(int script) {
+    Haptics h;
+    std::uint64_t sum = 1469598103934665603ULL;
+    HapticsSnapshot s = quiet();
+    h.step(s);
+    for (int frame = 0; frame < 200; ++frame) {
+        HapticsSnapshot now = s;
+        const bool at = frame == 3;
+        switch (script) {
+        case 0:
+            now.pellets = at || frame > 3 ? 0x0B : 0x0F; // a power pellet
+            break;
+        case 1:
+            now.frightened = frame >= 3 && frame < 120; // blue for a time
+            now.eaten[1] = at || (frame > 3 && frame < 60);
+            break;
+        case 2:
+            now.dying = frame >= 3 && frame < 150; // a death
+            break;
+        case 3:
+            now.extra_life = frame >= 3;
+            break;
+        case 4:
+            now.board_cleared = frame >= 3;
+            break;
+        case 5:
+            if (at) {
+                h.achievement();
+            }
+            break;
+        case 6: // a death, and an achievement while it is red, and a ghost eaten after
+            now.dying = frame >= 3 && frame < 150;
+            now.eaten[0] = frame >= 100;
+            if (frame == 20) {
+                h.achievement();
+            }
+            break;
+        default:
+            break;
+        }
+        const Rumble r = h.step(now);
+        sum = mix(mix(sum, r.strong), r.weak);
+        sum = mix(mix(mix(sum, h.colour().r), h.colour().g), h.colour().b);
+    }
+    return sum;
+}
+
+} // namespace
+
+PM_TEST(the_effects_and_the_light_of_every_scripted_game_are_as_they_were_approved) {
+    // pinned: made by running the scripts once (the checks above say what each number stands for)
+    static const std::uint64_t pinned[7] = {0x21e38139039a1fabULL, 0x8aa11241b9b5dbe0ULL, 0x6242e9aaa8bd43edULL,
+                                            0x80e12471674d99cfULL, 0xa4e6f5185301f51bULL, 0x603fe2baaae217b5ULL,
+                                            0xcfa9ea35261f0f30ULL};
+    for (int script = 0; script < 7; ++script) {
+        const std::uint64_t now = sequence(script);
+        if (now != pinned[script]) {
+            std::printf("  script %d: %016llx, pinned %016llx\n", script, static_cast<unsigned long long>(now),
+                        static_cast<unsigned long long>(pinned[script]));
+        }
+        PM_CHECK(now == pinned[script]);
+    }
+    // the colours the pads show in each state of the program, at each level of the setting
+    std::uint64_t sum = 1469598103934665603ULL;
+    for (int standing = 0; standing < 4; ++standing) {
+        for (int place = 0; place < 2; ++place) {
+            for (int player = 0; player < 2; ++player) {
+                for (int connected = 0; connected < 3; ++connected) {
+                    for (int keys = 0; keys < 2; ++keys) {
+                        const pm::app::Colour c =
+                            pm::app::pad_colour(static_cast<pm::app::Standing>(standing), pm::app::kLightBlue, place,
+                                                player, connected, keys != 0);
+                        for (int level = 0; level < 3; ++level) {
+                            const pm::app::Colour d = pm::app::at_level(c, level);
+                            sum = mix(mix(mix(sum, d.r), d.g), d.b);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (sum != 0x3fe5379a7cc535dbULL) {
+        std::printf("  pad colours: %016llx\n", static_cast<unsigned long long>(sum));
+    }
+    PM_CHECK(sum == 0x3fe5379a7cc535dbULL);
+    PM_CHECK(pm::app::kLightYellow != pm::app::kLightBlue && !(pm::app::kLightBlue != pm::app::kLightBlue));
 }
 
 int main() { return pmt::run_all(); }

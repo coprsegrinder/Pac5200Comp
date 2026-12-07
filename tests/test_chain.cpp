@@ -202,6 +202,90 @@ int main(int argc, char **argv) {
                   "unused member: the colour passes unchanged");
         }
     }
+    // 6. what each name stands for: an alias goes to its own pass, `Pass<n>` to pass n, Source to the one before
+    write(dir / "red.slang", slang("", "FragColor = vec4(1.0, 0.0, 0.0, 1.0);"));
+    write(dir / "green.slang", slang("", "FragColor = vec4(0.0, 1.0, 0.0, 1.0);"));
+    write(dir / "wire.slang",
+          slang("layout(set = 0, binding = 2) uniform sampler2D Source;\nlayout(set = 0, binding = 3) uniform "
+                "sampler2D Ra;\nlayout(set = 0, binding = 4) uniform sampler2D Gb;\nlayout(set = 0, binding = 5) "
+                "uniform sampler2D Pass0;\n",
+                "FragColor = vec4(texture(Ra, vTexCoord).r, texture(Gb, vTexCoord).g,\n"
+                "    0.5 * texture(Pass0, vTexCoord).r + 0.5 * texture(Source, vTexCoord).g, 1.0);"));
+    write(dir / "wire.slangp", "shaders = 3\nshader0 = red.slang\nalias0 = Ra\nshader1 = green.slang\nalias1 = Gb\n"
+                               "shader2 = wire.slang\n");
+    {
+        std::vector<std::uint32_t> out;
+        if (draw(presenter, (dir / "wire.slangp").string(), flat(336, 240, 0x00123456), out)) {
+            const std::uint32_t v = out[336 * 120 + 168];
+            check(channel(v, 16) >= 254 && channel(v, 8) >= 254 && channel(v, 0) >= 254,
+                  "names: alias, Pass0 and Source each reach their own pass (" + std::to_string(channel(v, 16)) + ", " +
+                      std::to_string(channel(v, 8)) + ", " + std::to_string(channel(v, 0)) + ")");
+        }
+    }
+
+    // 7. `PassFeedback<n>` is the earlier picture of pass n, as `<alias>Feedback` is
+    write(dir / "acc2.slang",
+          slang("layout(set = 0, binding = 2) uniform sampler2D Original;\nlayout(set = 0, binding = 3) uniform "
+                "sampler2D PassFeedback0;\n",
+                "FragColor = 0.5 * texture(Original, vTexCoord) + 0.5 * texture(PassFeedback0, vTexCoord);"));
+    write(dir / "feedback2.slangp",
+          "shaders = 2\nshader0 = acc2.slang\nfloat_framebuffer0 = true\nshader1 = copy.slang\n");
+    {
+        std::string error;
+        check(presenter.set_crt((dir / "feedback2.slangp").string(), error), "PassFeedback0: loads (" + error + ")");
+        std::vector<std::uint32_t> out;
+        const std::vector<std::uint32_t> picture = flat(336, 240, 0x00C86432);
+        for (int k = 0; k < 2; ++k) {
+            presenter.capture(picture.data(), 336, 240, false, 336, 240, out);
+        }
+        const std::uint32_t v = out[336 * 120 + 168];
+        check(std::abs(channel(v, 16) - 150) <= 1, "PassFeedback0: the second picture is 3/4 of the colour");
+    }
+
+    // 8. a pass whose format is floating point keeps values above 1 for the pass after it
+    write(dir / "big.slang",
+          "#pragma format R16G16B16A16_SFLOAT\n" + slang("", "FragColor = vec4(2.0, 0.5, 0.0, 1.0);"));
+    write(dir / "half.slang",
+          slang("layout(set = 0, binding = 2) uniform sampler2D Source;\n",
+                "FragColor = vec4(0.5 * texture(Source, vTexCoord).r, texture(Source, vTexCoord).g, 0.0, 1.0);"));
+    write(dir / "float.slangp", "shaders = 2\nshader0 = big.slang\nshader1 = half.slang\n");
+    {
+        std::vector<std::uint32_t> out;
+        if (draw(presenter, (dir / "float.slangp").string(), flat(336, 240, 0), out)) {
+            const std::uint32_t v = out[336 * 120 + 168];
+            check(channel(v, 16) >= 254 && std::abs(channel(v, 8) - 128) <= 1,
+                  "float format: 2.0 survives the pass (" + std::to_string(channel(v, 16)) + ")");
+        }
+    }
+
+    // 9. a preset that names a texture file that is not there is not used, and says so
+    write(dir / "missing.slangp", "shaders = 1\nshader0 = copy.slang\ntextures = \"Lut\"\nLut = nothing.png\n");
+    {
+        std::string error;
+        check(!presenter.set_crt((dir / "missing.slangp").string(), error) &&
+                  error.find("nothing.png") != std::string::npos,
+              "missing texture: refused with its name (" + error + ")");
+        check(!presenter.crt_on(), "missing texture: nothing is left loaded");
+    }
+
+    // 10. a preset that cannot be run is refused with its reason, and nothing is left loaded
+    write(dir / "no_shader.slangp", "shaders = 1\nshader0 = not_here.slang\n");
+    write(dir / "mystery.slang",
+          slang("layout(set = 0, binding = 2) uniform sampler2D Source;\nlayout(set = 0, binding = 3) uniform "
+                "sampler2D Mystery;\n",
+                "FragColor = texture(Mystery, vTexCoord);"));
+    write(dir / "mystery.slangp", "shaders = 1\nshader0 = mystery.slang\n");
+    write(dir / "alias_like.slang",
+          slang("layout(set = 0, binding = 2) uniform sampler2D Source;\nlayout(set = 0, binding = 3) uniform "
+                "sampler2D RaSomething;\n",
+                "FragColor = texture(RaSomething, vTexCoord);"));
+    write(dir / "alias_like.slangp", "shaders = 2\nshader0 = red.slang\nalias0 = Ra\nshader1 = alias_like.slang\n");
+    for (const char *name : {"no_shader.slangp", "mystery.slangp", "alias_like.slangp"}) {
+        std::string error;
+        check(!presenter.set_crt((dir / name).string(), error) && !error.empty() && !presenter.crt_on(),
+              std::string("refused: ") + name + " (" + error + ")");
+    }
+
     // 5. the guest preset itself (19 passes, 4 lookup textures, mip-mapped inputs, two feedbacks): it loads, a black
     // picture stays black, a white one stays bright, and a picture that does not change settles from picture to picture
     {

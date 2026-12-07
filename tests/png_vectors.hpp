@@ -1403,6 +1403,40 @@ inline const std::uint8_t long_matches_rgba[] = {
     162, 255,
 };
 
+inline const std::uint8_t one_pixel_png[] = {
+    137, 80, 78, 71,  13, 10,  26,  10,  0,   0,   0, 13, 73, 72, 68, 82, 0,  0,   0,   1,  0,  0,   0,   1,
+    8,   6,  0,  0,   0,  31,  21,  196, 137, 0,   0, 0,  13, 73, 68, 65, 84, 120, 218, 99, 88, 119, 107, 131,
+    46,  0,  6,  216, 2,  102, 218, 115, 17,  120, 0, 0,  0,  0,  73, 69, 78, 68,  174, 66, 96, 130,
+};
+inline const std::uint8_t one_pixel_rgba[] = {
+    174,
+    218,
+    176,
+    45,
+};
+
+inline const std::uint8_t one_wide_png[] = {
+    137, 80,  78,  71,  13,  10,  26,  10, 0,   0,   0,   13,  73,  72, 68,  82,  0,   0,   0,  1,   0,
+    0,   0,   9,   8,   2,   0,   0,   0,  124, 36,  209, 179, 0,   0,  0,   45,  73,  68,  65, 84,  120,
+    218, 99,  200, 156, 107, 195, 200, 24, 122, 137, 233, 169, 186, 38, 243, 150, 151, 171, 88, 120, 121,
+    121, 25,  28,  29,  29,  25,  187, 75, 5,   152, 152, 255, 117, 51, 171, 29,  80,  5,   0,  195, 168,
+    10,  136, 131, 127, 250, 27,  0,   0,  0,   0,   73,  69,  78,  68, 174, 66,  96,  130,
+};
+inline const std::uint8_t one_wide_rgba[] = {
+    105, 157, 60, 255, 1,  85,  210, 255, 230, 124, 251, 255, 39,  39,  39,  255, 52,  52,
+    52,  255, 65, 65,  65, 255, 139, 117, 16,  255, 142, 115, 155, 255, 109, 249, 114, 255,
+};
+
+inline const std::uint8_t one_high_png[] = {
+    137, 80,  78, 71,  13, 10,  26,  10,  0,   0,   0,   13, 73,  72, 68, 82, 0,   0,   0,  9,   0,  0,   0,   1,   8,
+    0,   0,   0,  0,   41, 169, 219, 161, 0,   0,   0,   18, 73,  68, 65, 84, 120, 218, 99, 248, 49, 57,  127, 126, 216,
+    189, 222, 87, 170, 0,  28,  227, 5,   106, 211, 183, 99, 228, 0,  0,  0,  0,   73,  69, 78,  68, 174, 66,  96,  130,
+};
+inline const std::uint8_t one_high_rgba[] = {
+    248, 248, 248, 255, 147, 147, 147, 255, 111, 111, 111, 255, 159, 159, 159, 255, 86, 86,
+    86,  255, 222, 222, 222, 255, 141, 141, 141, 255, 234, 234, 234, 255, 37,  37,  37, 255,
+};
+
 inline const std::uint8_t bad_filter_png[] = {
     137, 80, 78, 71, 13, 10, 26, 10,  0,   0,   0,  13, 73, 72, 68, 82, 0,  0,  0,   3,   0,  0,   0,
     1,   8,  0,  0,  0,  0,  62, 139, 75,  104, 0,  0,  0,  12, 73, 68, 65, 84, 120, 156, 99, 101, 100,
@@ -1466,6 +1500,9 @@ inline const Case cases[] = {
     {"fixed", fixed_png, sizeof fixed_png, fixed_rgba, sizeof fixed_rgba},
     {"split", split_png, sizeof split_png, split_rgba, sizeof split_rgba},
     {"long_matches", long_matches_png, sizeof long_matches_png, long_matches_rgba, sizeof long_matches_rgba},
+    {"one_pixel", one_pixel_png, sizeof one_pixel_png, one_pixel_rgba, sizeof one_pixel_rgba},
+    {"one_wide", one_wide_png, sizeof one_wide_png, one_wide_rgba, sizeof one_wide_rgba},
+    {"one_high", one_high_png, sizeof one_high_png, one_high_rgba, sizeof one_high_rgba},
 };
 
 struct Lut {

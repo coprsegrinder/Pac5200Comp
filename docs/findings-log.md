@@ -501,3 +501,6 @@ Status values: **Confirmed**, **Hypothesis**, **Disproven**, **Temporary**.
 | F-496 | 2026-12-06 | Confirmed | Feedback, lookup textures and mip-mapped inputs behave as told with small shaders of known answers | T-477 |
 | F-497 | 2026-12-06 | Confirmed | The guest shader declares two parameter-block members it never uses (`LUTLOW`, `LUTBR`); they are left at 0 | T-477 |
 | F-498 | 2026-12-06 | Decision | The CRT shader choice is Off by default; kept as `crt_shader=` in the settings file; `--crt` wins for a run | T-478, T-479 |
+| F-499 | 2026-12-07 | Finding | First mutation run: 205 of 325 changes noticed; the picture, the effects, the filters and the 27-achievement table were checked only in part | T-484 |
+| F-500 | 2026-12-07 | Decision | Whole-picture and whole-sequence checksums (`tests/pinned_pictures.hpp`, the pinned sequences) added; regenerate on purpose only (`test_pinned_pictures --write`) | T-484 |
+| F-501 | 2026-12-07 | Finding | `sound.hpp:146`: the sign of the biquad's `b1` term is not noticed by any test because with it flipped in both filters (one line serves both) the Warm output is the same; an equivalent change, not a gap | T-485 |

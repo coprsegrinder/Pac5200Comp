@@ -73,6 +73,8 @@ Every step ends with a report and a stop. Open decisions are put to the user at 
 
 A step may be split further when it proves too large.
 
+**State (2026-12-07):** Steps 60 to 76 are approved: the modernization is complete. What the program has now is described in `docs/modernization.md`.
+
 ## 5. Principles kept throughout
 
 The game's own state is never written by a modernization feature (they read the machine's state after a frame); the existing tests keep passing; every setting has a default that equals today's behaviour; documents are written with each step; the user's beginner-friendly instructions accompany every manual test.

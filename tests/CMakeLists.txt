@@ -70,6 +70,8 @@ add_test(NAME shadow COMMAND test_shadow ${PM_ROM_FILE} ${PM_FIRMWARE_FILE} ${PM
 pm_add_test(test_menu)
 add_test(NAME menu COMMAND test_menu)
 
+pm_add_test(test_pinned_pictures)
+add_test(NAME pinned_pictures COMMAND test_pinned_pictures)
 pm_add_test(test_settings)
 add_test(NAME settings COMMAND test_settings)
 

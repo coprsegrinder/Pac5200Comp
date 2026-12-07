@@ -3,7 +3,7 @@
 Private software-preservation project. Goal: exact reconstruction of the original game, a standalone native
 Windows 11 executable, then optional modernization that never replaces the original behaviour.
 
-**Status:** Phase VIII started: the architecture is decided (ADR-0006, ADR-0007) and the core skeleton builds and tests with g++ and clang++ (Step 38). Progress: `docs/progress.md`. Build: `python -I tools/build_port.py` (see `docs/project-structure.md`).
+**Status:** the game is translated and equals the original on the compared runs; the program runs natively with the added features; testing and documentation are done up to stage 98. Next: a reproducible build and archive (stages 99-100), then the private repository and release. Progress: `docs/progress.md`. **Documentation index: `docs/README.md`.** Building: `docs/building.md`.
 
 ## Layout
 | Path | Purpose | In git? |
@@ -13,12 +13,15 @@ Windows 11 executable, then optional modernization that never replaces the origi
 | `docs/` | Plan, decisions (ADRs), findings, step reports, progress | Yes |
 | `analysis/` | Disassembly and analysis output | No (derived, local) |
 | `src/reconstruction/` | Reassemblable source | No (derived, local) |
-| `src/port/`, `src/platform-win/` | Portable core and Windows layer | Yes |
+| `src/port/` | The game, the hardware models and the program (`docs/source-guide.md`) | Yes |
+| `third-party/` | The CRT shaders (GPL-2.0) | Yes |
 | `tools/` | Scripts that analyse/rebuild from the ROM | Yes |
 | `tests/` | Automated tests and results | Yes |
 | `build/`, `release/` | Outputs | build: No; release: only with approval |
 
 ## Running the port
-Build (`python -I tools/build_port.py` or `cmake --preset gcc-release && cmake --build --preset gcc-release`; the program needs SDL2 in `tools/external/sdl2`, see `docs/tooling.md`), then start `pacman5200.exe` in the main folder (the release build copies it and `SDL2.dll` there; it takes `Pac-Man.a52` from the current folder when no file is given; `--windowed` starts in a window instead of borderless fullscreen). The console's firmware (the status-line font and the code the timing shadow runs for the exact RANDOM, `docs/timing-shadow.md`) is built in from your `5200.rom` (project root) when you build. Keys: Enter = START, P = PAUSE, Backspace = RESET, 0-9, arrow keys or WASD = stick, Escape opens the pause menu: Resume, Graphics Options (borderless fullscreen or windowed, FPS), Sound, Controls (the keys or buttons of the device in use), Help, Exit Game; F11 switches fullscreen/window (`docs/platform-program.md`).
+Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder (it takes `Pac-Man.a52` from the current folder when no file is given; `--windowed` starts in a window instead of borderless fullscreen).
+
+Keys: Enter = START, P = PAUSE, Backspace = RESET, 0-9 = keypad, F2 = `*`, F3 = `#`, arrow keys or WASD = stick, F11 = fullscreen or window, Escape = the pause menu: Resume, Graphics Options, Sound, Controls, Achievements, Help, Exit Game. Gamepads: the Controls page shows their buttons.
 
 See `docs/decisions/ADR-0001-copyright-policy.md` for what is and is not committed.

@@ -49,9 +49,24 @@ Tool: `tools/resources.py` (`--check` 13 properties, `--mutations` 6, `--doc` th
 - **Not verified:** how the tones sound (no audio capture); the note names of the records; the fruit and extra-life sounds (not reached in the runs).
 
 ## 5. Limits
-- The pictures are checked by eye, not against an emulator screenshot; the text identification of letters comes from the render and the screen-code table.
+- The pictures of this step were checked by eye; later the port's video model was compared with Altirra's pictures cell by cell (`video-subsystem.md`, `testing-and-equivalence.md`). The text identification of letters comes from the render and the screen-code table.
 - Two strings and the fruit graphics were never displayed in the runs; the ROM set at `$7C00` and some font B glyphs (34 to 96) were seen only on the glyph sheet.
 - Ghost bodies: five of the six shapes were seen in the recorded states; the sixth (the eyes-only image, presumably for an eaten ghost) was not.
+
+## 6. Resources of the port
+The port takes the original's graphics, texts, tables and music from the user's ROM while it runs; none are in the repository. What it adds or measures:
+
+| Resource | Where | Origin |
+|---|---|---|
+| Score-line font and firmware code | built from `5200.rom` into the program | the user's file (ADR-0010, ADR-0011) |
+| Colour table | `src/port/hw/src/palette.cpp` | measured from Altirra (`tools/gen_palette.py`) |
+| Screen-fetch cycle patterns | `src/port/hw/src/dma_patterns.inc` | measured from Altirra (`tools/gen_dma_patterns.py`) |
+| Menu font (5x7), pad and key icons | `src/port/app/canvas.hpp`, `controls.hpp` | the project's own, drawn by the program |
+| Achievement chime | `src/port/app/sound.hpp` | the project's own, computed (four notes) |
+| CRT shaders and their lookup textures | `third-party/crt-shaders/` | libretro's, GPL-2.0, unchanged |
+| PNG test files | `tests/png_vectors.hpp` | made up (`tools/gen_png_vectors.py`) |
+
+The fruit graphics and the fruit and extra-life sounds, not reached when this page was written, are reached by the comparison run of Step 78.
 
 ## Appendix A. Maze master glyph census and strings (`tools/resources.py --doc`)
 | Glyph | Cells in the master | Role (from the position and the runs) |

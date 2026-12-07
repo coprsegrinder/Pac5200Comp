@@ -44,7 +44,7 @@ void update_ghost_stage(Ram &ram, const Tables &t);
 
 // `$935C` AddScore: adds the six digits of `score_add` to the current player's score line in decimal with leading zeros
 // blanked, clears `score_add`, and awards the extra life when the score first reaches 10,000. Returns true when the
-// extra life was awarded (the ROM then continues at `$8D36`, not yet translated).
+// extra life was awarded (the ROM then continues at `$8D36`: `draw_lives`, below).
 bool add_score(Ram &ram);
 
 // `$8D36` DrawLives: the life icons of the current player in the screen buffer: 3 lives show three icons (`$9B`, the

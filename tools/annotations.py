@@ -120,7 +120,7 @@ GAME_ZP = {0x3A: ("PelletMask", 2, "power pellets left for each player: bit 0 to
            0x21: ("TitleState", 1, "0 = game running, non-zero = title/menu; start-up sets 1, the menu advances it to 2, START clears it (F-150, F-157)"),
            0x22: ("TwoPlayerFlag", 1, "0/1, toggled only by the 1-2 player key in the menu; read where the game chooses one- or two-player set-up (F-151, F-157)"),
            0x23: ("GameLevel", 1, "game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157)"),
-           0x2D: ("PlayerSwitchDelay", 1, "countdown loaded with $30 when a player switch starts; the switch routine waits for it to reach 0 (F-158)"),
+           0x2D: ("PlayerSwitchDelay", 1, "general delay counter: loaded with $30 when a player switch starts (48 frames, 64 at level 4) and also used by the start jingle (F-158, F-244)"),
            0x33: ("CurrentPlayer", 1, "0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158)"),
            0x34: ("PlayerLives", 2, "lives of each player: set to 3 at the start of a game ($8E07), incremented by the extra-life rule of AddScore (F-196)"),
            0x36: ("ExtraLifeAwarded", 2, "per-player flag set by AddScore when the 10,000-point extra life is given (F-196)"),

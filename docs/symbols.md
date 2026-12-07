@@ -50,53 +50,53 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `TwoPlayerFlag` | `$22` | game zero page, inferred | 0/1, toggled only by the 1-2 player key in the menu; read where the game chooses one- or two-player set-up (F-151, F-157) |
 | `GameLevel` | `$23` | game zero page, inferred | game-level setting stepped 1,2,4,6,8,10,12,0 by the level key in the menu (F-152, F-157) |
 | `PlayerSwitchDelay` | `$2D` | game zero page, inferred | general delay counter: loaded with $30 when a player switch starts (48 frames, 64 at level 4) and also used by the start jingle (F-158, F-244) |
-| `BoardCleared` | `$2E` | game zero page, inferred | set to 1 by the 260th dot (`$928D`), cleared when the next board starts (`$8CA4`) (F-241) |
+| `BoardCleared` | `$2E` | game zero page, inferred | set to 1 by the 260th dot ($928D), cleared when the next board starts ($8CA4) (F-241) |
+| `ClearPhase` | `$2F` | game zero page, inferred | phase 1-4 of the board-cleared sequence; phase 3 lasts about 600 frames in the second cleared board (intermission, F-242) |
+| `DecodeTemp` | `$32` | game zero page, inferred | temporary of the stream decoders (run count / flag byte), $842A and $86CC |
+| `CurrentPlayer` | `$33` | game zero page, inferred | 0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158) |
+| `PlayerLives` | `$34 (+2)` | game zero page, inferred | lives of each player: set to 3 at the start of a game ($8E07), incremented by the extra-life rule of AddScore (F-196) |
+| `ExtraLifeAwarded` | `$36 (+2)` | game zero page, inferred | per-player flag set by AddScore when the 10,000-point extra life is given (F-196) |
+| `LevelCount` | `$38 (+2)` | game zero page, inferred | boards cleared by each player; incremented at the board change ($8C9A) (F-241) |
 | `PelletMask` | `$3A (+2)` | game zero page, inferred | power pellets left for each player: bit 0 top left, 1 top right, 2 bottom left, 3 bottom right; 15 at the start of a board (F-277) |
-| `StepToggle` | `$4E (+5)` | game zero page, inferred | per object: alternates at each horizontal step so that the horizontal axis moves every second step (F-273) |
+| `DotsEatenLo` | `$3C (+2)` | game zero page, inferred | dots eaten by each player, low byte; with DotsEatenHi a 16-bit count, the board is cleared at 260 ($0104) (F-241) |
+| `DotsEatenHi` | `$3E (+2)` | game zero page, inferred | dots eaten by each player, high byte |
+| `InPtr` | `$44 (+2)` | game zero page, inferred | stream decoder input pointer (low, high); set from immediates before each stream (F-084) |
+| `OutPtr` | `$46 (+2)` | game zero page, inferred | stream decoder output pointer |
+| `FrameWait` | `$4A` | game zero page, inferred | main code sets it to $FF and waits for the VBI handler to clear it: frame pacing (F-089) |
+| `VblCount` | `$4B` | game zero page, inferred | saturating counter incremented by the VBI handler; the keyboard handler needs 10 (F-087) |
+| `StepToggle` | `$4E (+5)` | game zero page, inferred | per object: alternates each horizontal step so that the horizontal axis moves every second step (F-273) |
+| `DliColour2` | `$53` | game zero page, inferred | value the display-list handler stores in COLPF2 ($85A2) |
+| `DliColour1` | `$54` | game zero page, inferred | value the display-list handler stores in COLPF1 ($85A2) |
+| `RoundParams` | `$57 (+7)` | game zero page, inferred | seven per-board parameters loaded at every round start from LevelParams column k (index k*4 + LevelClass) (F-243) |
+| `ActorY` | `$63 (+5)` | game zero page, inferred | vertical position of the five sprite objects (index 0-4): the low byte of the pointer into player memory page $24+i where the object's image is copied ($9767-$9771) (F-185) |
+| `ActorX` | `$68 (+5)` | game zero page, inferred | horizontal position of the five sprite objects: stored to HPOSP0+i ($9767) (F-185) |
+| `ActorDir` | `$6D (+5)` | game zero page, inferred | direction bits of each sprite object: bit 0 up, 1 down, 2 left, 3 right (the ghost-target routine offsets the player's position by $18 according to these bits) (F-197) |
+| `ScoreAdd` | `$72 (+6)` | game zero page, inferred | six digits (0-9) to be added to the current player's score by AddScore, cleared afterwards (F-196) |
+| `PauseFlag` | `$79` | game zero page, inferred | toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157) |
 | `EatPause` | `$87` | game zero page, inferred | passes the player waits after eating: 1 after a dot, 3 after a pellet (F-277) |
 | `RequestedDir` | `$8A` | game zero page, inferred | the direction the stick asks for: 0, 1 up, 2 down, 4 left, 8 right (F-266) |
 | `GhostFreeze` | `$8C` | game zero page, inferred | non-zero freezes the ghosts (set by the death sequence) (F-273) |
 | `SpeedAccum` | `$8E (+5)` | game zero page, inferred | per object: speed accumulator of `SpeedStep` (F-273) |
-| `GhostWishV` | `$B4 (+4)` | game zero page, inferred | per ghost: the vertical side wished by `SteerGhost` (F-274) |
-| `GhostWishH` | `$B8 (+4)` | game zero page, inferred | per ghost: the horizontal side wished by `SteerGhost` (F-274) |
+| `GhostTargetX` | `$A0 (+4)` | game zero page, inferred | horizontal target position of each ghost, set by UpdateGhostTargets (F-197) |
+| `GhostTargetY` | `$A4 (+4)` | game zero page, inferred | vertical target position of each ghost, set by UpdateGhostTargets (F-197) |
+| `GhostMode` | `$AC (+4)` | game zero page, inferred | mode of each ghost: $82 = go to the player's position, $02 = normal (home corner or personality target) (F-197) |
+| `GhostWishV` | `$B4 (+4)` | game zero page, inferred | per ghost: the vertical side wished by `SteerGhost` (0, 1 up, 2 down) (F-274) |
+| `GhostWishH` | `$B8 (+4)` | game zero page, inferred | per ghost: the horizontal side wished by `SteerGhost` (0, 4 left, 8 right) (F-274) |
 | `EatenGhost` | `$C6` | game zero page, inferred | the ghost eaten last (F-277) |
-| `EatenCount` | `$C7` | game zero page, inferred | ghosts eaten since the last pellet minus one; selects 200, 400, 800, 1600 (F-277) |
+| `EatenCount` | `$C7` | game zero page, inferred | ghosts eaten since the last pellet minus one ($FF after a pellet); selects 200, 400, 800, 1600 (F-277) |
 | `DeathPhase` | `$CB` | game zero page, inferred | phase 0-6 of the death sequence (F-271) |
-| `DeathDelay` | `$CC` | game zero page, inferred | passes the first death phase waits (`$60`) (F-271) |
-| `FrightenedTime` | `$DB` | game zero page, inferred | seconds of fright left after a pellet (table `$9C27` by level) (F-277) |
-| `FrightenedTick` | `$DF` | game zero page, inferred | passes left in the current second of the fright (F-277) |
-| `ScheduleTick` | `$E0` | game zero page, inferred | passes counted towards a second of the scatter/chase schedule (F-275) |
-| `ScheduleSecond` | `$E1` | game zero page, inferred | seconds of the schedule (negative = not running) (F-275) |
-| `GhostSpeedStage` | `$E2` | game zero page, inferred | index 2, 3 or 4 into RoundParams: ghost speed by dots eaten (F-276) |
-| `StepsLeft` | `$E5` | game zero page, inferred | steps left in this pass of the object being moved (F-273) |
-| `PhaseFlag` | `$E7` | game zero page, inferred | 0 scatter, 1 chase (F-275) |
-| `StickFlags` | `$EA (+4)` | game zero page, inferred | stick decode: `$EA` up, `$EB` down, `$EC` right, `$ED` left (F-266) |
-| `PrevRequest` | `$EE` | game zero page, inferred | the previous request: breaks a tie of the stick axes (F-266) |
-| `ClearPhase` | `$2F` | game zero page, inferred | phase 1-4 of the board-cleared sequence; phase 3 lasts about 600 frames in the second cleared board (intermission, F-242) |
-| `LevelCount` | `$38` (+2) | game zero page, inferred | boards cleared by each player; incremented at the board change (`$8C9A`) (F-241) |
-| `DotsEatenLo` | `$3C` (+2) | game zero page, inferred | dots eaten by each player, low byte; with `DotsEatenHi` a 16-bit count, the board is cleared at 260 (F-241) |
-| `DotsEatenHi` | `$3E` (+2) | game zero page, inferred | dots eaten by each player, high byte |
-| `RoundParams` | `$57` (+7) | game zero page, inferred | seven per-board parameters loaded at every round start from `LevelParams` column k (index k*4 + `LevelClass`) (F-243) |
-| `LevelClass` | `$E6` | game zero page, inferred | row of `LevelParams` used for the round parameters (F-243) |
-| `DecodeTemp` | `$32` | game zero page, inferred | temporary of the stream decoders (run count / flag byte), $842A and $86CC |
-| `CurrentPlayer` | `$33` | game zero page, inferred | 0 or 1: set to 0 after restoring the playfield from BackupA and to 1 after BackupB; index into per-player tables (F-158) |
-| `PlayerLives` | `$34` | game zero page, inferred | lives of each player: set to 3 at the start of a game ($8E07), incremented by the extra-life rule of AddScore (F-196) |
-| `ExtraLifeAwarded` | `$36` | game zero page, inferred | per-player flag set by AddScore when the 10,000-point extra life is given (F-196) |
-| `InPtr` | `$44` | game zero page, inferred | stream decoder input pointer (low, high); set from immediates before each stream (F-084) |
-| `OutPtr` | `$46` | game zero page, inferred | stream decoder output pointer |
-| `FrameWait` | `$4A` | game zero page, inferred | main code sets it to $FF and waits for the VBI handler to clear it: frame pacing (F-089) |
-| `VblCount` | `$4B` | game zero page, inferred | saturating counter incremented by the VBI handler; the keyboard handler needs 10 (F-087) |
-| `DliColour2` | `$53` | game zero page, inferred | value the display-list handler stores in COLPF2 ($85A2) |
-| `DliColour1` | `$54` | game zero page, inferred | value the display-list handler stores in COLPF1 ($85A2) |
-| `ActorY` | `$63` | game zero page, inferred | vertical position of the five sprite objects (index 0-4): the low byte of the pointer into player memory page $24+i where the object's image is copied ($9767-$9771) (F-185) |
-| `ActorX` | `$68` | game zero page, inferred | horizontal position of the five sprite objects: stored to HPOSP0+i ($9767) (F-185) |
-| `ActorDir` | `$6D` | game zero page, inferred | direction bits of each sprite object: bit 0 up, 1 down, 2 left, 3 right (the ghost-target routine offsets the player's position by $18 according to these bits) (F-197) |
-| `ScoreAdd` | `$72` | game zero page, inferred | six digits (0-9) to be added to the current player's score by AddScore, cleared afterwards (F-196) |
-| `PauseFlag` | `$79` | game zero page, inferred | toggled with EOR #$FF by the pause key; non-zero makes the main loop silence the sound and skip the game pass (F-153, F-157) |
-| `GhostTargetX` | `$A0` | game zero page, inferred | horizontal target position of each ghost, set by UpdateGhostTargets (F-197) |
-| `GhostTargetY` | `$A4` | game zero page, inferred | vertical target position of each ghost, set by UpdateGhostTargets (F-197) |
-| `GhostMode` | `$AC` | game zero page, inferred | mode of each ghost: $82 = go to the player's position, $02 = normal (home corner or personality target) (F-197) |
+| `DeathDelay` | `$CC` | game zero page, inferred | passes the first phase of the death sequence waits (`$60` at the start) (F-271) |
+| `FrightenedTime` | `$DB` | game zero page, inferred | seconds of fright left after a pellet (from the table at `$9C27` by level; 0 = none) (F-277) |
 | `PassCounter` | `$DE` | game zero page, inferred | counts main-loop passes ($8536) and sound ticks ($740E); tested with masks $03/$07/$0F for periodic actions (F-159) |
+| `FrightenedTick` | `$DF` | game zero page, inferred | passes left in the current second of the fright (`$3C` = 60) (F-277) |
+| `ScheduleTick` | `$E0` | game zero page, inferred | passes counted towards a second of the scatter/chase schedule (F-275) |
+| `ScheduleSecond` | `$E1` | game zero page, inferred | seconds of the scatter/chase schedule (negative = not running) (F-275) |
+| `GhostSpeedStage` | `$E2` | game zero page, inferred | index 2, 3 or 4 into RoundParams: the ghost speed by dots eaten (F-276) |
+| `StepsLeft` | `$E5` | game zero page, inferred | steps left in this pass of the object being moved (F-273) |
+| `LevelClass` | `$E6` | game zero page, inferred | row of LevelParams used for the round parameters: 0 for boards 0 and 1, 2 for level setting 4 (F-243) |
+| `PhaseFlag` | `$E7` | game zero page, inferred | 0 scatter (ghosts go to their corners), 1 chase (F-275) |
+| `StickFlags` | `$EA (+4)` | game zero page, inferred | stick decode: `$EA` up, `$EB` down, `$EC` right, `$ED` left ($FF = deflected) (F-266) |
+| `PrevRequest` | `$EE` | game zero page, inferred | the previous request: breaks a tie of the stick axes (F-266) |
 | `KeyCode` | `$F1` | game zero page, inferred | last key code, stored by the keyboard handler (F-087) |
 | `KeyEvents` | `$F3` | game zero page, inferred | incremented on every accepted key event |
 | `DlRam` | `$0480` (+$40) | RAM area, inferred | RAM display list, filled from the ROM template (F-071) |
@@ -113,8 +113,10 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `PmPlayer2` | `$2600` (+$100) | RAM area, inferred | player 2 memory |
 | `PmPlayer3` | `$2700` (+$100) | RAM area, inferred | player 3 memory |
 | `RamFontB` | `$3000` (+$400) | RAM area, inferred | RAM character set, base $3000, unpacked by decoder B (F-084) |
-| `Block0400` | `$0400` (+$20) | RAM area, inferred | 32 bytes cleared at every game start (`$84A8`) and used during play (F-214) |
-| `RamGfxC` | `$3400` (+$900) | RAM area, inferred | RAM area `$3400-$3CFF` written while screens are built: glyph-like pieces of 6 bytes, role open (F-215) |
+| `Block0400` | `$0400` (+$20) | RAM area, inferred | 32 bytes cleared at every game start ($84A8) and used during play (F-214) |
+| `RamGfxC` | `$3400` (+$900) | RAM area, inferred | RAM area $3400-$3CFF written while screens are built: glyph-like pieces of 6 bytes, role open (F-215) |
+| `MovePlayer` | `$7000` | code, inferred | Reads the stick (requested direction), applies the direction rules at junctions and takes the player's steps for this pass (F-266, F-267, F-273). |
+| `IntermissionSetup` | `$7200` | code, inferred | Builds the intermission screen: runs in the board-cleared sequence of the second cleared board, followed by the sound sequencer and the animation routines (F-242). |
 | `WaitFrame_7228` | `$7228` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `WaitFrame_72A9` | `$72A9` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
 | `WaitFrame_73A6` | `$73A6` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
@@ -131,21 +133,6 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `SoundRecords` | `$7EE0` | data, inferred | 59 records of 4 bytes: AUDF1, AUDC1, AUDF2, AUDC2 (F-083). |
 | `PackedStream1` | `$8003` | data, inferred | Compressed stream, decoder B, 808 bytes out at RamFontB (F-084). |
 | `PackedStream2` | `$81E1` | data, inferred | Compressed stream, decoder A, 920 bytes out at TitleMaster (F-084). |
-| `IntermissionSetup` | `$7200` | code, inferred | Builds the intermission screen in the board-cleared sequence of the second cleared board; followed by the sound sequencer and the animation routines (F-242). |
-| `MovePlayer` | `$7000` | code, inferred | Stick decode, direction rules and the player's steps for this pass (F-266, F-267, F-273). |
-| `StepObject` | `$98E3` | code, inferred | One step of object X in its direction (vertical every call, horizontal every second) (F-273). |
-| `SpeedStep` | `$99D6` | code, inferred | Speed accumulator: extra step or skipped pass on a carry (F-273). |
-| `MoveGhost` | `$9972` | code, inferred | Moves ghost X in this pass: speed, steering at junctions, steps (F-273, F-274). |
-| `SteerGhost` | `$97B4` | code, inferred | A ghost's direction at a junction: no reversing, wished sides, larger distance first (F-274). |
-| `UpdatePhase` | `$985B` | code, inferred | Scatter/chase schedule and the ghost reversal (F-275). |
-| `UpdateGhostStage` | `$9921` | code, inferred | Ghost speed stage from the dots eaten and the level (F-276). |
-| `EatDot` | `$9224` | code, inferred | Eats the dot or power pellet under the player (F-277). |
-| `TitleStep` | `$8719` | code, inferred | Main-loop step while TitleState is not 0: dispatches on the state 1-4 (start-up screen, menu, game-over display) (F-250). |
-| `GameStep` | `$87D3` | code, inferred | Main-loop step while TitleState is 0: jingle, movement, collisions, board-clear sequence (1,255 bytes; F-250, F-257). |
-| `RoundSetup` | `$8DBB` | code, inferred | Round start: clears the sprite memory and `$5E-$FF`, loads RoundParams, ghost modes (F-243, F-254). |
-| `NewGameSetup` | `$8E07` | code, inferred | New game: lives 3, LevelCount, redraws the maze, per-player counters (F-250). |
-| `InitPlayerBoard` | `$8E34` | code, inferred | Per-player board counters: `$3A` = 15, `$48` = 0, DotsEaten = 0 (F-250). |
-| `DeathAnimationStep` | `$8E56` | code, inferred | One step of the death sequence: sprites off screen, AUDF1/AUDC1 stepped (F-232, F-250). |
 | `Start` | `$8386` | code, inferred | Game start-up: sets vectors and video, unpacks the streams, builds the screens and runs the game (F-042, F-087). |
 | `DecoderA` | `$842A` | code, inferred | Decoder A loop: literal / run / packed-triple stream, input InPtr, output OutPtr, ends at $FF (F-084). |
 | `WaitFrame_84CF` | `$84CF` | code, inferred | Polling loop: waits until the VBI handler clears FrameWait (F-089, F-122). |
@@ -156,24 +143,37 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `VBlankHandler` | `$85D1` | code, inferred | Deferred vertical-blank handler installed in VVBLKD: clears DliStep and FrameWait, selects the firmware font, counts frames in VblCount (F-087). |
 | `KeyboardHandler` | `$85E5` | code, inferred | Keyboard continuation handler installed in VKEYPD: debounces with VblCount, stores the key in KeyCode, dispatches on key codes $0A-$0E (F-087). |
 | `SetDisplayListBlank` | `$8650` | code, inferred | Points the display-list registers and their shadows at DisplayListBlank (screen off) (F-071). |
-| `DisplayListBlank` | `$865F` | data, inferred | Blank display list (screen off) (F-071). |
+| `DisplayListBlank` | `$865F` | display list, inferred | Blank display list (screen off) (F-071). |
 | `DecoderB` | `$86CC` | code, inferred | Decoder B: dictionary and run-length stream, ends at $FF (F-084). |
 | `StreamReadAdvance` | `$8700` | code, inferred | Decoder primitive: A = next input byte, then advance InPtr. |
 | `StreamAdvance` | `$8702` | code, inferred | Decoder primitive: advance InPtr. |
 | `StreamStore` | `$8709` | code, inferred | Decoder primitive: store A through OutPtr and advance OutPtr. |
 | `StreamHighNibble` | `$8712` | code, inferred | Decoder primitive: A = high nibble of the next input byte. |
+| `TitleStep` | `$8719` | code, inferred | Main-loop step while TitleState is not 0: dispatches on the state 1-4 (start-up screen, title menu, game-over screens) (F-250). |
+| `GameStep` | `$87D3` | code, inferred | Main-loop step while TitleState is 0: the start jingle, player and ghost movement, collisions and the board-clear sequence (the largest routine, 1,255 bytes; F-250). |
 | `UpdateHighScore` | `$8B23` | code, inferred | Compares the six-digit score at ScoreLine+X with the high score digit by digit and copies it over the high score if it is larger; verified in the simulator (F-196). |
+| `RoundSetup` | `$8DBB` | code, inferred | Round start: clears the sprite memory and `$5E-$FF`, loads RoundParams from LevelParams (row LevelClass) and the ghost modes (F-243, F-250). |
+| `NewGameSetup` | `$8E07` | code, inferred | New game: lives 3 for both players, LevelCount from GameLevel, redraws the maze and sets the per-player counters (F-250). |
+| `InitPlayerBoard` | `$8E34` | code, inferred | Per-player board counters for the player in X: `$3A` = 15, `$48` = 0, DotsEaten = 0, silence (F-250). |
+| `DeathAnimationStep` | `$8E56` | code, inferred | One step of the death sequence (phases `$CB` 1-6): moves the four player sprites off screen, steps the sound registers AUDF1/AUDC1 up and down (F-232, F-250). |
 | `SilenceSound` | `$90F2` | code, inferred | Writes 0 to the eight POKEY audio registers AUDF1..AUDC4 (found in Step 23); the main loop calls it every frame while the game is paused (F-143). |
 | `ClearSpriteMemory` | `$90FD` | code, inferred | Clears all five player/missile pages $2300-$27FF and returns A = 0, X = 0; confirmed by running it in the simulator (found in Step 25); called first by the screen set-up $8DBB before it clears zero page $5E-$FF. |
 | `FillSpritePages` | `$9104` | code, inferred | Stores A into the five player/missile pages from index X up to the end of the page (A = fill value, X = start index) (found in Step 25). |
 | `CopyMasterToScreen` | `$9122` | code, inferred | Copies the 1 KB TitleMaster to ScreenBuf; confirmed by running it in the simulator (F-143). |
 | `SaveScreenToBackupA` | `$9140` | code, inferred | Copies ScreenBuf to BackupA (1 KB); confirmed by the simulator (F-143). |
 | `SaveScreenToBackupB` | `$915E` | code, inferred | Copies ScreenBuf to BackupB (1 KB); confirmed by the simulator (F-143). |
+| `EatDot` | `$9224` | code, inferred | Eats the dot or power pellet under the player: cell cleared, score, counters, frightened ghosts (F-277). |
 | `RowAddrLo` | `$9290` | data, inferred | Low bytes of the 25 screen-row addresses $0C00 + 40 x row (F-176). |
 | `RowAddrHi` | `$92A9` | data, inferred | High bytes of the 25 screen-row addresses (F-176). |
 | `AddScore` | `$935C` | code, inferred | Adds the six digits ScoreAdd to the current player's score in the score line (decimal mode, leading zeros blanked) and gives an extra life (PlayerLives + 1, once) when the 10,000s digit appears; verified against a model in the simulator (F-196). |
 | `JunctionDirections` | `$93CF` | code, inferred | Looks up the direction mask of the maze junction grid at the position of sprite object X (rows from GridY, columns from GridX); returns 0 off the grid; ghosts in mode 2 are restricted by a bit-7 flag; verified in the simulator (F-199). |
 | `JunctionTable` | `$9416` | data, inferred | Maze junction grid: 10 rows of 16 bytes (10 used), direction masks (F-199). |
+| `SteerGhost` | `$97B4` | code, inferred | Chooses a ghost's direction at a junction: no reversing, wished sides of the target, larger distance first, frightened ghosts flee (F-274). |
+| `UpdatePhase` | `$985B` | code, inferred | Scatter/chase schedule: ScheduleTick, ScheduleSecond, PhaseFlag; reverses the active ghosts at each chase start (F-275). |
+| `StepObject` | `$98E3` | code, inferred | One step of object X in its direction: vertical every call, horizontal every second call; frozen ghosts stay (F-273). |
+| `UpdateGhostStage` | `$9921` | code, inferred | Ghost speed stage from the dots eaten and the level (F-276). |
+| `MoveGhost` | `$9972` | code, inferred | Moves ghost X in this pass: speed by house / frightened / stage, steering at junctions, steps (F-273, F-274). |
+| `SpeedStep` | `$99D6` | code, inferred | Speed accumulator: adds a table value for the speed RoundParams[Y]; on a carry one extra step (positive speed) or a skipped pass (negative speed) (F-273). |
 | `UpdateGhostTargets` | `$9A06` | code, inferred | On every second pass computes the target position of one ghost (index = PassCounter / 2 mod 4): the player's position, a home corner, an offset ahead of the player, a reflection of the ghost's position, or a random position; verified in the simulator (F-197). |
 | `LevelParams` | `$9AD4` | data, inferred | Per-level parameters: 7 columns of 4 rows copied to $57-$5D by $8DBB (F-195). |
 | `PointerTable_9BA8` | `$9BA8` | data, inferred | Five pointers to data blocks (F-102). |
@@ -195,7 +195,7 @@ program addresses (ADR-0004). Names are replaced or refined when later stages gi
 | `Str_By_James` | `$9E7B` | data, inferred | Screen-code text "BY JAMES" (16 bytes). |
 | `Str_Andreasen` | `$9E8B` | data, inferred | Screen-code text "ANDREASEN" (16 bytes). |
 | `DisplayListTitle` | `$9EDF` | display list, inferred | Title, menu and game-over display list: score line, text lines in modes 6 and 7, a mode-4 line (5 display-list interrupts); named DisplayListGame before Step 33 (F-071, F-261). |
-| `DisplayListMaze` | `$9F01` | display list, inferred | Maze display list: score line and 23 mode-4 lines (4 display-list interrupts), selected at game start; named DisplayListTitle before Step 33 (F-071, F-261). |
+| `DisplayListMaze` | `$9F01` | display list, inferred | Maze display list: score line and 23 mode-4 lines (4 display-list interrupts), selected at game start (`$84D5`); named DisplayListTitle before Step 33 (F-071, F-261). |
 | `Str_Player_Game` | `$9F24` | data, inferred | Screen-code text "PLAYER GAME" (11 bytes). |
 | `Str_Press_1_2` | `$9F2F` | data, inferred | Screen-code text "PRESS 1-2 PLAYER" (16 bytes). |
 | `Str_Press_Game_Level` | `$9F3F` | data, inferred | Screen-code text "PRESS GAME LEVEL" (16 bytes). |

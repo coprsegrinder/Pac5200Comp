@@ -1,5 +1,7 @@
 # Memory layout (Stage 20)
 
+> **As of Stage 20, from static analysis only.** Later corrections: `$0800` holds the maze (F-295); the sprite memory layout is confirmed. The current picture: `original-software.md`.
+
 Source: `python -I tools/memory_map.py` (reached code only: 3,369 instructions, 57.4% of the non-erased ROM bytes; everything below is therefore a **lower bound** on what the program uses). Roles are labelled *Confirmed* (read directly from code constants/copy loops), or *Hypothesis*. Raw tool output is kept locally in `analysis/step14/`.
 This is the structure of the data, not the data itself.
 

@@ -1,5 +1,7 @@
 # Target architecture and implementation language (Stages 71-72)
 
+> **The design as decided before the port was written** (Step 37). It was carried out; the risks of section 5 were met by the hardware models and the timing shadow. What is there now: `source-guide.md`.
+
 Tool: `tools/architecture.py` (`--check` 7 properties, `--mutations` 2, `--doc` the module tables, `--probe` the toolchain). Decisions: `docs/decisions/ADR-0006-target-architecture.md` and `ADR-0007-implementation-language.md`. Findings F-303 to F-309, tests T-232 to T-240. This is the start of Phase VIII; no port code is written yet (Stage 74 creates the structure).
 
 ## 1. What the earlier phases say about the target

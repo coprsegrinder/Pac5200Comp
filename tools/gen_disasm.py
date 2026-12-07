@@ -368,11 +368,11 @@ def main(argv):
         for a, n in sorted(A.OS_VECTORS.items()):
             rows.append("| `%s` | `$%04X` | console RAM vector | interrupt vector the firmware jumps through |" % (n, a))
         for a, (n, s, c) in sorted(A.GAME_ZP.items()):
-            rows.append("| `%s` | `$%02X` | game zero page, inferred | %s |" % (n, a, c))
+            rows.append("| `%s` | `$%02X%s` | game zero page, inferred | %s |" % (n, a, " (+%d)" % s if s > 1 else "", c))
         for a, s, n, c in A.RAM_AREAS:
             rows.append("| `%s` | `$%04X` (+$%X) | RAM area, inferred | %s |" % (n, a, s, c))
         for a, (n, c) in sorted(stats["names"].items()):
-            kind = "code" if a in A.CODE_NAMES else "data"
+            kind = "code" if a in A.CODE_NAMES else "display list" if n.startswith("DisplayList") else "data"
             rows.append("| `%s` | `$%04X` | %s, inferred | %s |" % (n, a, kind, c))
         rows += ["", "Hardware registers (names from the cc65 headers): GTIA `$C000-$C01F`, ANTIC `$D400-$D40F`, POKEY `$E800-$E80F`;", "read and write names differ where the hardware differs (for example `M0PF` is read, `HPOSP0` is written at the same address)."]
         open(symbols_path, "w", encoding="utf-8", newline="\n").write("\n".join(rows) + "\n")

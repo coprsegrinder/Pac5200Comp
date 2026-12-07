@@ -1,7 +1,7 @@
 #pragma once
 // The window and the way the picture gets onto it (docs/picture-path.md, Step 72). Two paths that look the same:
 //
-//   OpenGL 4.5   the one used when the machine has it; the CRT shaders of the later steps draw on it
+//   OpenGL 4.5   the one used when the machine has it; the CRT shaders draw on it
 //   SDL renderer the one used otherwise, and by the test runs without a window
 //
 // Both place the picture with `fit_picture`. The machine's picture is enlarged by a whole number with sharp pixels and

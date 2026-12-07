@@ -7,7 +7,7 @@ Status step_frame(Ram &, const Rom &rom, const Input &, const HardwareReads &, O
     if (!rom_is_valid(rom)) {
         return Status::BadRom;
     }
-    return Status::NotImplemented; // the functions are translated from Stage 77 on
+    return Status::NotImplemented; // see the header: the frame is run by pm::hw::Machine
 }
 
 } // namespace pm

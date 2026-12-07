@@ -1,5 +1,7 @@
 # Development environment and project structure of the port (Stages 73-74)
 
+> **As set up at Step 38, before the game was translated.** What is there now: `source-guide.md`; how to build now: `building.md`.
+
 Tools: `tools/build_port.py` (`--clean`, `--presets`, `--mutations`), `tools/gen_ram.py` (`--write`, `--check`, `--fields`, `--expect`), `tools/check_layers.py` (`--mutations`). Decisions: `docs/decisions/ADR-0008-build-environment-and-conventions.md`. Findings F-310 to F-316, tests T-241 to T-249. Builds on ADR-0006 (architecture) and ADR-0007 (language). **No game function is translated yet** (Stage 77); the core is a compiling skeleton with the final structure.
 
 ## 1. Build environment (Stage 73)

@@ -1,6 +1,6 @@
 #pragma once
-// The interface of the core (ADR-0006, docs/architecture.md section 2). Provisional: the shapes are fixed by Stage
-// 76-80.
+// The interface of the core (ADR-0006, docs/architecture.md section 2): what it is given and what it gives back in a
+// frame. The frame itself is run by `pm::hw::Machine` (`pm/hw/machine.hpp`), which calls the modules' functions.
 #include <cstddef>
 #include <cstdint>
 
@@ -50,11 +50,12 @@ inline void write_register(Output &out, std::uint16_t address, std::uint8_t valu
 
 enum class Status : std::uint8_t {
     Ok,
-    NotImplemented, // the skeleton of Step 38
+    NotImplemented, // what `step_frame` returns
     BadRom,
 };
 
-// One video frame: the firmware's vertical-blank contract, the game's handlers and one main-loop pass.
+// The skeleton of Step 38, not used by the program: it checks the ROM and does nothing else (`test_core` holds it to
+// that). `pm::hw::Machine::run_frame` does the work of a frame.
 Status step_frame(Ram &ram, const Rom &rom, const Input &input, const HardwareReads &reads, Output &out);
 
 } // namespace pm

@@ -2,6 +2,19 @@
 
 Measured on 2026-12-07 on the project's machine (Windows 11, i5-12400F, NVIDIA driver, 180 Hz display). Findings F-502 to F-507, tests T-487 to T-491.
 
+## 0. How to test
+| What | Command | Needs |
+|---|---|---|
+| Everything automatic, four builds | `python -I tools/build_port.py` | `analysis/` for the comparisons |
+| One build | `ctest --preset gcc-release` | the same |
+| Undefined behaviour | `cmake --preset gcc-ubsan`, build, `ctest --preset gcc-ubsan` | the same |
+| The ROM rebuild | `python -I tools/build_reconstruction.py` | cc65 |
+| The documents | `python -I tools/check_docs.py` | - |
+| Faults planted on purpose | `python -I tools/mutation_run.py`, `python -I tools/build_port.py --mutations` | long |
+| By hand | `play-test.md` | your eyes and ears |
+
+Results of every run, failures included: `test-log.md`. Open items: `known-issues.md`.
+
 ## 1. The stages
 | Stage | Evidence | State |
 |---|---|---|

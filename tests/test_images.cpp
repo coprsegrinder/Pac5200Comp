@@ -64,6 +64,9 @@ PM_TEST(decoders_reproduce_the_ram_of_every_started_image) {
     std::uint8_t small[10];
     PM_CHECK(pm::common::decode_a(t, pm::table::kStreamMaze, small, sizeof small) == sizeof small + 1);
     PM_CHECK(pm::common::decode_b(t, pm::table::kStreamFontB, small, sizeof small) == sizeof small + 1);
+    if (image_paths().empty()) {
+        PM_SKIP("no recorded images (the decoders' sizes were checked)");
+    }
     unsigned images = 0, bad = 0;
     for (const fs::path &p : image_paths()) {
         const std::vector<std::uint8_t> ram = read_all(p.string(), 0x4000);
@@ -86,6 +89,9 @@ PM_TEST(decoders_reproduce_the_ram_of_every_started_image) {
 PM_TEST(views_agree_with_the_game_images) {
     if (g_image_dir == nullptr) {
         PM_SKIP("no image directory given");
+    }
+    if (image_paths().empty()) {
+        PM_SKIP("no recorded images");
     }
     static pm::Ram ram;
     unsigned played = 0, bad = 0;

@@ -28,7 +28,7 @@ Everything known to be open, in one place. IDs are never reused (`conventions.md
 | K-007 | The guest shader's picture has no independent calculation (19 passes) |
 | K-008 | Not understood in the original: the use of the font in the ROM at `$7C00`, some RAM bytes (`var_XXXX` in `pm/ram.hpp`), some table bytes |
 | K-009 | The hidden credit of outside sources was never tried (F-058) |
-| K-011 | Once, a run of the program in `app_settings` ended normally and the test received no output (F-522); not reproduced, cause unknown. The test reports more if it recurs |
+| K-011 | Once, a run of the program in `app_settings` ended normally and the test received no output (F-522); not reproduced in 10,000 repeats (Step 84), cause unknown. The test now takes the output through a file and says whether the program reached its end |
 
 ## 4. Left in the source on purpose
 `pm::step_frame` (`pm/core.hpp`) is the skeleton of Step 38 and is not used by the program.

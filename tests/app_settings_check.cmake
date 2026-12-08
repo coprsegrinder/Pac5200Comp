@@ -5,14 +5,23 @@ file(REMOVE_RECURSE ${DIR})
 file(MAKE_DIRECTORY ${DIR})
 set(INI ${DIR}/save/settings.ini)
 
+# The output goes straight into a file (no pipe between the program and the test), and the picture the program saves as its
+# last act shows whether it reached its end: once a run exited with 0 and the test had none of its output (K-011).
 function(run_app out_var)
-    execute_process(COMMAND ${EXE} ${ROM} --headless --mute --frames 30 --settings ${INI} ${ARGN}
-                    OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE rc)
+    file(REMOVE ${DIR}/out.txt ${DIR}/end.bmp)
+    execute_process(COMMAND ${EXE} ${ROM} --headless --mute --frames 30 --settings ${INI} --screenshot ${DIR}/end.bmp ${ARGN}
+                    OUTPUT_FILE ${DIR}/out.txt ERROR_VARIABLE err RESULT_VARIABLE rc)
     if(NOT rc EQUAL 0)
         message(FATAL_ERROR "program failed (${rc}): ${err}")
     endif()
-    if(out STREQUAL "") # seen once (K-011): every call here prints the menu's state
-        message(FATAL_ERROR "the program printed nothing (exit ${rc}): ${err}")
+    file(READ ${DIR}/out.txt out)
+    if(out STREQUAL "") # every call here prints the menu's state
+        if(EXISTS ${DIR}/end.bmp)
+            set(end "reached its end")
+        else()
+            set(end "did not reach its end")
+        endif()
+        message(FATAL_ERROR "the program printed nothing; it ${end} (exit ${rc}): ${err}")
     endif()
     set(${out_var} "${out}" PARENT_SCOPE)
 endfunction()

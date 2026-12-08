@@ -528,3 +528,5 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-520 | 2026-12-08 | 83 | A | `app_settings` eight times; the failing call 400 times | to reproduce it | all pass; not reproduced | Not reproduced | `ctest`, shell loop |
 | T-521 | 2026-12-08 | 83 | A | `make_release.py` from commit 1437304 | passes, two builds equal | passes; `pacman5200.exe` 443d7c93..., zip 1b8c7adb... | Pass | `tools/make_release.py` |
 | T-522 | 2026-12-08 | 83 | A | `make_archive.py`, verified, restored, built and tested with the archived compiler | all files match; tests pass; the same program | 13,454 files match; 67 of 67; same SHA-256 | Pass | `tools/make_archive.py`, `ctest` |
+| T-523 | 2026-12-08 | 84 | A | The call that returned nothing, 4 x 2,500 times through CMake's `execute_process` | to reproduce it | 10,000 correct | Not reproduced | CMake script |
+| T-524 | 2026-12-08 | 84 | A | The changed `app_settings`: with a stand-in that prints nothing, then the program three times | the new message; pass | the message; 3 of 3 pass | Pass | `cmake -P`, `ctest` |

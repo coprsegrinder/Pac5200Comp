@@ -86,3 +86,4 @@
 | 81 | XIII (private repository) | History cleaned of quoted ROM bytes and the screenshot, `tools/check_publish.py`, private repository `coprsegrinder/Pac5200Comp` (ADR-0013) | Approved | 2026-12-08 |
 | 82 | XIII (private repository) | The program reads `5200.rom` when it starts and holds no ROM byte (K-001 closed); four stale mutations repaired; two comments corrected (244 to 260); the instructions identify the firmware file | Approved | 2026-12-08 |
 | 83 | XIII (release) | Package and archive made anew from committed code and tried from a restored copy; `build_port.py` repaired (F-521); not published | Approved | 2026-12-08 |
+| 84 | XIII (release) | The unexplained test failure (K-011): not reproduced; the test made able to narrow it down if it recurs | Approved | 2026-12-08 |

@@ -3,7 +3,7 @@
 Private software-preservation project. Goal: exact reconstruction of the original game, a standalone native
 Windows 11 executable, then optional modernization that never replaces the original behaviour.
 
-**Status:** the game is translated and equals the original on the compared runs; the program runs natively with the added features; all 100 stages of the method are carried out. Next: the private repository and release. Progress: `docs/progress.md`. **Documentation index: `docs/README.md`.** Building: `docs/building.md`.
+**Status:** the game is translated and equals the original on the compared runs; the program runs natively with the added features; all 100 stages of the method are carried out. The private repository is `coprsegrinder/Pac5200Comp`; next: the release (ADR-0013). Progress: `docs/progress.md`. **Documentation index: `docs/README.md`.** Building: `docs/building.md`.
 
 ## Layout
 | Path | Purpose | In git? |

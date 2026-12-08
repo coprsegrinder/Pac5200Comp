@@ -19,7 +19,7 @@ Where to find what. The pages named "Stage N" or "Step N" in their title were wr
 ## The port
 | Part | Pages |
 |---|---|
-| Design | `architecture.md`, `project-structure.md` (as planned and set up at the start), `decisions/` (all decisions, ADR-0001 to ADR-0012) |
+| Design | `architecture.md`, `project-structure.md` (as planned and set up at the start), `decisions/` (all decisions, ADR-0001 to ADR-0013) |
 | Hardware models | `frame-driver.md`, `hardware-subsystems.md`, `video-subsystem.md`, `audio-subsystem.md`, `timing-shadow.md` |
 | The program | `platform-program.md`, `smooth-motion.md` |
 | What was added to the game | **`modernization.md`** (all of it), `modernization-plan.md`, `saved-settings.md`, `sound-page.md`, `controls-page.md`, `vibration.md`, `light-bar.md`, `achievements.md` |

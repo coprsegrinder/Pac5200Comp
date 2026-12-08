@@ -343,21 +343,7 @@ SOURCE_MUTATIONS = [
     # Step 59: the smoothing of motion
     ("a sprite is drawn forward of where it was instead of back from where it is", "hw/src/interpolator.cpp", "-(1.0 - t) * s.move_x +", "(1.0 - t) * s.move_x +", "test_interpolator", "play"),
     ("a sprite may move only a pixel between two frames and be the same", "hw/src/interpolator.cpp", "kMaxMoveX = 8.0;", "kMaxMoveX = 0.5;", "test_interpolator", "play"),
-    ("a sprite is paired with a sprite of another player", "hw/src/interpolator.cpp", "return ((previous_.sprites[y][x] >> player) & 1) != 0;
-    };
-    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {
-        const Sprite &c = current_sprites_[i];
-        const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;
-        for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {
-            const Sprite &p = previous_sprites_[j];
-            if (p.player != c.player) {", "return (static_cast<void>(player), previous_.sprites[y][x] != 0);
-    };
-    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {
-        const Sprite &c = current_sprites_[i];
-        const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;
-        for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {
-            const Sprite &p = previous_sprites_[j];
-            if (false) {", "test_interpolator", "play"),
+    ("a sprite is paired with a sprite of another player", "hw/src/interpolator.cpp", "return ((previous_.sprites[y][x] >> player) & 1) != 0;\n    };\n    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {\n        const Sprite &c = current_sprites_[i];\n        const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;\n        for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {\n            const Sprite &p = previous_sprites_[j];\n            if (p.player != c.player) {", "return (static_cast<void>(player), previous_.sprites[y][x] != 0);\n    };\n    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {\n        const Sprite &c = current_sprites_[i];\n        const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;\n        for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {\n            const Sprite &p = previous_sprites_[j];\n            if (false) {", "test_interpolator", "play"),
     ("the playfield never hides a sprite", "hw/src/interpolator.cpp", "const unsigned pf = current_.pf_class[cy][cx];", "const unsigned pf = 4;", "test_interpolator", "play"),
     ("the fifth player's missiles are not a sprite", "hw/src/video.cpp", "bits | (fifth ? 0x10u : 0u)", "bits", "test_interpolator", "play"),
     ("the picture's playfield layer is the whole picture", "hw/src/video.cpp", "layers->background[row][x] = static_cast<std::uint8_t>(pf_colour & 0xFE);", "layers->background[row][x] = static_cast<std::uint8_t>(result & 0xFE);", "test_interpolator", "play"),

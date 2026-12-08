@@ -522,3 +522,5 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-514 | 2026-12-08 | 82 | A | `build_port.py --mutations` | every mutation detected | four not detected (F-520) | Fail | `tools/build_port.py` |
 | T-515 | 2026-12-08 | 82 | A | The four mutations rewritten for the present code and run | detected | 4 of 4 detected | Pass | `tools/build_port.py` `source_mutation` |
 | T-516 | 2026-12-08 | 82 | A | `make_release.py --allow-dirty`: two builds, tests, the package run with both files beside it | pass, same program | pass; `pacman5200.exe` 443d7c93... | Pass | `tools/make_release.py` |
+| T-517 | 2026-12-08 | 83 | A | `build_port.py --mutations` on the Step 82 commit | runs and passes | syntax error, nothing run (F-521) | Fail | `tools/build_port.py` |
+| T-518 | 2026-12-08 | 83 | A | The same after the repair, the whole run | passes | 251 passed, none failed | Pass | `tools/build_port.py` |

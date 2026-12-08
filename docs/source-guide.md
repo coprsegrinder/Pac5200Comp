@@ -47,7 +47,7 @@ Shared headers in `include/pm/`: `core.hpp` (inputs, hardware reads, register lo
 | `audio` | the four sound channels |
 | `cpu6502`, `shadow` | the timing shadow: the original code run beside the core to find the cycle at which RANDOM is read |
 | `interpolator` | pictures between two frames for displays faster than the game |
-| `controls.hpp`, `console_font.hpp` | stick to pot values; the console firmware taken from `5200.rom` at build time |
+| `controls.hpp` | stick to pot values |
 
 ## 5. The program (`src/port/app`)
 `main.cpp` (options, SDL events, timing, wiring) and headers that each do one thing, nearly all free of SDL so that tests can drive them:

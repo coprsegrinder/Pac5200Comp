@@ -166,7 +166,7 @@ Terms are added as they first appear. Plain-language meaning first, technical de
 | Frame (video model) | 240 scan lines x 336 half clocks of colour values (`pm::hw::Frame`). |
 | Frame driver (`Machine`) | The platform-side object that runs one video frame of the whole machine: firmware vertical blank, the game's handler and pass, display-list interrupts, picture and sound. |
 | Mid-pass frame | A frame of the original in which a pass was still running at the vertical blank; its RAM is a half-done state the machine never shows. |
-| Console font | The 128 glyphs at `$F800` of the 5200 firmware that the status line is drawn with; built into the port from the user's 5200.rom at build time. |
+| Console font | The 128 glyphs at `$F800` of the 5200 firmware that the status line is drawn with; read from the user's 5200.rom when the program starts. |
 | `pacman5200` | The port's program: SDL2 window, sound and input around `Machine`. |
 | Sound-clocked frames | The program runs a frame whenever less than two frames of sound are queued, so picture and sound cannot drift apart. |
 | Timing shadow | A cycle-exact 6502 and a small model of the 5200's processor side (`pm::hw::Shadow`) that runs the original program (cartridge and firmware) beside the core to know when things happen: the cycle of every RANDOM read, whether a pass starts in a frame. `docs/timing-shadow.md`. |

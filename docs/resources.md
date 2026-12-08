@@ -58,7 +58,7 @@ The port takes the original's graphics, texts, tables and music from the user's 
 
 | Resource | Where | Origin |
 |---|---|---|
-| Score-line font and firmware code | built from `5200.rom` into the program | the user's file (ADR-0010, ADR-0011) |
+| Score-line font and firmware code | read from `5200.rom` when the program starts | the user's file (ADR-0013) |
 | Colour table | `src/port/hw/src/palette.cpp` | measured from Altirra (`tools/gen_palette.py`) |
 | Screen-fetch cycle patterns | `src/port/hw/src/dma_patterns.inc` | measured from Altirra (`tools/gen_dma_patterns.py`) |
 | Menu font (5x7), pad and key icons | `src/port/app/canvas.hpp`, `controls.hpp` | the project's own, drawn by the program |

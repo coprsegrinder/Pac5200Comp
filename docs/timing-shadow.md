@@ -29,7 +29,7 @@ Altirra's `.dmamap` (with its ANTIC visualization on, `tools/altirra_dma.py`) sh
 - One **window** of the shadow per video frame: from the start of scan line 248 of one frame to the start of line 248 of the next: the vertical blank of frame F, the pass it starts, the reads of RANDOM in it (the ghost-target routine reads at line 42 of the *next* frame, so a window holds the whole life of its pass). The window ends before the next NMI, where the next frame's pots are given.
 - Inputs: the pots (`set_pots`), and the key: START is delivered the way the captures did it (at the deferred handler `$85D1` of its frame the processor is sent to the key handler `$85E5` with the key code in A). RESET jumps to the cartridge's own start-up (`$8391`), and the shadow follows it like any other key (Step 78; earlier it stopped following there). Keys are ignored until the original has started its first pass.
 - Outputs: **RANDOM** (the value the original read at `$9A47`, given to the core's pass), and **whether a pass started** (`$850F` seen): the core runs a pass only in the frames the original did (`pass_due`), and the core's start of a game (done in one frame by the core, in three by the original) waits for the original's first pass (`start_pending_`).
-- Without the firmware's code (no `5200.rom` at build time) the shadow cannot run: `shadow_on_` is false and RANDOM is the model of the frame number as before.
+- Without the firmware's code (a `Machine` made without it, in tests; the program itself requires `5200.rom`) the shadow cannot run: `shadow_on_` is false and RANDOM is the model of the frame number as before.
 
 ## 6. Results
 | Check | Result |

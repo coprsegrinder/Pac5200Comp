@@ -39,8 +39,9 @@ constexpr std::uint8_t kNoKey = 0xFF;
 
 class Machine {
   public:
-    // `firmware` is the 2 KB of the console's `$F800-$FFFF` (the status line's character set) or null: the font built
-    // into the port (`console_font.hpp`) is then used.
+    // `firmware` is the 2 KB of the console's `$F800-$FFFF` (the status line's character set, and the code the timing
+    // shadow runs), kept by the caller, or null (tests without the file): the font is then blank, the shadow does not
+    // run and RANDOM is the model of the frame number.
     Machine(const Tables &tables, const std::uint8_t *firmware, const Pokey &random_start = Pokey());
     Machine(const Machine &) = delete; // `firmware_` may point into the machine
     Machine &operator=(const Machine &) = delete;

@@ -7,3 +7,4 @@
   3. The program starts from an all-zero RAM image: the game does not depend on what the firmware leaves in RAM (checked: 1,000 frames from a zero image and from the firmware's image give the same pictures, `test_machine`).
 - **Consequences:** a binary built with the user's `5200.rom` contains 1,024 bytes of the firmware: it must not be distributed (ADR-0001 decision 4: no release without the user's approval). Windows builds copy `SDL2.dll` next to the program.
 - **Update (Step 56, ADR-0011):** the build now embeds all 2,048 bytes of the firmware (the shadow runs its code); decision 3 (the program starts from an all-zero RAM) is replaced: `Machine::power_on()` runs the firmware in the timing shadow and starts from the RAM it leaves.
+- **Superseded in part (Step 82, ADR-0013):** the firmware is no longer built into the program; it is read when the program starts, and `cmake/GenConsoleFont.cmake` and the header of the built-in font are gone.

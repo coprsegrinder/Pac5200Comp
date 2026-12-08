@@ -106,7 +106,7 @@ Other tools present before this project: Python 3.14, git, GitHub CLI, GCC/Clang
 | Extracted to | `tools/external/sdl2/` (git-ignored); the build uses `SDL2-2.32.10/x86_64-w64-mingw32` through its CMake package file and copies `SDL2.dll` next to the program |
 | Licence | zlib |
 
-**Update (Step 54):** `cmake/GenConsoleFont.cmake` makes the console font of the build from `5200.rom`; `tools/build_port.py --mutations` runs it into its temporary tree.
+**Update (Step 54):** `cmake/GenConsoleFont.cmake` makes the console font of the build from `5200.rom`; `tools/build_port.py --mutations` runs it into its temporary tree. (Both removed at Step 82: the firmware is read when the program runs, ADR-0013.)
 
 **Update (Step 55):** `pacman5200 --stats` prints the pacing and the sound queue, `--fuzz SEED` plays at random (for the long runs); the CMake preset `gcc-ubsan` builds with `-fsanitize=undefined -fsanitize-undefined-trap-on-error` and checked containers (`PM_TRAP_UB`).
 

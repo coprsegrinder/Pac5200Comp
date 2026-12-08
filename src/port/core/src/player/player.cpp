@@ -24,7 +24,7 @@ constexpr std::uint8_t kFrightenedTicks = 0x3C;
 constexpr unsigned kLastFrightenedLevel = 0x12;
 constexpr std::uint8_t kPlayerTilesOffsetX = 0x0B; // the player's X / 4 minus this is the column of the maze
 constexpr std::uint8_t kPlayerTilesOffsetY = 4;    // the player's Y / 8 minus this is the row of the maze
-constexpr std::uint8_t kLastDotCount = 4;          // low byte of the dots eaten when `dots_eaten_hi` is not zero (244)
+constexpr std::uint8_t kLastDotCount = 4;          // low byte of the dots eaten when `dots_eaten_hi` is not zero (260)
 
 // The pointer the ROM keeps in `$5E/$5F` and its offset: the address of the maze cell under the player.
 struct CellRef {
@@ -34,7 +34,7 @@ struct CellRef {
 
 std::uint8_t &cell(Ram &ram, const CellRef &c) { return ram_at(ram, static_cast<std::uint16_t>(c.base + c.column)); }
 
-// `$9277`: counts the dot; the board is cleared with the 244th (`dots_eaten_hi` not zero and the low byte 4).
+// `$9277`: counts the dot; the board is cleared with the 260th (`dots_eaten_hi` not zero and the low byte 4).
 void count_dot(Ram &ram) {
     const unsigned player = ram.current_player;
     ++ram.dots_eaten_lo[player];

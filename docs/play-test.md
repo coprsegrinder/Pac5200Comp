@@ -7,7 +7,7 @@ Tick what you see against what you remember of the original or of Altirra runnin
 
 | # | What | Expect |
 |---|---|---|
-| 1 | Start: the title screen | the PAC-MAN logo, "1 PLAYER GAME", the two instruction texts, a small ghost; the score line at the top in the console's font (if the build found your `5200.rom`) |
+| 1 | Start: the title screen | the PAC-MAN logo, "1 PLAYER GAME", the two instruction texts, a small ghost; the score line at the top in the console's font |
 | 2 | `*` and `#` on the title screen | `*` toggles one/two players, `#` steps the game level (the text changes) |
 | 3 | Enter (START) | the maze, "PLAYER ONE", the start jingle, then play |
 | 4 | Arrow keys / WASD | Pac-Man turns at the next junction and moves; the maze tunnel wraps |
@@ -41,7 +41,7 @@ Tick what you see against what you remember of the original or of Altirra runnin
 | D5 | The sprites' hardware positions are written at the top of the frame in the original (lines 1-26) and applied for the whole frame here | none seen in ten pictures (F-400) | none | no decision |
 | D6 | No scanlines, no NTSC colour artifacts: the picture is a crisp square-pixel image in Altirra's palette | looks sharper than a television | optional scanline/CRT filter | **Modernization section** (your decision, Step 56) |
 | D7 | No fullscreen switch, no settings file, no recording, no second real controller mapping beyond the keys | convenience | add as wanted | **Modernization section** (your decision, Step 56) |
-| D8 | The program needs your `5200.rom` at build time for the status-line font and, since Step 56, for the firmware the timing shadow runs (all 2,048 bytes, ADR-0011); a binary built with it must not be shared. Without the file the port builds and plays with the earlier model of RANDOM | none for you | none | no decision |
+| D8 | The program needs your `5200.rom` beside the cartridge image when it starts (ADR-0013) | none | none | decided |
 | D9 | ~~The two-player mode was not compared~~ **Done in Step 57:** equal to Altirra for 2,328 frames, the change of player included (F-428) | none | none | done |
 
 ## 4. How to repeat the measurements

@@ -1,6 +1,6 @@
 # The platform program (Stage 80, Step 54)
 
-`src/port/app/main.cpp` (target `pacman5200`), `src/port/hw/include/pm/hw/{controls,console_font}.hpp`, `cmake/GenConsoleFont.cmake`, ADR-0010. Findings F-407 to F-411, tests T-347 to T-353.
+`src/port/app/main.cpp` (target `pacman5200`), `src/port/hw/include/pm/hw/controls.hpp`, ADR-0010, ADR-0013. Findings F-407 to F-411, tests T-347 to T-353.
 
 ## Use
 `pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom] [--frames N] [--start-at N] [--screenshot file.bmp] [--headless] [--picture auto|sdl]`
@@ -18,7 +18,7 @@
 The window is `336 x 240 x scale`, resizable with an integer scale; sound is 44,100 Hz 16-bit mono, queued each frame; frames are paced at 59.92 a second. `--headless` uses SDL's dummy drivers and runs as fast as it can (the tests use it).
 
 ## How it works
-The program loads the cartridge image (the SHA-256 of F-002 is checked), makes a `Machine` and calls `run_frame(input, key, samples, capacity)` once per frame; the frame's colour values go through `palette_rgb` to a texture; the stick is turned into the pot values by `make_input` (F-408). The machine starts from zero RAM (F-409). The status-line font is built into the library from the user's `5200.rom` at build time (ADR-0010), or taken from `--firmware`.
+The program loads the cartridge image (the SHA-256 of F-002 is checked), makes a `Machine` and calls `run_frame(input, key, samples, capacity)` once per frame; the frame's colour values go through `palette_rgb` to a texture; the stick is turned into the pot values by `make_input` (F-408). The machine starts from zero RAM (F-409). The console firmware (`5200.rom`: the status-line font and the code the timing shadow runs) is read when the program starts, from the folder of the cartridge image or from `--firmware`, and its SHA-256 is checked (ADR-0013). A missing or wrong file is said in a message box.
 
 ## Limits
 Not modelled: the firmware's attract-mode colour rotation (the screen saver of a paused game is), key repeat (a key press is delivered once), the controller buttons the game does not read, RANDOM exactness over long runs (F-403). No recording.

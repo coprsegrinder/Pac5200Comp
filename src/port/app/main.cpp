@@ -1,6 +1,7 @@
 // The Pac-Man port as a program (Stage 80, Step 54): a window, sound and keyboard/gamepad around `pm::hw::Machine`,
-// with SDL2 (ADR-0010). The program reads the user's own cartridge image; nothing of the original is in the program but
-// what its build took from the user's 5200.rom (the status-line font).
+// with SDL2 (ADR-0010). The program reads the user's own cartridge image and console firmware when it starts; nothing
+// of either is in the program (ADR-0013). `5200.rom` is taken from the folder of the cartridge image unless
+// `--firmware` names it.
 //
 //   pacman5200 <Pac-Man.a52> [--scale N] [--mute] [--firmware 5200.rom]
 //                            [--frames N] [--start-at N] [--restart-at N] [--screenshot file.bmp] [--headless]
@@ -103,6 +104,23 @@ bool read_file(const std::string &path, std::vector<std::uint8_t> &data) {
     }
     std::fclose(f);
     return true;
+}
+
+// `name` in the folder of the file `path`.
+std::string beside(const std::string &path, const char *name) {
+    const std::size_t slash = path.find_last_of("/\\");
+    return slash == std::string::npos ? std::string(name) : path.substr(0, slash + 1) + name;
+}
+
+// A file the program cannot do without: said on the console and, except in a headless run, in a message box (the
+// program has no console when it is started from a folder).
+int refuse(const Options &o, const std::string &path, const char *why) {
+    const std::string text = path + " " + why;
+    std::fprintf(stderr, "%s\n", text.c_str());
+    if (!o.headless) {
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pac-Man (Atari 5200)", text.c_str(), nullptr);
+    }
+    return 1;
 }
 
 bool parse(int argc, char **argv, Options &o) {
@@ -418,14 +436,15 @@ int main(int argc, char **argv) {
     }
     std::vector<std::uint8_t> rom;
     if (!read_file(options.rom_path, rom) || !pm::rom_is_valid({rom.data(), rom.size()})) {
-        std::fprintf(stderr, "%s is not the supported Pac-Man cartridge image (16,384 bytes, the SHA-256 of F-002)\n",
-                     options.rom_path.c_str());
-        return 1;
+        return refuse(options, options.rom_path,
+                      "is missing or is not the supported Pac-Man cartridge image (16,384 bytes)");
     }
+    const std::string firmware_path =
+        !options.firmware_path.empty() ? options.firmware_path : beside(options.rom_path, "5200.rom");
     std::vector<std::uint8_t> firmware;
-    if (!options.firmware_path.empty() && (!read_file(options.firmware_path, firmware) || firmware.size() != 2048)) {
-        std::fprintf(stderr, "%s is not a 2,048-byte console firmware image\n", options.firmware_path.c_str());
-        return 1;
+    if (!read_file(firmware_path, firmware) || !pm::firmware_is_valid({firmware.data(), firmware.size()})) {
+        return refuse(options, firmware_path,
+                      "is missing or is not the supported console firmware, 5200.rom (2,048 bytes)");
     }
     if (options.headless) {
         SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
@@ -597,9 +616,8 @@ int main(int argc, char **argv) {
     }
 
     const pm::Tables tables = {rom.data()};
-    static pm::hw::Machine machine(tables, firmware.empty() ? nullptr : firmware.data());
-    machine.power_on(); // the console's firmware runs first (in the machine's timing shadow) when 5200.rom was found at
-                        // build time
+    static pm::hw::Machine machine(tables, firmware.data());
+    machine.power_on(); // the console's firmware runs first (in the machine's timing shadow)
 
     pm::hw::Stick stick;
     pm::hw::Stick stick2; // the second player's keys (IJKL); the first stick serves both players

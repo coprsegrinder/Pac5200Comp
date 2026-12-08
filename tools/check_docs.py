@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HISTORY = ("docs/findings-log.md", "docs/test-log.md", "docs/progress.md", "docs/step-reports/")
 EXTENSIONS = r"\.(?:cpp|hpp|py|md|cmake|slang|slangp|inc)$"
 # named in the documents but not files of the repository
-NOT_FILES = {"console_font.cpp",  # made in the build folder from the user's 5200.rom
+NOT_FILES = {"GenConsoleFont.cmake", "cmake/GenConsoleFont.cmake", "console_font.cpp", "pm/hw/console_font.hpp",  # until Step 82
              "RESTORE.md",  # written into each archive
              "ADR-NNNN-short-title.md", "step-NNN.md", "docs/step-reports/step-NNN.md"}
 

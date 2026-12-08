@@ -2,9 +2,9 @@
 
 The Atari 5200 Pac-Man cartridge, disassembled, documented and re-written in C++17 as a native Windows program, with optional modern features added around the game.
 
-**No game or firmware file is included.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB).
+**No game or firmware file is included, in the repository or in the program.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB, the 4-port console's).
 
-**Status:** private project, no release yet. The game is translated and equals the original on the compared runs. For now the program is built from source, and `5200.rom` is built into it, so a built program must not be shared. The next step makes the program read the file when it starts.
+**Status:** private project, no release yet. The game is translated and equals the original on the compared runs. For now the program is built from source; both files are read when it starts.
 
 ## Screenshots
 
@@ -81,7 +81,7 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 |---|---|---|
 | Language | C++17 | C99 |
 | Windows layer | SDL2, OpenGL | Win32, WASAPI, XInput and raw HID, OpenGL |
-| What you supply | `Pac-Man.a52` at each start, `5200.rom` when building | the ROM once, chosen on first start |
+| What you supply | `Pac-Man.a52` and `5200.rom`, read at each start | the ROM once, chosen on first start |
 | Release | none yet; build from source | ready-made zip |
 | Random numbers | equal to the original's: a small 6502 core runs the cartridge beside the game, for timing only | the port's own model, so a game plays out differently from the console |
 | Picture | 336 x 240; fills the screen or window | 384 x 240; 20 resolutions to choose from |
@@ -142,7 +142,13 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 
 ## Playing
 
-Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder. It takes `Pac-Man.a52` from the current folder; `--windowed` starts in a window.
+Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder. It takes `Pac-Man.a52` from the current folder and `5200.rom` from the folder of the cartridge image; `--windowed` starts in a window.
+
+`5200.rom` is the firmware of the 4-port Atari 5200: use a dump from your own console or a copy you have obtained lawfully. Only this file is accepted (check yours with `certutil -hashfile 5200.rom SHA256`):
+
+| Size | MD5 | SHA-256 |
+|---|---|---|
+| 2,048 bytes | `281f20ea4320404ec820fb7ec0693b38` | `06b250f18983d058c0f156ce7ee88ae48b6eaf11e6f10f21dccf6ac7ffb6a6af` |
 
 | | Keyboard | Pad (Xbox / PlayStation) |
 |---|---|---|

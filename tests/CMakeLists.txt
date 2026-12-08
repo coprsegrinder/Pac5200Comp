@@ -1,5 +1,6 @@
 # Tests of the core. The tests that need local, ROM-derived inputs (the recorded RAM images, the ROM) skip when those are absent.
 set(PM_ROM_FILE ${CMAKE_SOURCE_DIR}/Pac-Man.a52)
+set(PM_FIRMWARE_FILE ${CMAKE_SOURCE_DIR}/5200.rom)
 set(PM_EXPECT_FILE ${CMAKE_SOURCE_DIR}/analysis/step38/ram_expect.csv)
 set(PM_IMAGE_DIR ${CMAKE_SOURCE_DIR}/analysis)
 set(PM_VECTOR_FILE ${CMAKE_SOURCE_DIR}/analysis/step39/vectors.txt)

@@ -69,7 +69,7 @@ Three random players (stick and keys, RESET among them), 150,000 frames each, na
 | G3 | One machine, one graphics driver, one version of Windows | unknown elsewhere | try on another machine before a release |
 | D4 | A key press is delivered once (the console repeats; the game ignores a repeat) | none for the game | leave |
 | D5 | Sprite positions apply to a whole frame; screen memory changes are not shown mid-frame (F-400) | none seen | leave |
-| D8 | The program contains data of `5200.rom` (status-line font, firmware for the timing shadow) | the binary must not be shared | decide before a release |
+| D8 | The program needs `5200.rom` beside the cartridge image (until Step 82 it held the file's bytes) | none in play | closed (ADR-0013) |
 | S1 | Sound is compared by correlation (0.969 median, Step 56), not sample by sample; the DAC is taken as linear (F-382) | none known | leave |
 | T1 | The start of a game takes one frame in the port, three in the original; those frames are not compared | not visible | leave |
 | T2 | The halting pattern for HSCROL 0-3 comes from the game's own run, and why it differs from the test cartridges is unexplained (`timing-shadow.md` section 3) | none for this game | leave |

@@ -1,8 +1,8 @@
 """Make the release package (Stage 99): release/pacman5200-<version>/ and the same as a zip.
 
 A fresh release build with g++, its tests, a second build that must give the same program byte for byte, then the files a
-player needs, their SHA-256 and what they were made from. The package holds no cartridge image, but the program contains the
-bytes of the 5200.rom it was built with: it is for private use and is not published (ADR-0001, docs/known-issues.md K-001).
+player needs, their SHA-256 and what they were made from. The package holds no cartridge image and no firmware, and the
+program is searched for their bytes (ADR-0013). Publishing it still needs the owner's approval (ADR-0001).
 
 Usage: python -I tools/make_release.py [--allow-dirty]      --allow-dirty: build with changes that are not committed
 """
@@ -14,6 +14,9 @@ import sys
 import tempfile
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_publish  # noqa: E402
+
 VERSION = "1.0.0"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "pacman5200-" + VERSION
@@ -21,9 +24,19 @@ SDL = os.path.join(ROOT, "tools", "external", "sdl2", "SDL2-2.32.10")
 
 PLAY = """Pac-Man (Atari 5200) native Windows port %s
 
-PRIVATE COPY. Do not share: the program contains data of the console firmware it was built with.
+No game and no firmware file is included.
 
-To play: put your cartridge image, named Pac-Man.a52, in this folder and start pacman5200.exe.
+To play: put your cartridge image, named Pac-Man.a52, and your console firmware, named 5200.rom, in this folder and
+start pacman5200.exe.
+
+5200.rom is the firmware of the 4-port Atari 5200. Use a dump from your own console or a copy you have obtained
+lawfully. Only this file is accepted:
+
+    size     2,048 bytes
+    MD5      281f20ea4320404ec820fb7ec0693b38
+    SHA-256  06b250f18983d058c0f156ce7ee88ae48b6eaf11e6f10f21dccf6ac7ffb6a6af
+
+To check yours, in this folder: certutil -hashfile 5200.rom SHA256
 
 Keys: Enter = START, P = PAUSE, Backspace = RESET, 0-9 = keypad, F2 = *, F3 = #, arrows or WASD = stick,
 F11 = fullscreen or window, Escape = menu. Gamepads: see the Controls page of the menu.
@@ -95,6 +108,13 @@ def main(argv):
         print("RESULT: FAIL: the import order depends on where the project is (see src/port/app/CMakeLists.txt)")
         return 1
 
+    table = check_publish.rom_windows()
+    with open(program, "rb") as f:
+        found = next((table[part] for part in check_publish.windows(f.read()) if part in table), None)
+    if found:
+        print("RESULT: FAIL: the program holds bytes of %s" % found)
+        return 1
+
     package = os.path.join(ROOT, "release", NAME)
     shutil.rmtree(package, ignore_errors=True)
     os.makedirs(package)
@@ -111,18 +131,19 @@ def main(argv):
             f.write("%s: %s\n" % (tool, output(tool, "--version").splitlines()[0]))
         f.write("SDL2 2.32.10\n")
         for given in ("Pac-Man.a52", "5200.rom"):
-            f.write("built and tested with %s, SHA-256 %s\n" % (given, sha256(os.path.join(ROOT, given))))
+            f.write("tested with %s, SHA-256 %s\n" % (given, sha256(os.path.join(ROOT, given))))
     listed = files_of(package)
     with open(os.path.join(package, "SHA256SUMS.txt"), "w", newline="\n") as f:
         for name in listed:
             f.write("%s  %s\n" % (sha256(os.path.join(package, name)), name))
 
-    # the package as it will be used: in a folder of its own, with the cartridge image put beside it
+    # the package as it will be used: in a folder of its own, with the cartridge image and the firmware put beside it
     print("running the package")
     with tempfile.TemporaryDirectory() as tmp:
         trial = os.path.join(tmp, NAME)
         shutil.copytree(package, trial)
         shutil.copy2(os.path.join(ROOT, "Pac-Man.a52"), trial)
+        shutil.copy2(os.path.join(ROOT, "5200.rom"), trial)
         subprocess.run([os.path.join(trial, "pacman5200.exe"), "--headless", "--mute", "--start-at", "440", "--frames", "1500"],
                        cwd=trial, check=True, stdout=subprocess.DEVNULL, timeout=300)
         shaders = os.path.join(first, "src", "port", "app", "test_slang_driver.exe")

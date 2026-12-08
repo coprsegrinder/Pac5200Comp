@@ -12,10 +12,10 @@
 #include <string>
 #include <vector>
 
-#include "pm/hw/console_font.hpp"
 #include "pm/hw/palette.hpp"
 #include "pm/hw/video.hpp"
 #include "pm/ram_access.hpp"
+#include "pm/rom.hpp"
 #include "pm_test.hpp"
 
 static const char *g_rom_path = nullptr;
@@ -374,16 +374,19 @@ PM_TEST(fine_scrolling_shifts_the_data_and_fetches_a_wider_row) {
     w.video.write(0xD404, 0);
 }
 
-PM_TEST(the_firmware_built_into_the_port_is_the_users_5200_rom) {
+PM_TEST(only_the_supported_5200_rom_is_taken_as_the_firmware) {
     if (g_firmware_path == nullptr) {
         PM_SKIP("no firmware given");
     }
-    const std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
-    if (firmware.size() != 2048) {
+    std::vector<std::uint8_t> firmware = read_file(g_firmware_path);
+    if (firmware.size() != pm::kFirmwareSize) {
         PM_SKIP("5200.rom not found");
     }
-    PM_CHECK(pm::hw::kConsoleFirmwarePresent);
-    PM_CHECK(std::memcmp(pm::hw::kConsoleFirmware, firmware.data(), sizeof pm::hw::kConsoleFirmware) == 0);
+    PM_CHECK(pm::firmware_is_valid({firmware.data(), firmware.size()}));
+    PM_CHECK(!pm::firmware_is_valid({firmware.data(), firmware.size() - 1}));
+    PM_CHECK(!pm::firmware_is_valid({nullptr, firmware.size()}));
+    firmware[100] ^= 1;
+    PM_CHECK(!pm::firmware_is_valid({firmware.data(), firmware.size()}));
 }
 
 int main(int argc, char **argv) {

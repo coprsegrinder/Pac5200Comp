@@ -4,7 +4,6 @@
 
 #include "pm/boot/boot.hpp"
 #include "pm/hardware.hpp"
-#include "pm/hw/console_font.hpp"
 #include "pm/interrupts/interrupts.hpp"
 #include "pm/ram_access.hpp"
 
@@ -81,9 +80,8 @@ Machine::Machine(const Tables &tables, const std::uint8_t *firmware, const Pokey
     : random_start_(random_start), tables_(tables), firmware_(firmware), hardware_(random_start),
       shadow_(tables, firmware != nullptr ? firmware : font_) {
     if (firmware_ == nullptr) {
-        std::memcpy(font_, kConsoleFirmware, sizeof font_);
-        firmware_ = font_;
-        shadow_on_ = kConsoleFirmwarePresent; // without the firmware's code the shadow cannot run
+        firmware_ = font_;  // zeros: a blank font
+        shadow_on_ = false; // without the firmware's code the shadow cannot run
     }
 }
 

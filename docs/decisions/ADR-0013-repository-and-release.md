@@ -5,6 +5,6 @@
 - **Decisions:**
   1. The repository is `coprsegrinder/Pac5200Comp`, private (ADR-0001 decision 4 is unchanged).
   2. The history was rewritten before the first push: the quoted bytes and the screenshot are in no commit. The two tools compare SHA-256 digests where they held the bytes.
-  3. The program will read `5200.rom` when it starts, as it reads `Pac-Man.a52`, and the build will embed no firmware byte. This replaces ADR-0010 decision 2 and ADR-0011 decision 2; it is carried out in Step 82.
+  3. The program will read `5200.rom` when it starts, as it reads `Pac-Man.a52`, and the build will embed no firmware byte. This replaces ADR-0010 decision 2 and ADR-0011 decision 2; carried out in Step 82: the file is taken from the folder of the cartridge image or from `--firmware`, only its known SHA-256 is accepted, and a missing or wrong file is said in a message box.
 - **Consequences:** Commit names from Step 8 onwards changed; the documents that name a commit give the new name. The history as it was is in `archive/history-before-step-81.bundle` (local only), and the archive of Step 80 is named after the old commit `7530d90`. `check_publish.py` is run before every push.
 - **Alternatives considered:** push the history as it was; push one new commit without history (both rejected by the user).

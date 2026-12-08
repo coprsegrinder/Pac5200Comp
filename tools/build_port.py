@@ -336,15 +336,29 @@ SOURCE_MUTATIONS = [
     ("a taken branch costs no extra cycle", "hw/src/cpu6502.cpp", "            bus.dummy_read(pc);\n            if ((target & 0xFF00) != (pc & 0xFF00)) {", "            if ((target & 0xFF00) != (pc & 0xFF00)) {", "test_shadow", "timing"),
     ("a branch to the same page polls the interrupt as any other", "hw/src/cpu6502.cpp", "                no_interrupt_poll = true;", "                no_interrupt_poll = false;", "test_shadow", "timing"),
     ("the machine runs a pass in every frame", "hw/src/machine.cpp", "bool pass_due = !in_intermission_ && (!shadow_on_ || shadow_pass_);", "bool pass_due = !in_intermission_;", "test_machine", "frames"),
-    ("START is not delivered to the shadow", "hw/src/machine.cpp", "observer.start_pending = key == kStartKeyCode;", "observer.start_pending = false;", "test_machine", "frames"),
+    ("START is not delivered to the shadow", "hw/src/machine.cpp", "observer.key = key;", "observer.key = kNoKey;", "test_machine", "frames"),
     ("the shadow does not get the pots", "hw/src/machine.cpp", "shadow_.set_pots(input.pots);", "(void)input;", "test_machine", "frames"),
     ("RANDOM is not taken from the shadow", "hw/src/machine.cpp", "hardware_.set_random(observer.random);", "(void)observer;", "test_machine", "frames"),
     ("the core's start does not wait for the original's", "hw/src/machine.cpp", "} else if (start_pending_ && !shadow_pass_) {", "} else if (false) {", "test_machine", "frames"),
     # Step 59: the smoothing of motion
-    ("a sprite is drawn forward of where it was instead of back from where it is", "hw/src/interpolator.cpp", "-(1.0 - t) * s.move_x * kScale", "(1.0 - t) * s.move_x * kScale", "test_interpolator", "play"),
+    ("a sprite is drawn forward of where it was instead of back from where it is", "hw/src/interpolator.cpp", "-(1.0 - t) * s.move_x +", "(1.0 - t) * s.move_x +", "test_interpolator", "play"),
     ("a sprite may move only a pixel between two frames and be the same", "hw/src/interpolator.cpp", "kMaxMoveX = 8.0;", "kMaxMoveX = 0.5;", "test_interpolator", "play"),
-    ("a sprite is paired with a sprite of another player", "hw/src/interpolator.cpp", "if (p.player != c.player) {", "if (false) {", "test_interpolator", "play"),
-    ("the playfield never hides a sprite", "hw/src/interpolator.cpp", "current_.pf_class[cy][cx],", "4,", "test_interpolator", "play"),
+    ("a sprite is paired with a sprite of another player", "hw/src/interpolator.cpp", "return ((previous_.sprites[y][x] >> player) & 1) != 0;
+    };
+    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {
+        const Sprite &c = current_sprites_[i];
+        const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;
+        for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {
+            const Sprite &p = previous_sprites_[j];
+            if (p.player != c.player) {", "return (static_cast<void>(player), previous_.sprites[y][x] != 0);
+    };
+    for (std::size_t i = 0; i < (follow ? current_sprites_.size() : 0); ++i) {
+        const Sprite &c = current_sprites_[i];
+        const double cx = (c.left + c.right) / 2.0, cy = (c.top + c.bottom) / 2.0;
+        for (std::size_t j = 0; j < previous_sprites_.size(); ++j) {
+            const Sprite &p = previous_sprites_[j];
+            if (false) {", "test_interpolator", "play"),
+    ("the playfield never hides a sprite", "hw/src/interpolator.cpp", "const unsigned pf = current_.pf_class[cy][cx];", "const unsigned pf = 4;", "test_interpolator", "play"),
     ("the fifth player's missiles are not a sprite", "hw/src/video.cpp", "bits | (fifth ? 0x10u : 0u)", "bits", "test_interpolator", "play"),
     ("the picture's playfield layer is the whole picture", "hw/src/video.cpp", "layers->background[row][x] = static_cast<std::uint8_t>(pf_colour & 0xFE);", "layers->background[row][x] = static_cast<std::uint8_t>(result & 0xFE);", "test_interpolator", "play"),
     ("a pixel of a sprite is numbered in 16 bits", "hw/src/interpolator.cpp", "const std::uint32_t cell = stack.back();", "const std::uint16_t cell = stack.back();", "test_interpolator", "play"),
@@ -364,8 +378,6 @@ def source_mutation(rel, old, new, test, which):
     if old not in text:
         return False
     open(f, "w", encoding="utf-8").write(text.replace(old, new, 1))
-    # the console font is generated from the user's 5200.rom into the build tree, not the source tree (ADR-0010)
-    run(["cmake", "-DFIRMWARE=" + os.path.join(ROOT, "5200.rom"), "-DOUT=" + os.path.join(d, "hw", "src", "console_font.cpp"), "-P", os.path.join(ROOT, "cmake", "GenConsoleFont.cmake")])
     srcs = []
     for p in ("core", "hw"):
         srcs += glob.glob(os.path.join(d, p, "src", "*.cpp")) + glob.glob(os.path.join(d, p, "src", "*", "*.cpp"))

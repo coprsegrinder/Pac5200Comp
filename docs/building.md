@@ -22,7 +22,7 @@ Third-party files inside the repository: `third-party/crt-shaders/` (GPL-2.0, au
 | `Pac-Man.a52` | 16,384 | `5097B4763EEFD8650781698E36B68BC0C9AE0863916312E6FA4364E4DA104080` |
 | `5200.rom` | 2,048 | `06B250F18983D058C0F156CE7EE88AE48B6EAF11E6F10F21DCCF6AC7FFB6A6AF` |
 
-`5200.rom` is read at build time (`cmake/GenConsoleFont.cmake`) and **its bytes end up inside the program**; without it the program builds with a blank score-line font and inexact random numbers. `Pac-Man.a52` is read when the program runs.
+Both are read when the program runs and neither is needed to build it (ADR-0013). `5200.rom` is taken from the folder of the cartridge image, or from where `--firmware` says; only the file of this SHA-256 is accepted. The tests that need either file are skipped without it.
 
 ## 3. Building the program
 In the main folder:
@@ -69,9 +69,9 @@ python -I tools/make_release.py
 ```
 From a clean, committed tree: a fresh g++ release build and its tests, a second build that must be byte-identical, then `release/pacman5200-1.0.0/` and the same as a zip: the program, `SDL2.dll`, the shaders, the licences, a page for the player, `BUILD-INFO.txt` and `SHA256SUMS.txt`. The tool runs the packaged program and compiles the packaged shaders. The cartridge image is not in it.
 
-**The package is not for publishing:** the program contains the firmware's bytes (K-001).
+**The package holds no ROM byte:** `make_release.py` searches the program for runs of the cartridge and the firmware. Publishing it still needs your approval (ADR-0001; K-003).
 
-**Repeatable:** the same source, compiler, SDL2 and `5200.rom` give the same program, byte for byte, from any folder (the link time is left out of the file, and SDL's import library is given to the linker by a relative name, because the GNU linker orders the import table by file name).
+**Repeatable:** the same source, compiler and SDL2 give the same program, byte for byte, from any folder (the link time is left out of the file, and SDL's import library is given to the linker by a relative name, because the GNU linker orders the import table by file name).
 
 ## 8. The archive
 ```

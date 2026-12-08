@@ -6,6 +6,18 @@ The Atari 5200 Pac-Man cartridge, disassembled, documented and re-written in C++
 
 **Status:** private project, no release yet. The game is translated and equals the original on the compared runs. For now the program is built from source, and `5200.rom` is built into it, so a built program must not be shared. The next step makes the program read the file when it starts.
 
+## Screenshots
+
+The program's own pictures, enlarged three times without smoothing, with no CRT shader.
+
+| Start screen | Pause menu |
+|---|---|
+| <img src="docs/images/start-screen.png" alt="The start screen" width="400"> | <img src="docs/images/pause-menu.png" alt="The pause menu" width="400"> |
+
+| Gameplay | Blue ghosts |
+|---|---|
+| <img src="docs/images/gameplay.png" alt="A game in play" width="400"> | <img src="docs/images/gameplay-blue-ghosts.png" alt="Blue ghosts after a power pellet" width="400"> |
+
 ## Modernization features
 
 The game's rules, speed and sounds are the original's. The additions only read the game's state; none of them writes to it. Two are on by default and make it look or sound unlike the console: **FPS Unlocked** and the **Soft** sound filter. Both can be switched off.

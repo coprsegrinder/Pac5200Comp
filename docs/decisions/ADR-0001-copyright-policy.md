@@ -14,3 +14,4 @@
 - **Open point (to raise later):** The portable reimplementation (`src/port/`) is tracked for now. If it embeds
   tables copied from the ROM, those must be generated from the ROM by the tool instead. To be decided at Stage 71.
 - **Update (Step 37):** the open point is proposed to be resolved by ADR-0006 decision 6: `src/port/` contains no ROM-derived byte; the core reads tables, fonts, maze, shapes, texts and music from the user's own ROM at run time. Accepted with the approval of Step 37 (2026-11-30).
+- **Update (after Step 81, user decision, 2026-12-08):** the front page shows screenshots of the running program (`docs/images/`: start screen, pause menu, two of gameplay). This is an exception to the keeping of pictures of the game local, for these pictures only; extracted graphics, ROM bytes and disassembly stay local. Look at it again before the repository is ever made public.

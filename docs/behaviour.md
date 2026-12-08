@@ -12,7 +12,7 @@ What the original game does, its interfaces, and where the port differs. Rules a
 | Subject | Behaviour | Details |
 |---|---|---|
 | Dots | 10 points; Pac-Man pauses one pass for each | F-277 |
-| Power pellets | 50 points; ghosts turn blue and reverse for 6 seconds or less by level, some levels not at all | F-277 |
+| Power pellets | 50 points; ghosts turn blue and reverse for 6 seconds or less by level, then flash; on board 17 and from board 19 on the blue state does not end by itself (F-519) | F-277 |
 | Ghosts eaten | 200, 400, 800, 1,600 after one pellet; the eyes go home | F-277 |
 | Bonus fruit | appears after 80 and after 160 dots; 100 to 5,000 points by level | F-476 |
 | Extra life | once per player, at 10,000 points | F-196 |

@@ -36,7 +36,24 @@ The game's rules, speed and sounds are the original's. The additions only read t
 
 [PacAtari8Comp](https://github.com/coprsegrinder/PacAtari8Comp) is the sister port of the Atari 400/800/XL/XE cartridge, and the model for the features above. These are two different cartridges, each translated on its own.
 
-### The original games
+### The games themselves
+
+The two cartridges share the maze size, 260 dots and pellets to clear a board, the scoring, bonus items at 80 and 160 dots worth 100 to 5,000 points, one extra life at 10,000 and two players taking turns. They play differently. "Board" counts from a game started at level 0.
+
+| | Atari 5200 (this one) | Atari 8-bit |
+|---|---|---|
+| Ghost plan | scatter and chase on a fixed timetable, turning round when a chase starts | 16 fixed patrol routes picked at random, visits to corners, and a chase when a ghost sights Pac-Man |
+| Ghost personalities | in a chase: one heads for Pac-Man, one ahead of him, one for a point mirrored through him, one switches to a random spot when close | every chasing ghost heads for Pac-Man |
+| Late in a board | ghosts speed up twice as the dots go | from 224 dots the ghosts chase without a break |
+| Speed by board | changes at boards 2, 5 and 22; ghosts can outrun Pac-Man late in a board | rises up to board 6; ghosts are never faster than Pac-Man |
+| Pac-Man after a power pellet | speeds up | keeps the same speed |
+| Blue ghosts, board 1 | about 9.6 seconds, flashing included | about 7.9 seconds |
+| Blue ghosts, later boards | shorter on most boards; on board 17 and from board 19 on they stay blue until eaten or the round ends | irregular beyond board 15: from none at all to over 100 seconds |
+| Turning | only while the stick is held; on a diagonal the stronger direction wins | the last direction is remembered for the next opening; diagonals are ignored; turning early gains a step |
+| Intermissions | short animated scenes, the first after board 2 | none |
+| Extra-life sound | yes | none |
+
+### The hardware and controls
 
 | | Atari 5200 (this one) | Atari 8-bit |
 |---|---|---|

@@ -18,6 +18,7 @@ HISTORY = ("docs/findings-log.md", "docs/test-log.md", "docs/progress.md", "docs
 EXTENSIONS = r"\.(?:cpp|hpp|py|md|cmake|slang|slangp|inc)$"
 # named in the documents but not files of the repository
 NOT_FILES = {"console_font.cpp",  # made in the build folder from the user's 5200.rom
+             "RESTORE.md",  # written into each archive
              "ADR-NNNN-short-title.md", "step-NNN.md", "docs/step-reports/step-NNN.md"}
 
 

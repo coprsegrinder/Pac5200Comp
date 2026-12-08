@@ -4,7 +4,16 @@ set(PM_SDL2_ROOT ${CMAKE_SOURCE_DIR}/tools/external/sdl2/SDL2-2.32.10/x86_64-w64
 find_package(SDL2 CONFIG QUIET HINTS ${PM_SDL2_ROOT}/lib/cmake/SDL2)
 if(SDL2_FOUND)
     add_executable(pacman5200 main.cpp)
-    target_link_libraries(pacman5200 PRIVATE pm_hw SDL2::SDL2)
+    # The GNU linker orders the import table by the file name of each import library, as it was given. With the full path, the
+    # program's bytes would depend on where the project is relative to the compiler; a name starting with "./" always sorts
+    # before the compiler's own libraries (Step 80).
+    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND EXISTS ${PM_SDL2_ROOT}/lib/libSDL2.dll.a)
+        configure_file(${PM_SDL2_ROOT}/lib/libSDL2.dll.a ${CMAKE_BINARY_DIR}/sdl2-import/libSDL2.dll.a COPYONLY)
+        # -mwindows is what SDL2::SDL2 would add
+        target_link_libraries(pacman5200 PRIVATE pm_hw -mwindows -Wl,./sdl2-import/libSDL2.dll.a)
+    else()
+        target_link_libraries(pacman5200 PRIVATE pm_hw SDL2::SDL2)
+    endif()
     get_target_property(_sdl_inc SDL2::SDL2 INTERFACE_INCLUDE_DIRECTORIES)
     set_target_properties(SDL2::SDL2 PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${_sdl_inc}")
     target_include_directories(pacman5200 SYSTEM PRIVATE ${_sdl_inc})
@@ -12,7 +21,8 @@ if(SDL2_FOUND)
     # the compiler's runtime libraries are built into the program, so that it starts on a machine without the compiler; SDL2.dll stays beside it
     # (g++ only: it is the g++ release build that is used; clang++ with this toolchain does not link that way)
     if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_link_options(pacman5200 PRIVATE -static)
+        # no link time in the file: the same source and tools give the same program, byte for byte (Step 80)
+        target_link_options(pacman5200 PRIVATE -static -Wl,--no-insert-timestamp)
     endif()
     # the toolchain's own <intrin.h> (pulled in by SDL_cpuinfo.h) includes a deprecated clang header that carries a #warning
     target_compile_options(pacman5200 PRIVATE "$<$<CXX_COMPILER_ID:Clang>:-Wno-#warnings>")

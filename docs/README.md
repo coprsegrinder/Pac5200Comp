@@ -2,7 +2,7 @@
 
 Where to find what. The pages named "Stage N" or "Step N" in their title were written at that point of the work and describe what was found or built then; the pages in bold below say how things are now.
 
-## By subject (stages 91 to 98 of the plan)
+## By subject (stages 91 to 100 of the plan)
 
 | Stage | Subject | Start here | Details |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Where to find what. The pages named "Stage N" or "Step N" in their title were wr
 | 96 | Resources | `resources.md` | section 6 there: what the port adds |
 | 97 | Build and dependencies | **`building.md`** | `tooling.md` (downloads and their SHA-256), `file-inventory.md`, `decisions/ADR-0008-build-environment-and-conventions.md` |
 | 98 | Testing and known issues | **`testing-and-equivalence.md`**, **`known-issues.md`** | `test-log.md`, `play-test.md`, `mutation-run.md` |
+| 99-100 | Release and preservation | **`building.md`** sections 6 to 8 | |
 
 ## The port
 | Part | Pages |

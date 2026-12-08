@@ -1,4 +1,4 @@
-# Building and dependencies (Stage 97)
+# Building, release and archive (Stages 97, 99, 100)
 
 ## 1. What you need
 | Item | Version used | For |
@@ -45,7 +45,38 @@ python -I tools/build_port.py             # four presets, format, RAM layout, mo
 python -I tools/build_reconstruction.py   # the annotated source assembles to the identical ROM (needs cc65)
 python -I tools/check_docs.py             # the documents name files that exist
 ```
-`src/reconstruction/` is not in the repository; `python -I tools/gen_disasm.py` writes it from your ROM (it needs `analysis/db/`).
+`src/reconstruction/` is not in the repository; section 6 says how to make it.
 
 ## 5. Tests that need local material
-Many tests compare with data derived from the ROM or recorded from Altirra, kept in `analysis/` (not in the repository). Without it they report "skipped" and the rest run. A copy of the repository's files with only the two ROMs and SDL2 added was built and tested on 2026-12-07: see the test log (Step 79). Remaking all of `analysis/` from nothing has not been tried (K-004).
+Many tests compare with data derived from the ROM or recorded from Altirra, kept in `analysis/` (not in the repository). Without it they report "skipped" and the rest run. A copy of the repository's files with only the two ROMs and SDL2 added builds, and its tests pass or skip (Step 79).
+
+## 6. Remaking the local material
+**From your ROM alone** (no emulator): `python -I tools/rebuild_analysis.py` makes `analysis/db/`, `src/reconstruction/` (checked to assemble to the identical ROM) and `analysis/step39/`, the inputs of the routine tests. On a bare copy the test vectors came out byte-identical to the project's own (Step 80).
+
+**Recorded from Altirra** (a window opens; muted; Altirra needs your `5200.rom` registered once, `tooling.md`). These were made over many steps and **remaking them all from nothing has not been tried** (K-004); the archive of section 8 keeps them.
+
+| Folder in `analysis/` | Made by | Read by the tests |
+|---|---|---|
+| `step28`, `step29` | `tools/dynamic.py` (scenarios) | `images`, `ram_layout` (with `gen_ram.py --expect`, which writes `step38`), `machine`, `shadow` |
+| `step49` | `tools/capture_hw.py` | `hw`, `audio`, `machine`, `shadow` |
+| `step51` | `tools/make_test_carts.py`, `tools/capture_video.py` | `video`, `machine` |
+| `step52` | `tools/capture_frames.py` | `machine` |
+| `step56` | `tools/capture_timing.py`, `tools/altirra_record.py` | `shadow`, `audio` |
+
+## 7. The release package
+```
+python -I tools/make_release.py
+```
+From a clean, committed tree: a fresh g++ release build and its tests, a second build that must be byte-identical, then `release/pacman5200-1.0.0/` and the same as a zip: the program, `SDL2.dll`, the shaders, the licences, a page for the player, `BUILD-INFO.txt` and `SHA256SUMS.txt`. The tool runs the packaged program and compiles the packaged shaders. The cartridge image is not in it.
+
+**The package is not for publishing:** the program contains the firmware's bytes (K-001).
+
+**Repeatable:** the same source, compiler, SDL2 and `5200.rom` give the same program, byte for byte, from any folder (the link time is left out of the file, and SDL's import library is given to the linker by a relative name, because the GNU linker orders the import table by file name).
+
+## 8. The archive
+```
+python -I tools/make_archive.py                      # archive/pacman5200-<date>-<commit>/
+python -I tools/make_archive.py --verify <folder>
+python -I tools/make_archive.py --restore <folder> <new folder>
+```
+One folder with the repository and its history, the two ROMs, `analysis/`, the reconstruction, the downloaded tools, the compiler, the release package, the SHA-256 of every file and restore instructions (`RESTORE.md` inside it). It is private and not in the repository. **Copy it to another drive**: one kept beside the project does not survive the loss of the disk.

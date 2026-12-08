@@ -1,0 +1,8 @@
+# Step 80 report: release and preservation (Stages 99 and 100)
+
+- **Step completed:** the build is repeatable, a release package and a preservation archive are made by one command each, and the archive was restored into an empty folder, built and tested there with only the compiler it holds. All 100 stages of the method are carried out.
+- **Approach:** build the same source in different places and compare byte by byte; package from a fresh build and run what was packaged; archive everything that is not in the repository, check it by hashes, and prove it by restoring it.
+- **Files affected:** new `tools/{make_release,make_archive,rebuild_analysis}.py`; `src/port/app/CMakeLists.txt` (link options only), `.gitignore`, `tools/check_docs.py`, `README.md`, `docs/{README,building,source-guide,known-issues,findings-log,test-log,progress}.md`.
+- **Verification:** T-500 to T-506; F-514 to F-517. The first end-to-end run gave a different program in the restored copy (T-503): the linker's import order depended on folder names. Corrected; the packaged and the restored program are now identical (SHA-256 begins `6d23e776`).
+- **Limits:** the Altirra recordings are not remade from nothing (K-004; the archive holds them); Python is not in the archive; the restore was tried on this machine only; the version number 1.0.0 is my choice; the package must not be published, because the program contains firmware bytes (K-001, Phase XIII).
+- **Your check:** copy `Pac-Man.a52` beside the program in `release/pacman5200-1.0.0/`, start it and play briefly; then approve. After the commit the package and the archive are made again from the committed files; copy that folder under `archive/` (about 400 MB) to another drive.

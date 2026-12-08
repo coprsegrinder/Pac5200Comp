@@ -8,7 +8,7 @@ Everything known to be open, in one place. IDs are never reused (`conventions.md
 | K-001 (D8) | The program contains the bytes of `5200.rom`: it must not be shared | decide before a release |
 | K-002 (G3) | Tried on one machine, one graphics driver, one version of Windows | try on another machine |
 | K-003 | The shaders are GPL-2.0 and are distributed with their sources and licence; what a release of the whole project may contain has not been decided | decide before a release (ADR-0001) |
-| K-004 | `analysis/` (about 2.3 GB, local) holds the inputs of many tests; remaking it from nothing has not been tried, and some recordings need Altirra and a visible window | Step 80 (reproducible build and archive) |
+| K-004 | The recordings from Altirra in `analysis/` (the larger part of about 2.3 GB) have not been remade from nothing; what comes from the ROM alone can be (`building.md` section 6) | keep the archive (`building.md` section 8) and a copy of it on another drive |
 | K-010 | `Screenshots/Part of screen cut off.png` (committed at Step 59) was a picture of the game, against ADR-0001 | **Closed:** deleted at the approval of Step 79 (your decision); it remains in the history of the commits since Step 59 |
 
 ## 2. Differences from the original (none known to be visible in play)

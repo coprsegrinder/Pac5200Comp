@@ -79,6 +79,7 @@ Python, run with `python -I`.
 
 | Purpose | Tools |
 |---|---|
+| Release and preservation | `make_release.py`, `make_archive.py`, `rebuild_analysis.py` |
 | Check and build | `build_port.py`, `build_reconstruction.py`, `check_docs.py`, `check_layers.py`, `check_crt.py`, `mutation_run.py`, `coverage.py`, `verify_rom.py`, `selftest_cc65.py` |
 | Generate source files | `gen_ram.py`, `gen_palette.py`, `gen_dma_patterns.py`, `gen_png_vectors.py`, `gen_disasm.py` with `annotations.py` |
 | Test inputs | `oracle_vectors.py`, `make_test_carts.py` |

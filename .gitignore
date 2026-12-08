@@ -36,3 +36,8 @@ tools/external/
 
 # the program's own saved files (settings, later achievements): per player, never in the repository
 save/
+
+# Release packages and the archive: local only (docs/building.md); a release is published only with explicit approval
+release/*
+!release/.gitkeep
+archive/

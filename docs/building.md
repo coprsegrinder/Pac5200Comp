@@ -80,3 +80,6 @@ python -I tools/make_archive.py --verify <folder>
 python -I tools/make_archive.py --restore <folder> <new folder>
 ```
 One folder with the repository and its history, the two ROMs, `analysis/`, the reconstruction, the downloaded tools, the compiler, the release package, the SHA-256 of every file and restore instructions (`RESTORE.md` inside it). It is private and not in the repository. **Copy it to another drive**: one kept beside the project does not survive the loss of the disk.
+
+## 9. After the closing
+The project folder of the owner keeps only what is not in the repository. To work again, restore the archive into a new folder (section 8, with the `make_archive.py` inside the archive), or clone the repository and copy the ROM files, `analysis/`, `src/reconstruction/` and `tools/external/` into the clone.

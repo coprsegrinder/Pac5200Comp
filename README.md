@@ -4,7 +4,7 @@ The Atari 5200 Pac-Man cartridge, disassembled, documented and re-written in C++
 
 **No game or firmware file is included, in the repository or in the program.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB, the 4-port console's).
 
-**Status:** private project, no release yet. The game is translated and equals the original on the compared runs. For now the program is built from source; both files are read when it starts.
+**Status:** closed on 2026-12-08. The game is translated and equals the original on the compared runs. Private project, no release published; the program is built from source (`docs/building.md`) and reads both files when it starts. What is open or was not checked: `docs/known-issues.md`.
 
 ## Screenshots
 

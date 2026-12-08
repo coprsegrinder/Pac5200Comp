@@ -526,3 +526,5 @@ Record every test. Never delete or edit a past result; add a new row for re-runs
 | T-518 | 2026-12-08 | 83 | A | The same after the repair, the whole run | passes | 251 passed, none failed | Pass | `tools/build_port.py` |
 | T-519 | 2026-12-08 | 83 | A | `make_release.py` on the commit of the repair | passes | 66 of 67 tests; `app_settings` got no output from one run (F-522) | Fail | `tools/make_release.py` |
 | T-520 | 2026-12-08 | 83 | A | `app_settings` eight times; the failing call 400 times | to reproduce it | all pass; not reproduced | Not reproduced | `ctest`, shell loop |
+| T-521 | 2026-12-08 | 83 | A | `make_release.py` from commit 1437304 | passes, two builds equal | passes; `pacman5200.exe` 443d7c93..., zip 1b8c7adb... | Pass | `tools/make_release.py` |
+| T-522 | 2026-12-08 | 83 | A | `make_archive.py`, verified, restored, built and tested with the archived compiler | all files match; tests pass; the same program | 13,454 files match; 67 of 67; same SHA-256 | Pass | `tools/make_archive.py`, `ctest` |

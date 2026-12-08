@@ -1,27 +1,96 @@
-# Pac-Man (Atari 5200) - Decompilation and Native Windows 11 Port
+# Pac-Man (Atari 5200): a native Windows port
 
-Private software-preservation project. Goal: exact reconstruction of the original game, a standalone native
-Windows 11 executable, then optional modernization that never replaces the original behaviour.
+The Atari 5200 Pac-Man cartridge, disassembled, documented and re-written in C++17 as a native Windows program, with optional modern features added around the game.
 
-**Status:** the game is translated and equals the original on the compared runs; the program runs natively with the added features; all 100 stages of the method are carried out. The private repository is `coprsegrinder/Pac5200Comp`; next: the release (ADR-0013). Progress: `docs/progress.md`. **Documentation index: `docs/README.md`.** Building: `docs/building.md`.
+**No game or firmware file is included.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB).
 
-## Layout
-| Path | Purpose | In git? |
+**Status:** private project, no release yet. The game is translated and equals the original on the compared runs. For now the program is built from source, and `5200.rom` is built into it, so a built program must not be shared. The next step makes the program read the file when it starts.
+
+## Modernization features
+
+The game's rules, speed and sounds are the original's. The additions only read the game's state; none of them writes to it. Two are on by default and make it look or sound unlike the console: **FPS Unlocked** and the **Soft** sound filter. Both can be switched off.
+
+### Picture
+- **Borderless fullscreen** (default) or a resizable **window** (F11). The picture keeps its 336 x 240 shape, centred, as large as fits.
+- **FPS Native or Unlocked.** Unlocked draws a picture for every refresh of the display, so Pac-Man and the ghosts glide between the game's steps. Only sprites are smoothed, at a cost of about two frames of lag in their motion. Intermissions always run at the game's own rate.
+- **CRT shaders:** off (default), crt-aperture, zfast-crt-composite or crt-guest-advanced-ntsc. They need OpenGL 4.5; without it the program draws as before.
+
+### Sound
+- **Master volume** (0 to 100 % in steps of 10) and **mute**.
+- **Output filter:** Off (the plain samples), **Soft** (default; removes the audible fold-down of a very high tone) or Warm (a small television speaker).
+
+### Controls
+- Keyboard, Xbox pads, DualShock 4 and DualSense; other pads are shown with the Xbox layout. Pads can be plugged in and out at any time.
+- **Two pads:** one for each player. Whoever starts the game is player 1, and a menu line swaps the pads.
+- **Controls page** showing the keys or buttons of the device you used last, with icons drawn by the program.
+- **Vibration** (Off, Light, Heavy) for a power pellet, a ghost eaten, Pac-Man caught, an extra life and a board cleared.
+- **PlayStation light bar** (Off, Light, Heavy): yellow in play, blue while ghosts are blue, white for a ghost eaten, red when caught.
+- A button still held when the menu closes does nothing until it is let go. Unplugging a pad during a game opens the menu.
+
+### Around the game
+- **Pause menu** (Escape, or the pad's View, Share or Create button): Resume, Graphics Options, Sound, Controls, Achievements, Help, Exit Game.
+- **27 achievements**, two of them hidden: first dot, ghost combos, boards cleared, score and level tiers, a 15-minute game, lifetime totals. Each is announced with a notice, a chime, a pad pulse and a gold light bar. Score and level achievements count only in games started at level 1.
+- **Saved settings** and achievements, in `save/` in the program's own folder. Nothing is written elsewhere. The achievements file is sealed: one edited by hand is put aside.
+
+## Compared with the Atari 8-bit port
+
+[PacAtari8Comp](https://github.com/coprsegrinder/PacAtari8Comp) is the sister port of the Atari 400/800/XL/XE cartridge, and the model for the features above. These are two different cartridges, each translated on its own.
+
+### The original games
+
+| | Atari 5200 (this one) | Atari 8-bit |
 |---|---|---|
-| `Pac-Man.a52` | Original ROM (local only, ignored) | No |
-| `Decompilation steps.txt` | Master methodology (100 stages) | Yes |
-| `docs/` | Plan, decisions (ADRs), findings, step reports, progress | Yes |
-| `analysis/` | Disassembly and analysis output | No (derived, local) |
-| `src/reconstruction/` | Reassemblable source | No (derived, local) |
-| `src/port/` | The game, the hardware models and the program (`docs/source-guide.md`) | Yes |
-| `third-party/` | The CRT shaders (GPL-2.0) | Yes |
-| `tools/` | Scripts that analyse/rebuild from the ROM | Yes |
-| `tests/` | Automated tests and results | Yes |
-| `build/`, `release/` | Outputs | build: No; release: only with approval |
+| Cartridge | 16 KB, with the console's 2 KB firmware | 8 KB, with the computer's operating system |
+| Stick | analogue | digital joystick |
+| Choosing players and level | keypad `*` and `#` | SELECT and OPTION |
+| Starting a game | START | START or the trigger |
+| Pausing | PAUSE | space bar |
 
-## Running the port
-Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder (it takes `Pac-Man.a52` from the current folder when no file is given; `--windowed` starts in a window instead of borderless fullscreen).
+### The ports
 
-Keys: Enter = START, P = PAUSE, Backspace = RESET, 0-9 = keypad, F2 = `*`, F3 = `#`, arrow keys or WASD = stick, F11 = fullscreen or window, Escape = the pause menu: Resume, Graphics Options, Sound, Controls, Achievements, Help, Exit Game. Gamepads: the Controls page shows their buttons.
+| | This port | Atari 8-bit port |
+|---|---|---|
+| Language | C++17 | C99 |
+| Windows layer | SDL2, OpenGL | Win32, WASAPI, XInput and raw HID, OpenGL |
+| What you supply | `Pac-Man.a52` at each start, `5200.rom` when building | the ROM once, chosen on first start |
+| Release | none yet; build from source | ready-made zip |
+| Random numbers | equal to the original's: a small 6502 core runs the cartridge beside the game, for timing only | the port's own model, so a game plays out differently from the console |
+| Picture | 336 x 240; fills the screen or window | 384 x 240; 20 resolutions to choose from |
+| Frame rates | Native or Unlocked (the display's rate) | Native, 75 to 180, or uncapped |
+| Smoothing | sprites only | sprites, and a mixture of the two frames where they differ |
+| Pad buttons | START on Menu/Options, PAUSE on X/Square, RESET held on Y/Triangle, `*` and `#` on the shoulder buttons | fire on A/B, START on Menu/Options, players on View, level on X/Y |
+| Opening the menu with a pad | View, Share or Create | Menu and View together |
+| High score | kept until the program closes, as on the console | saved to a file |
+| Achievements | 27; "Second Helping" takes the place of "Pellet Popper" | 27 |
+| Platforms | Windows only | Windows; the core also builds and tests on Linux |
+| Repository and licence | private; no licence chosen | public; MIT |
 
-See `docs/decisions/ADR-0001-copyright-policy.md` for what is and is not committed.
+## Playing
+
+Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder. It takes `Pac-Man.a52` from the current folder; `--windowed` starts in a window.
+
+| | Keyboard | Pad (Xbox / PlayStation) |
+|---|---|---|
+| Move | arrows, WASD (player 2 with two pads: I J K L) | D-pad, left stick |
+| START | Enter | Menu / Options |
+| PAUSE | P | X / Square |
+| RESET | Backspace | Y / Triangle, held 1 second |
+| `*`: 1 or 2 players | F2 | LB / L1 |
+| `#`: starting level | F3 | RB / R1 |
+| Keypad digits | 0 to 9 | none |
+| Pause menu | Escape | View / Share or Create |
+| Fullscreen or window | F11 | none |
+
+## The repository
+
+| Path | Purpose |
+|---|---|
+| `src/port/` | the game, the hardware models and the program (`docs/source-guide.md`) |
+| `tests/` | automated tests |
+| `tools/` | scripts that analyse, rebuild and package |
+| `docs/` | findings, decisions, step reports; **start at `docs/README.md`** |
+| `third-party/` | the CRT shaders (GPL-2.0) |
+
+The disassembly and everything else derived from the cartridge stays on the owner's machine (`docs/decisions/ADR-0001-copyright-policy.md`).
+
+"Pac-Man" and "Atari" are trademarks of their owners; this project is not affiliated with or endorsed by them.

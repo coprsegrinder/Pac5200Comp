@@ -82,6 +82,52 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 | Platforms | Windows only | Windows; the core also builds and tests on Linux |
 | Repository and licence | private; no licence chosen | public; MIT |
 
+## Compared with the arcade game
+
+[PacArcadeComp](https://github.com/coprsegrinder/PacArcadeComp) is the sister player for the 1980 arcade original. The 5200 cartridge is Atari's own rewrite of that game for a different machine.
+
+### The games themselves
+
+**Shared:** four ghosts, 10 and 50 points for dots and pellets, 200 to 1,600 for ghosts, bonus items worth 100 to 5,000, the same scatter and chase timetable, the same seconds of blue time on boards 1 to 16, and animated intermissions.
+
+| | Atari 5200 (this one) | Arcade |
+|---|---|---|
+| Screen and maze | wide screen, its own maze | upright screen, 224 x 288 |
+| To clear a board | 260 dots and pellets | 244 |
+| Bonus items appear at | 80 and 160 dots | 70 and 170 dots |
+| First ghost in a chase | heads for Pac-Man | the same |
+| Second | aims 24 pixels ahead of Pac-Man | aims four tiles (32 pixels) ahead |
+| Third | mirrors its own position through Pac-Man | mirrors the first ghost's position through a point ahead of Pac-Man |
+| Fourth | chases when far, heads for a random spot when near | chases when more than 8 tiles away, retreats to its corner when near |
+| Blue ghosts | run away from Pac-Man | turn at random |
+| Blue time on board 17 and from 19 on | they stay blue until eaten or the round ends | none |
+| Ghost speed-up | all ghosts, twice, as the dots go | the first ghost only, twice |
+| Leaving the ghost house | on timers | by counting dots eaten, with a timer if none are eaten |
+| Extra life | at 10,000 points | at 10,000, 15,000, 20,000 or never (operator's switch) |
+| Starting choices | 1 or 2 players, starting level | coins; lives and difficulty are operator's switches |
+| Stick | analogue | four-way |
+| Frames a second | 59.92 | 60.61 |
+| Sound chip | POKEY, four voices | three-voice wave generator |
+
+### The ports
+
+| | This port | PacArcadeComp |
+|---|---|---|
+| Save states and rewind | none | eight slots, and rewind |
+| Changing controls | fixed layout | every key can be remapped; the mouse works in menus |
+| Pads | two, one for each player | one |
+| Picture effects | three CRT shaders from the libretro collection | scanlines, shadow mask, glow, curve, four presets, cabinet surrounds |
+| Frame rate | Native or Unlocked | 30 to 144, or unlocked |
+| Sound options | volume, mute, output filter | none |
+| Game settings | the cartridge's own | the arcade's switches, a text file for rule mods, invincibility |
+| Achievements | 27 of its own | the RetroAchievements list for the game |
+| High score | until the program closes | saved |
+| Files are kept in | the program's folder | `%APPDATA%` |
+| Original processor | a 6502 core runs beside the game, for timing only | no processor emulation |
+| You supply | `Pac-Man.a52` and `5200.rom` | `pacman.zip` |
+| Platforms and release | Windows; build from source | Windows download; also builds on Linux |
+| Repository and licence | private; no licence chosen | public; MIT |
+
 ## Playing
 
 Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder. It takes `Pac-Man.a52` from the current folder; `--windowed` starts in a window.

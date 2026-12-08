@@ -11,6 +11,9 @@ function(run_app out_var)
     if(NOT rc EQUAL 0)
         message(FATAL_ERROR "program failed (${rc}): ${err}")
     endif()
+    if(out STREQUAL "") # seen once (K-011): every call here prints the menu's state
+        message(FATAL_ERROR "the program printed nothing (exit ${rc}): ${err}")
+    endif()
     set(${out_var} "${out}" PARENT_SCOPE)
 endfunction()
 

@@ -4,7 +4,7 @@ The Atari 5200 Pac-Man cartridge, disassembled, documented and re-written in C++
 
 **No game or firmware file is included, in the repository or in the program.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB, the 4-port console's).
 
-**Status:** closed on 2026-12-08. The game is translated and equals the original on the compared runs. Private project, no release published; the program is built from source (`docs/building.md`) and reads both files when it starts. What is open or was not checked: `docs/known-issues.md`.
+**Status:** closed on 2026-12-08. The game is translated and equals the original on the compared runs. Public repository, no release published and no licence chosen yet; the program is built from source (`docs/building.md`) and reads both files when it starts. What is open or was not checked: `docs/known-issues.md`.
 
 ## Screenshots
 
@@ -92,7 +92,7 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 | High score | kept until the program closes, as on the console | saved to a file |
 | Achievements | 27; "Second Helping" takes the place of "Pellet Popper" | 27 |
 | Platforms | Windows only | Windows; the core also builds and tests on Linux |
-| Repository and licence | private; no licence chosen | public; MIT |
+| Repository and licence | public; no licence chosen | public; MIT |
 
 ## Compared with the arcade game
 
@@ -138,7 +138,7 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 | Original processor | a 6502 core runs beside the game, for timing only | no processor emulation |
 | You supply | `Pac-Man.a52` and `5200.rom` | `pacman.zip` |
 | Platforms and release | Windows; build from source | Windows download; also builds on Linux |
-| Repository and licence | private; no licence chosen | public; MIT |
+| Repository and licence | public; no licence chosen | public; MIT |
 
 ## Playing
 

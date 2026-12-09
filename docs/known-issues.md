@@ -7,7 +7,7 @@ Everything known to be open, in one place, as the project was closed (Step 85, 2
 |---|---|---|
 | K-001 (D8) | The program contained the bytes of `5200.rom` | **Closed** at Step 82: it reads the file when it starts (ADR-0013) |
 | K-002 (G3) | Tried on one machine, one graphics driver, one version of Windows | accepted as a limit (Step 85) |
-| K-003 | The shaders are GPL-2.0 and are distributed with their sources and licence; what a public release of the whole project may contain has not been decided | the release stays local (Step 85); decide only if the project is ever made public (ADR-0001) |
+| K-003 | The shaders are GPL-2.0 and are distributed with their sources and licence; the repository is public (kept so, 2026-12-09), but no licence has been chosen for the project, and what a release of the whole of it may contain has not been decided | the release stays local (Step 85); decide the licence before publishing a release (ADR-0001) |
 | K-004 | The recordings from Altirra in `analysis/` (the larger part of about 2.3 GB) have not been remade from nothing; what comes from the ROM alone can be (`building.md` section 6) | they and the archive (`building.md` section 8) are on one drive only; a second copy was not made |
 | K-010 | `Screenshots/Part of screen cut off.png` (committed at Step 59) was a picture of the game, against ADR-0001 | **Closed:** deleted at the approval of Step 79 (your decision); taken out of the history too at Step 81 (ADR-0013) |
 

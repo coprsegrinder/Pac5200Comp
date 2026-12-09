@@ -138,7 +138,7 @@ if(SDL2_FOUND)
         set_tests_properties(app_pads_keys PROPERTIES PASS_REGULAR_EXPRESSION "key 0D.*key 0A.*key 0B.*key 0C.*sticks: 1 \\[L\\] 2 \\[L\\].*sticks: 1 \\[\\] 2 \\[\\]")
         add_test(NAME app_pads_holdoff COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 600 --push VPAD_PLUG:xbox,WAIT,VPAD_DOWN:1:back,WAIT,VPAD_UP:1:back,VPAD_AXIS:1:y:30000,WAIT,VPAD_DOWN:1:b,WAIT,SHOW,VPAD_AXIS:1:y:31000,WAIT,SHOW,VPAD_AXIS:1:y:0,WAIT,VPAD_AXIS:1:y:30000,WAIT,SHOW,ESC)
         set_tests_properties(app_pads_holdoff PROPERTIES PASS_REGULAR_EXPRESSION "sticks: 1 \\[\\] 2 \\[\\].*sticks: 1 \\[\\] 2 \\[\\].*sticks: 1 \\[D\\] 2 \\[D\\]")
-        add_test(NAME app_pads_swap COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 600 --push VPAD_PLUG:xbox,VPAD_PLUG:dualsense,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,DOWN,DOWN,ENTER,ESC,ESC,WAIT,VPAD_DOWN:1:dpleft,WAIT,SHOW,ESC)
+        add_test(NAME app_pads_swap COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 600 --push VPAD_PLUG:xbox,VPAD_PLUG:dualsense,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,DOWN,DOWN,DOWN,ENTER,ESC,ESC,WAIT,VPAD_DOWN:1:dpleft,WAIT,SHOW,ESC)
         set_tests_properties(app_pads_swap PROPERTIES PASS_REGULAR_EXPRESSION "pads swapped: 1 DUALSENSE 2 XBOX PAD.*sticks: 1 \\[\\] 2 \\[L\\]")
         # whoever presses START is player 1: here the second pad plugged in, which then moves player 1 (the WAITs: the
         # game ignores a key pressed as soon as the title menu appears)

@@ -49,3 +49,7 @@ Any key: the keyboard. A pad's button, or a stick pushed past the dead zone (12,
 
 ## Limits
 The automatic tests use SDL's virtual pads, which carry the makers' identification numbers but are not the real devices; the user's test with their pads passed (2026-12-03, before the swap and the pause on unplugging). The icons are 11 pixels high in the 336 x 240 picture, drawn from rectangles and discs, not the makers' artwork.
+
+## Standard layout (2026-12-09, the same in all five ports)
+
+Top to bottom: the device row (Left/Right browse Keyboard, Xbox, PlayStation), the bindings of that device, CHANGE BINDINGS directly under them, then Vibration, Light bar and (two pads) Swap pads, and Back last. While a pad is shown CHANGE BINDINGS is greyed with "KEYBOARD ONLY" (a pad's buttons are fixed here); the selection skips it.

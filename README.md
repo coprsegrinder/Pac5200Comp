@@ -152,7 +152,7 @@ Build as `docs/building.md` says, then start `pacman5200.exe` in the main folder
 
 | | Keyboard | Pad (Xbox / PlayStation) |
 |---|---|---|
-| Move | arrows, WASD (both players; Controls > Change keys changes any key) | D-pad, left stick |
+| Move | arrows, WASD (both players; Controls > Change bindings changes any key) | D-pad, left stick |
 | START | Enter | Menu / Options |
 | PAUSE | P | X / Square |
 | RESET | Backspace | Y / Triangle, held 1 second |

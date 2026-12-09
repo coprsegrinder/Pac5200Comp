@@ -290,6 +290,9 @@ class Menu {
                 }
                 at = (at + (command == Command::kRight ? 1 : kViewedDevices - 1)) % kViewedDevices;
                 view_ = kViewed[at];
+                if (!offered(selected_)) {
+                    selected_ = 0;
+                }
             }
             break;
         case Page::kKeys: // 0 to 8: an action; 9: reset the keys; 10: back
@@ -470,27 +473,31 @@ class Menu {
             }
             static const char *levels[3] = {"OFF", "LIGHT", "HEAVY"};
             if (rumble_) {
-                centred(174, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
+                centred(184, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
                         selected_ == kVibrationItem ? kSelected : kText);
             } else {
-                centred(174, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
+                centred(184, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
             }
             if (light_) {
-                centred(184, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
+                centred(194, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
                         selected_ == kLightItem ? kSelected : kText);
             } else {
-                centred(184, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
+                centred(194, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
             }
             if (pads_ >= 2) {
-                centred(194, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
+                centred(204, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
                         selected_ == kSwapItem ? kSelected : kText);
             } else {
-                centred(194, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
+                centred(204, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
             }
-            centred(204, selected_ == kKeysItem ? "> CHANGE KEYS <" : "CHANGE KEYS", 1,
-                    selected_ == kKeysItem ? kSelected : kText);
+            if (shown == Device::kKeyboard) {
+                centred(174, selected_ == kKeysItem ? "> CHANGE BINDINGS <" : "CHANGE BINDINGS", 1,
+                        selected_ == kKeysItem ? kSelected : kText);
+            } else {
+                centred(174, "CHANGE BINDINGS: KEYBOARD ONLY", 1, kGrey);
+            }
             centred(h - 24,
-                    selected_ == kKeysItem ? "ENTER: CHANGE KEYS  UP/DOWN: CHOOSE  ESC: BACK"
+                    selected_ == kKeysItem ? "ENTER: CHANGE BINDINGS  UP/DOWN: CHOOSE  ESC: BACK"
                     : selected_ == kVibrationItem || selected_ == kLightItem
                         ? "LEFT/RIGHT: CHANGE  UP/DOWN: CHOOSE  ESC: BACK"
                                                       : "UP/DOWN: SETTINGS  LEFT/RIGHT: DEVICES  ESC: BACK",
@@ -515,7 +522,7 @@ class Menu {
             break;
         }
         case Page::kKeys: {
-            centred(20, "CHANGE KEYS", 2, kTitle);
+            centred(20, "CHANGE BINDINGS", 2, kTitle);
             centred(38, "TWO KEYS FOR EACH ACTION", 1, kDim);
             for (std::size_t a = 0; a < kKeyActions; ++a) {
                 const int y = 52 + static_cast<int>(a) * 12;
@@ -650,11 +657,12 @@ class Menu {
     }
     static constexpr std::size_t kGraphicsItems = 5;
     static constexpr std::size_t kSoundItems = 4;
-    static constexpr std::size_t kControlsItems = 5, kVibrationItem = 1, kLightItem = 2, kSwapItem = 3, kKeysItem = 4;
+    static constexpr std::size_t kControlsItems = 5, kKeysItem = 1, kVibrationItem = 2, kLightItem = 3, kSwapItem = 4;
     static constexpr std::size_t kKeysItems = kKeyActions + 2;
     bool offered(std::size_t item) const {
         return item == 0 || (item == kVibrationItem && rumble_) || (item == kLightItem && light_) ||
-               (item == kSwapItem && pads_ >= 2) || item == kKeysItem;
+               (item == kSwapItem && pads_ >= 2) ||
+               (item == kKeysItem && layout_of(view_) == Device::kKeyboard); // (a pad's buttons are fixed)
     }
     static constexpr Device kViewed[kViewedDevices] = {Device::kKeyboard, Device::kXbox, Device::kDualShock4,
                                                        Device::kDualSense};

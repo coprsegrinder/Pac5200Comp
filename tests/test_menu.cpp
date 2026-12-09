@@ -324,8 +324,8 @@ PM_TEST(the_controls_page_swaps_the_pads_only_when_there_are_two) {
     Menu menu;
     menu.show(Menu::Page::kControls);
     menu.set_pads(1, 0);
-    menu.handle(Command::kDown); // one pad: only the Change keys row to choose
-    PM_CHECK(menu.selected() == 4);
+    menu.handle(Command::kDown); // one pad, the keyboard shown: only the Change bindings row to choose
+    PM_CHECK(menu.selected() == 1);
     menu.handle(Command::kUp);
     PM_CHECK(menu.selected() == 0);
     PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain);
@@ -335,8 +335,7 @@ PM_TEST(the_controls_page_swaps_the_pads_only_when_there_are_two) {
     PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain); // Enter goes back as before
     menu.show(Menu::Page::kControls);
     menu.handle(Command::kUp);
-    menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 3 && picture(menu) != plain);
+    PM_CHECK(menu.selected() == 4 && picture(menu) != plain);
     PM_CHECK(menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kControls); // stays on the page
     menu.set_pads(1, 0);                                                                       // a pad is unplugged
     PM_CHECK(menu.selected() == 0 && !menu.handle(Command::kSelect).swap_pads);
@@ -348,14 +347,15 @@ PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
     menu.show(Menu::Page::kControls);
     menu.set_pads(1, 0, false);
     menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 4); // only the Change keys row
+    PM_CHECK(menu.selected() == 1); // only the Change bindings row
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
     const std::vector<std::uint32_t> without = picture(menu);
     menu.set_pads(1, 0, true);
     PM_CHECK(picture(menu) != without);
     menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 1);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 2);
     const pm::app::Device shown = menu.view();
     menu.handle(Command::kRight); // heavy -> off, and the page does not turn to another device
     PM_CHECK(menu.vibration() == 0 && menu.view() == shown);
@@ -366,15 +366,12 @@ PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
     PM_CHECK(menu.vibration() == 2);
     menu.set_pads(2, 0, true); // vibration and swap, round
     menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 3);
-    menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 4);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
     menu.handle(Command::kUp);
     menu.handle(Command::kUp);
-    menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 1);
+    PM_CHECK(menu.selected() == 2);
     menu.set_pads(0, -1, false); // unplugged
     PM_CHECK(menu.selected() == 0 && menu.vibration() == 2);
     menu.handle(Command::kBack);
@@ -388,8 +385,8 @@ PM_TEST(the_change_keys_page_binds_two_keys_for_each_action) {
     Menu menu;
     PM_CHECK(menu.keys() == pm::app::default_keys());
     menu.show(Menu::Page::kControls);
-    menu.handle(Command::kUp); // the last row of the Controls page
-    PM_CHECK(menu.selected() == 4);
+    menu.handle(Command::kUp); // the Change bindings row (the keyboard is shown)
+    PM_CHECK(menu.selected() == 1);
     PM_CHECK(menu.handle(Command::kSelect).keys_changed == false && menu.page() == Menu::Page::kKeys && menu.selected() == 0);
     PM_CHECK(menu.key_slot() == 0 && !menu.capturing());
     menu.handle(Command::kRight);
@@ -417,7 +414,7 @@ PM_TEST(the_change_keys_page_binds_two_keys_for_each_action) {
     PM_CHECK(menu.handle(Command::kSelect).keys_changed && menu.keys() == pm::app::default_keys());
     menu.handle(Command::kDown);
     menu.handle(Command::kSelect); // back
-    PM_CHECK(menu.page() == Menu::Page::kControls && menu.selected() == 4);
+    PM_CHECK(menu.page() == Menu::Page::kControls && menu.selected() == 1);
     menu.show(Menu::Page::kKeys);
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kControls);
@@ -450,14 +447,12 @@ PM_TEST(the_light_bar_setting_is_on_the_controls_page_when_a_pad_has_a_light) {
     menu.set_pads(1, 0, true, false);
     menu.handle(Command::kDown);
     menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 4); // the vibration and the Change keys row to choose
+    PM_CHECK(menu.selected() == 2); // the vibration row to choose
     const std::vector<std::uint32_t> without = picture(menu);
     menu.set_pads(1, 0, true, true);
     PM_CHECK(picture(menu) != without);
     menu.handle(Command::kDown);
-    menu.handle(Command::kDown);
-    menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 2);
+    PM_CHECK(menu.selected() == 3);
     menu.handle(Command::kRight); // on -> off
     PM_CHECK(menu.light_bar() == 0 && menu.vibration() == 2);
     menu.handle(Command::kSelect);

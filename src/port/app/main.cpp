@@ -1129,6 +1129,13 @@ int main(int argc, char **argv) {
         if (outcome.exit) {
             running = false;
         }
+        if (outcome.new_game) { // the console's Reset: the firmware runs again and the game starts over at its title screen (settings and achievements stay)
+            machine.power_on();
+            pending_key = pm::hw::kNoKey;
+            if (!options.push_keys.empty()) {
+                std::printf("new game: the machine starts again%c", 10);
+            }
+        }
         if (outcome.resume) {
             SDL_ShowCursor(menu.borderless() ? SDL_DISABLE : SDL_ENABLE); // nothing is clicked in the game: no pointer over the full screen
             pads.hold_off(); // what is held now does not reach the game until it is let go

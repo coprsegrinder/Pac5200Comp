@@ -26,6 +26,7 @@ struct Outcome {
     bool display_changed = false; // `Menu::borderless()` changed: apply it to the window
     bool swap_pads = false;       // exchange player 1's and player 2's pads
     bool keys_changed = false;    // `Menu::keys()` changed: remember them
+    bool new_game = false;        // close the menu and start the game over, at the title screen
 };
 
 // The day (of this computer's clock) of a time in seconds since 1970, as YYYY-MM-DD.
@@ -179,28 +180,31 @@ class Menu {
                     out.resume = true;
                     open_ = false;
                     break;
-                case 1:
+                case 1: // asks first; the safe answer is marked
+                    ask(Ask::kNewGame);
+                    break;
+                case 2:
                     page_ = Page::kGraphics;
                     selected_ = 0;
                     break;
-                case 2:
+                case 3:
                     page_ = Page::kSound;
                     selected_ = 0;
                     break;
-                case 3:
+                case 4:
                     page_ = Page::kControls;
                     selected_ = 0;
                     view_ = device_; // the page starts with the device in use
                     break;
-                case 4:
+                case 5:
                     page_ = Page::kAchievementList;
                     selected_ = 0;
                     break;
-                case 5:
+                case 6:
                     page_ = Page::kTips;
                     selected_ = 0;
                     break;
-                case 6: // asks first; the safe answer is marked
+                case 7: // asks first; the safe answer is marked
                     ask(Ask::kRestore);
                     break;
                 default:
@@ -216,7 +220,7 @@ class Menu {
                 selected_ = (selected_ + 1) % kGraphicsItems;
             } else if (command == Command::kBack) {
                 page_ = Page::kMain;
-                selected_ = 1;
+                selected_ = 2;
             } else if (selected_ == 0 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 borderless_ = !borderless_;
@@ -234,7 +238,7 @@ class Menu {
                 focus_pause_ = !focus_pause_;
             } else if (selected_ == 4 && command == Command::kSelect) {
                 page_ = Page::kMain;
-                selected_ = 1;
+                selected_ = 2;
             }
             break;
         case Page::kSound:
@@ -244,7 +248,7 @@ class Menu {
                 selected_ = (selected_ + 1) % kSoundItems;
             } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 3)) {
                 page_ = Page::kMain;
-                selected_ = 2;
+                selected_ = 3;
             } else if (selected_ == 0) { // the volume stops at both ends; Enter does nothing
                 if (command == Command::kLeft && volume_ > 0) {
                     --volume_;
@@ -282,7 +286,7 @@ class Menu {
                 note_.clear();
             } else if (command == Command::kBack || (command == Command::kSelect && selected_ == kBackItem)) {
                 page_ = Page::kMain;
-                selected_ = 3;
+                selected_ = 4;
             } else if (command == Command::kLeft || command == Command::kRight || command == Command::kSelect) { // the other devices, round and round
                 std::size_t at = 0;
                 for (std::size_t i = 0; i < kViewedDevices; ++i) {
@@ -317,7 +321,7 @@ class Menu {
         case Page::kTips:
             if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
-                selected_ = 5;
+                selected_ = 6;
             }
             break;
         case Page::kConfirm: // 0 is NO (where the page starts), 1 is YES; any direction changes the answer
@@ -326,14 +330,18 @@ class Menu {
                 selected_ = 1 - selected_;
             } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 0)) {
                 page_ = Page::kMain;
-                selected_ = ask_ == Ask::kRestore ? 6 : 7;
+                selected_ = ask_ == Ask::kNewGame ? 1 : ask_ == Ask::kRestore ? 7 : 8;
             } else if (ask_ == Ask::kQuit) {
                 out.exit = true;
+            } else if (ask_ == Ask::kNewGame) {
+                out.new_game = true;
+                out.resume = true;
+                open_ = false;
             } else {
                 restore_defaults();
                 out.display_changed = true; // the window may change between borderless and windowed
                 page_ = Page::kMain;
-                selected_ = 6;
+                selected_ = 7;
             }
             break;
         case Page::kAchievementList: // up and down: one entry, round; left and right: a page
@@ -350,7 +358,7 @@ class Menu {
                 selected_ = to < kAchievementCount ? to : kAchievementCount - 1;
             } else {
                 page_ = Page::kMain;
-                selected_ = 4;
+                selected_ = 5;
             }
             break;
         }
@@ -374,7 +382,8 @@ class Menu {
         switch (page_) {
         case Page::kMain:
             for (std::size_t i = 0; i < kMainItems; ++i) {
-                if (band(68 + static_cast<int>(i) * 17, 2)) {
+                const int top = kMainTop + static_cast<int>(i) * kMainStep;
+                if (y >= top - 1 && y < top + kMainStep - 1) {
                     return static_cast<int>(i);
                 }
             }
@@ -491,15 +500,15 @@ class Menu {
         };
         switch (page_) {
         case Page::kMain: {
-            centred(26, "PAC-MAN", 3, kTitle);
-            centred(52, "PAUSED", 2, kText);
-            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND",
+            centred(14, "PAC-MAN", 2, kTitle);
+            centred(32, "PAUSED", 2, kText);
+            static const char *items[kMainItems] = {"RESUME", "NEW GAME", "GRAPHICS OPTIONS", "SOUND",
                                                     "CONTROLS", "ACHIEVEMENTS", "HELP", "RESTORE DEFAULTS",
                                                     "QUIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
-                centred(68 + static_cast<int>(i) * 17, items[i], 2, i == selected_ ? kSelected : kText);
+                centred(kMainTop + static_cast<int>(i) * kMainStep, items[i], 2, i == selected_ ? kSelected : kText);
                 if (i == selected_) {
-                    canvas.text(32, 68 + static_cast<int>(i) * 17, ">", 2, kSelected);
+                    canvas.text(32, kMainTop + static_cast<int>(i) * kMainStep, ">", 2, kSelected);
                 }
             }
             centred(h - 36, "UP/DOWN CHOOSE   ENTER SELECT   ESC RESUME", 1, kDim);
@@ -623,8 +632,12 @@ class Menu {
         }
         case Page::kConfirm: {
             const bool quit = ask_ == Ask::kQuit;
-            centred(26, quit ? "QUIT GAME?" : "RESTORE DEFAULTS?", 2, kTitle);
-            if (quit) {
+            centred(26, quit ? "QUIT GAME?" : ask_ == Ask::kNewGame ? "NEW GAME?" : "RESTORE DEFAULTS?", 2, kTitle);
+            if (ask_ == Ask::kNewGame) {
+                centred(62, "THE GAME IN PROGRESS IS LOST.", 1, kText);
+                centred(74, "YOUR ACHIEVEMENTS ARE KEPT.", 1, kDim);
+                centred(86, "THE TITLE SCREEN COMES FIRST.", 1, kDim);
+            } else if (quit) {
                 centred(62, "THE GAME IN PROGRESS IS LOST.", 1, kText);
                 centred(74, "YOUR SETTINGS AND ACHIEVEMENTS ARE ALREADY SAVED.", 1, kDim);
             } else {
@@ -734,8 +747,9 @@ class Menu {
     }
 
   private:
-    static constexpr std::size_t kMainItems = 8;
-    enum class Ask : std::uint8_t { kQuit, kRestore };
+    static constexpr std::size_t kMainItems = 9;
+    static constexpr int kMainTop = 52, kMainStep = 16; // the rows of the main page: where the first is, and the distance between them
+    enum class Ask : std::uint8_t { kQuit, kRestore, kNewGame };
     // The question page: it starts on NO, so that Enter twice never does it by accident.
     void ask(Ask what) {
         ask_ = what;

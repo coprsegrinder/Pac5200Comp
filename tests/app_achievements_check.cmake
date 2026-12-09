@@ -63,7 +63,7 @@ endif()
 # the menu's Achievements page shows what was read (no game is started: nothing is added to it)
 math(EXPR thrice "${first} * 3")
 execute_process(COMMAND ${EXE} ${ROM} --headless --mute --frames 30 --achievements ${PMA}
-                        --push ESC,DOWN,DOWN,DOWN,DOWN,ENTER OUTPUT_VARIABLE o)
+                        --push ESC,DOWN,DOWN,DOWN,DOWN,DOWN,ENTER OUTPUT_VARIABLE o)
 expect("${o}" "achievements page: 1 earned, ${thrice} dots" "the page")
 
 # 3. a file that is not sealed is put aside as it is, and the achievements start again

@@ -53,14 +53,14 @@ std::vector<Picture> all_pictures() {
         }
     };
     // the main page, each item chosen
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < 9; ++i) {
         Menu m;
         m.open();
         down(m, i);
         menu_picture("main item " + std::to_string(i), m);
     }
-    // the question pages (Exit Game and Restore Defaults), each answer chosen
-    for (int item = 6; item < 8; ++item) {
+    // the question pages (New Game, Restore Defaults and Exit Game), each answer chosen
+    for (const int item : {1, 7, 8}) {
         for (int answer = 0; answer < 2; ++answer) {
             Menu m;
             m.open();

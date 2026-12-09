@@ -41,7 +41,7 @@ The game's rules, speed and sounds are the original's. The additions only read t
 
 ### Around the game
 - **Mouse in the menu:** move over an item to mark it, left button = Enter (on a value the half of the row is Left or Right), right button = Esc, wheel = Up/Down.
-- **Pause menu** (Escape, or the pad's View, Share or Create button): Resume, Graphics Options, Sound, Controls, Achievements, Help, Restore Defaults, Exit Game. Both of the last two ask first (the safe answer, No, is marked).
+- **Pause menu** (Escape, or the pad's View, Share or Create button): Resume, New Game, Graphics Options, Sound, Controls, Achievements, Help, Restore Defaults, Quit Game. New Game (the console's Reset: back to the title screen; achievements and settings stay) and the last two ask first (the safe answer, No, is marked).
 - **27 achievements**, two of them hidden: first dot, ghost combos, boards cleared, score and level tiers, a 15-minute game, lifetime totals. Each is announced with a notice, a chime, a pad pulse and a gold light bar. Score and level achievements count only in games started at level 1.
 - **Saved settings** and achievements, in `save/` in the program's own folder. Nothing is written elsewhere. The achievements file is sealed: one edited by hand is put aside.
 

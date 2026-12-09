@@ -58,3 +58,5 @@ Menu standard (2026-12-09): the main menu reads Resume, Graphics Options, Sound,
 
 ## The mouse in the menu (C7)
 Moving the pointer over an item marks it; the left button does what Enter does (on a row that holds a value, such as the display mode, the volume or the Device row, the left half of the row is Left and the right half is Right); the right button goes back, as Esc; the wheel moves the mark. On the Change bindings page the column that is clicked chooses which of the two keys is meant. A click while the program waits for a key cancels the wait; on the Help page it goes back. The pointer is shown over the full screen while the menu is open. `Menu::item_at` holds the rows' places (the same numbers as `Menu::draw`); `window_to_picture` in `picture_fit.hpp` finds the picture's pixel under the pointer, also on a scaled screen.
+
+New Game (2026-12-10): the second row of the main menu in every port, labelled NEW GAME. It asks first (NO is chosen); YES starts the machine again at the title screen (the console's Reset). Achievements and settings stay.

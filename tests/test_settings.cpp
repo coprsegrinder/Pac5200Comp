@@ -214,15 +214,21 @@ PM_TEST(the_vibration_is_kept_as_off_light_or_heavy) {
     PM_CHECK(pm::app::parse_settings(" Vibration = LIGHT ", x).vibration && x.vibration == 1);
 }
 
-PM_TEST(the_light_bar_is_kept_as_off_light_or_heavy) {
+PM_TEST(the_light_bar_is_kept_as_off_or_on) {
     pm::app::Settings s;
     PM_CHECK(s.light_bar == 2);
-    for (int level = 0; level < 3; ++level) {
+    for (int level = 0; level <= 2; level += 2) { // off, on
         s.light_bar = level;
         pm::app::Settings back;
-        back.light_bar = (level + 1) % 3;
+        back.light_bar = 2 - level;
         PM_CHECK(pm::app::parse_settings(pm::app::format_settings(s), back).light_bar && back.light_bar == level);
     }
+    PM_CHECK(pm::app::format_settings(s).find("light_bar=on") != std::string::npos);
+    pm::app::Settings old; // the words of earlier versions mean on
+    old.light_bar = 0;
+    PM_CHECK(pm::app::parse_settings("light_bar=light", old).light_bar && old.light_bar == 2);
+    old.light_bar = 0;
+    PM_CHECK(pm::app::parse_settings("light_bar=heavy", old).light_bar && old.light_bar == 2);
     pm::app::Settings x;
     PM_CHECK(!pm::app::parse_settings("light_bar=red", x).light_bar && x.light_bar == 2);
 }

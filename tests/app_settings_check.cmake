@@ -168,7 +168,7 @@ endif()
 message(STATUS "app output filter: peak ${p_off} off, ${p_soft} soft, ${p_warm} warm")
 
 # 13. the vibration (Step 66): changed on the Controls page with a pad that can rumble (Escape, Down x3, Enter = the page;
-#     Down = Vibration; Enter = the next level: heavy -> off), written, and read again
+#     Down = Vibration; Enter = the on -> off), written, and read again
 file(WRITE ${INI} "volume=100\n")
 run_app(o --push VPAD_PLUG:xbox,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,ENTER)
 file(READ ${INI} written)
@@ -181,7 +181,7 @@ expect("${written}" "vibration=heavy" "vibration read: light, then the next")
 message(STATUS "app vibration: all checks passed")
 
 # 14. the light bar (Step 67): changed on the Controls page with a PlayStation pad (Down, Down = Light Bar; Enter = the
-#     next level: heavy -> off), the light goes out at once, written, and read again
+#     on -> off), the light goes out at once, written, and read again
 file(WRITE ${INI} "volume=100\n")
 run_app(o --push VPAD_PLUG:dualsense,WAIT,ESC,DOWN,DOWN,DOWN,ENTER,DOWN,DOWN,ENTER,WAIT)
 expect("${o}" "light pad 1: 70 55 0.*light pad 1: 0 0 0" "the light follows the setting")

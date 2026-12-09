@@ -36,7 +36,7 @@ The game's rules, speed and sounds are the original's. The additions only read t
 - **Two pads:** one for each player. Whoever starts the game is player 1, and a menu line swaps the pads.
 - **Controls page** showing the keys or buttons of the device you used last, with icons drawn by the program.
 - **Vibration** (Off, Light, Heavy) for a power pellet, a ghost eaten, Pac-Man caught, an extra life and a board cleared.
-- **PlayStation light bar** (Off, Light, Heavy): yellow in play, blue while ghosts are blue, white for a ghost eaten, red when caught.
+- **PlayStation light bar** (Off, On): yellow in play, blue while ghosts are blue, white for a ghost eaten, red when caught.
 - A button still held when the menu closes does nothing until it is let go. Unplugging a pad during a game opens the menu.
 
 ### Around the game

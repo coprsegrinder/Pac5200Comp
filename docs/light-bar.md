@@ -3,7 +3,7 @@
 **Asked for:** Modernization plan, Step 67 (after the reference's `docs/71`). The light bar of a DualShock 4 or DualSense follows the game.
 
 ## The setting
-Controls page, under Vibration: **Light Bar: Off / Light / Heavy**. The default is **Heavy** (your decision); Light is 35 % of the brightness; Off keeps the light dark. It is greyed when no connected pad has a light bar (an Xbox pad has none). A change is seen on the pad at once. Kept in `save/settings.ini` (`light_bar=off|light|heavy`).
+Controls page, under Vibration: **Light Bar: Off / On**. The default is **On** (the full brightness); Off keeps the light dark. (Earlier versions had Off / Light / Heavy; an old settings file still loads: light and heavy mean On.) It is greyed when no connected pad has a light bar (an Xbox pad has none). A change is seen on the pad at once. Kept in `save/settings.ini` (`light_bar=off|on`).
 
 ## The colours (red, green, blue at Heavy)
 | When | Colour |

@@ -96,7 +96,7 @@ PM_TEST(restore_defaults_asks_then_puts_every_setting_back_and_keeps_what_the_pr
     menu.set_crt(2);
     menu.set_filter(0);
     menu.set_vibration(0);
-    menu.set_light_bar(1);
+    menu.set_light_bar(0);
     menu.set_focus_pause(false);
     menu.set_borderless(false);
     menu.set_unlocked(false);
@@ -387,10 +387,10 @@ PM_TEST(the_light_bar_setting_is_on_the_controls_page_when_a_pad_has_a_light) {
     menu.handle(Command::kDown);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 2);
-    menu.handle(Command::kRight); // heavy -> off
+    menu.handle(Command::kRight); // on -> off
     PM_CHECK(menu.light_bar() == 0 && menu.vibration() == 2);
     menu.handle(Command::kSelect);
-    PM_CHECK(menu.light_bar() == 1);
+    PM_CHECK(menu.light_bar() == 2);
     menu.handle(Command::kLeft);
     PM_CHECK(menu.light_bar() == 0 && menu.page() == Menu::Page::kControls);
     menu.set_pads(1, 0, true, false); // unplugged: an Xbox pad is left

@@ -14,7 +14,7 @@ The plan (`modernization-plan.md`) and the steps' reports (`step-reports/step-06
 | Controls page for the device in use | Controls | - | - | `controls-page.md` |
 | Pads: the whole keypad, a second pad is player 2, hot-plug | pads | - | - | `controls-page.md` |
 | Rumble: off / light / heavy | Controls (a pad that can) | heavy | `vibration` | `vibration.md` |
-| Light bar: off / light / heavy | Controls (a PlayStation pad) | heavy | `light_bar` | `light-bar.md` |
+| Light bar: off / on | Controls (a PlayStation pad) | heavy | `light_bar` | `light-bar.md` |
 | Pause when the window is left: on / off | Graphics Options | on | `pause_on_focus_loss` | `saved-settings.md` |
 | Window position and size remembered | automatic | on | `window_x` and others | `saved-settings.md` |
 | 27 achievements, notice, chime, pad pulse, gold light bar | Achievements | - | `save/achievements.pma` (sealed) | `achievements.md` |

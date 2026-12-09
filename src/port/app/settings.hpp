@@ -18,7 +18,7 @@ struct Settings {
     int filter = 1;    // output filter: 0 off, 1 soft (the default), 2 warm
     int crt = 0;       // CRT shader (Step 75): 0 off (the default), 1 aperture, 2 zfast, 3 guest advanced
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
-    int light_bar = 2; // a PlayStation pad's light bar: 0 off, 1 light, 2 heavy (the default)
+    int light_bar = 2; // a PlayStation pad's light bar: 0 off, 2 on (the default; the full brightness)
     bool pause_on_focus_loss = true; // leaving the window during a game opens the menu
     // Where the window was when it was last a window (position and size of its inside, screen pixels).
     bool window_known = false;
@@ -146,8 +146,8 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 given.vibration = true;
             }
         } else if (key == "light_bar") {
-            if (value == "off" || value == "light" || value == "heavy") {
-                settings.light_bar = value == "off" ? 0 : value == "light" ? 1 : 2;
+            if (value == "off" || value == "on" || value == "light" || value == "heavy") { // light, heavy: files of earlier versions
+                settings.light_bar = value == "off" ? 0 : 2;
                 given.light_bar = true;
             }
         } else if (key == "pause_on_focus_loss") {
@@ -197,9 +197,7 @@ inline std::string format_settings(const Settings &settings) {
             : settings.vibration == 1 ? "light"
                                       : "heavy") +
            "\n" + "light_bar=" +
-           (settings.light_bar == 0   ? "off"
-            : settings.light_bar == 1 ? "light"
-                                      : "heavy") +
+           (settings.light_bar == 0 ? "off" : "on") +
            "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n" + window;
 }
 

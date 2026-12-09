@@ -100,7 +100,7 @@ constexpr int kLightGoldFrames = 90; // 1.5 s
 constexpr int kLightGoldBlink = 8;   // frames of each of the two
 constexpr int kLightBarPercent = 35; // "light": this much of the brightness
 
-// The Light Bar setting (0 off, 1 light, 2 heavy) applied to a colour.
+// The Light Bar setting (0 off, 2 on; 1 only from a caller that wants a dimmer bar) applied to a colour.
 inline Colour at_level(Colour c, int level) {
     const int percent = level <= 0 ? 0 : level == 1 ? kLightBarPercent : 100;
     return {static_cast<std::uint8_t>(c.r * percent / 100), static_cast<std::uint8_t>(c.g * percent / 100),

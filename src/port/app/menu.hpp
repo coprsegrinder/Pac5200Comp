@@ -77,9 +77,9 @@ class Menu {
     // The pads' rumble: 0 off, 1 light, 2 heavy (the default).
     int vibration() const { return vibration_; }
     void set_vibration(int level) { vibration_ = level < 0 ? 0 : level > 2 ? 2 : level; }
-    // The light bar of a PlayStation pad: 0 off, 1 light, 2 heavy (the default).
+    // The light bar of a PlayStation pad: 0 off, 2 on (the default).
     int light_bar() const { return light_bar_; }
-    void set_light_bar(int level) { light_bar_ = level < 0 ? 0 : level > 2 ? 2 : level; }
+    void set_light_bar(int level) { light_bar_ = level <= 0 ? 0 : 2; }
     // The program tells how many pads are connected, the place (0 or 1) of the one pressed last (-1 for none) and
     // whether one of them can rumble or has a light bar: the Controls page offers those settings and to swap two pads,
     // and says which player's the pressed pad is.
@@ -235,7 +235,7 @@ class Menu {
             } else if (selected_ == kVibrationItem && command != Command::kBack) { // off, light, heavy, round
                 vibration_ = (vibration_ + (command == Command::kLeft ? 2 : 1)) % 3;
             } else if (selected_ == kLightItem && command != Command::kBack) {
-                light_bar_ = (light_bar_ + (command == Command::kLeft ? 2 : 1)) % 3;
+                light_bar_ = light_bar_ == 0 ? 2 : 0; // off, on
             } else if (command == Command::kSelect && selected_ == kSwapItem) {
                 out.swap_pads = true;
             } else if (command == Command::kBack || command == Command::kSelect) {
@@ -410,7 +410,7 @@ class Menu {
                 centred(176, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
             }
             if (light_) {
-                centred(188, std::string("LIGHT BAR: < ") + levels[light_bar_] + " >", 1,
+                centred(188, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
                         selected_ == kLightItem ? kSelected : kText);
             } else {
                 centred(188, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
@@ -579,7 +579,7 @@ class Menu {
     bool rumble_ = false;               // a connected pad can rumble
     int vibration_ = 2;                 // heavy
     bool light_ = false;                // a connected pad has a light bar
-    int light_bar_ = 2;                 // heavy
+    int light_bar_ = 2;                 // on
     bool focus_pause_ = true;
     AchievementProgress achievements_;
     bool achievements_unsaved_ = false;

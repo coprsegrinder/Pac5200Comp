@@ -2,7 +2,7 @@
 
 The Atari 5200 Pac-Man cartridge, disassembled, documented and re-written in C++17 as a native Windows program, with optional modern features added around the game.
 
-**No game or firmware file is included, in the repository or in the program.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB, the 4-port console's).
+**No game or firmware file is included, in the repository or in the program.** You need your own cartridge image, `Pac-Man.a52` (16 KB), and your own console firmware, `5200.rom` (2 KB, the 4-port console's). If either is not beside the program, the program asks for it in an Open window on the first start (Windows) and keeps a copy beside itself; the Open window is not covered by the automatic tests.
 
 **Status:** closed on 2026-12-08. The game is translated and equals the original on the compared runs. Private project, no release published; the program is built from source (`docs/building.md`) and reads both files when it starts. What is open or was not checked: `docs/known-issues.md`.
 
@@ -81,7 +81,7 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 |---|---|---|
 | Language | C++17 | C99 |
 | Windows layer | SDL2, OpenGL | Win32, WASAPI, XInput and raw HID, OpenGL |
-| What you supply | `Pac-Man.a52` and `5200.rom`, read at each start | the ROM once, chosen on first start |
+| What you supply | `Pac-Man.a52` and `5200.rom`, read at each start; asked for in an Open window when missing | the ROM once, chosen on first start |
 | Release | none yet; build from source | ready-made zip |
 | Random numbers | equal to the original's: a small 6502 core runs the cartridge beside the game, for timing only | the port's own model, so a game plays out differently from the console |
 | Picture | 336 x 240; fills the screen or window | 384 x 240; 20 resolutions to choose from |

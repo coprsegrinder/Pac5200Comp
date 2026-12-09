@@ -33,6 +33,7 @@
 
 #include "achievement_file.hpp"
 #include "achievements.hpp"
+#include "file_chooser.hpp"
 #include "haptics.hpp"
 #include "menu.hpp"
 #include "pads.hpp"
@@ -122,6 +123,47 @@ int refuse(const Options &o, const std::string &path, const char *why) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pac-Man (Atari 5200)", text.c_str(), nullptr);
     }
     return 1;
+}
+
+// Reads the file at `path` and checks it with `valid`. When it is missing or wrong (and a window is allowed), the player is
+// asked for the right file in the system's Open window, again if the choice is wrong, until one fits or the window is
+// cancelled. A file chosen that way is also copied beside the program under `keep_as` (unless a file of that name is
+// there), so that the next start finds it. False: nothing usable, the caller says so.
+template <typename Valid>
+bool obtain(const Options &o, std::string &path, std::vector<std::uint8_t> &data, Valid valid, const wchar_t *title,
+            const wchar_t *filter, const char *keep_as) {
+    data.clear();
+    if (read_file(path, data) && valid(data)) {
+        return true;
+    }
+    while (!o.headless) {
+        std::string chosen;
+        if (!pm::app::choose_file(title, filter, chosen)) {
+            return false;
+        }
+        data.clear();
+        if (!read_file(chosen, data) || !valid(data)) {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pac-Man (Atari 5200)",
+                                     (chosen + " is not the file asked for. Choose another, or cancel to quit.").c_str(),
+                                     nullptr);
+            continue;
+        }
+        path = chosen;
+        char *base = SDL_GetBasePath();
+        if (base != nullptr) {
+            const std::string copy = std::string(base) + keep_as;
+            SDL_free(base);
+            std::FILE *exists = std::fopen(copy.c_str(), "rb");
+            if (exists != nullptr) {
+                std::fclose(exists);
+            } else if (std::FILE *out = std::fopen(copy.c_str(), "wb")) {
+                std::fwrite(data.data(), 1, data.size(), out);
+                std::fclose(out);
+            }
+        }
+        return true;
+    }
+    return false;
 }
 
 bool parse(int argc, char **argv, Options &o) {
@@ -437,14 +479,22 @@ int main(int argc, char **argv) {
         return 2;
     }
     std::vector<std::uint8_t> rom;
-    if (!read_file(options.rom_path, rom) || !pm::rom_is_valid({rom.data(), rom.size()})) {
+    if (!obtain(
+            options, options.rom_path, rom, [](const std::vector<std::uint8_t> &d) { return pm::rom_is_valid({d.data(), d.size()}); },
+            L"Choose your Pac-Man cartridge image (Atari 5200, 16,384 bytes)",
+            L"Cartridge images (*.a52;*.bin;*.rom)\0*.a52;*.bin;*.rom\0All files\0*.*\0", "Pac-Man.a52")) {
         return refuse(options, options.rom_path,
                       "is missing or is not the supported Pac-Man cartridge image (16,384 bytes)");
     }
     const std::string firmware_path =
         !options.firmware_path.empty() ? options.firmware_path : beside(options.rom_path, "5200.rom");
     std::vector<std::uint8_t> firmware;
-    if (!read_file(firmware_path, firmware) || !pm::firmware_is_valid({firmware.data(), firmware.size()})) {
+    std::string firmware_file = firmware_path;
+    if (!obtain(
+            options, firmware_file, firmware,
+            [](const std::vector<std::uint8_t> &d) { return pm::firmware_is_valid({d.data(), d.size()}); },
+            L"Choose the Atari 5200 console firmware, 5200.rom (2,048 bytes)",
+            L"Firmware (*.rom;*.bin)\0*.rom;*.bin\0All files\0*.*\0", "5200.rom")) {
         return refuse(options, firmware_path,
                       "is missing or is not the supported console firmware, 5200.rom (2,048 bytes)");
     }

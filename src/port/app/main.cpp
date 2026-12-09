@@ -1132,8 +1132,14 @@ int main(int argc, char **argv) {
         if (outcome.new_game) { // the console's Reset: the firmware runs again and the game starts over at its title screen (settings and achievements stay)
             machine.power_on();
             pending_key = pm::hw::kNoKey;
+            const pm::hw::Stick idle; // the firmware's start-up (the logo and its tune) runs without being shown: the picture begins at the title screen
+            long skipped = 0;
+            while (skipped < 1500 && !(machine.started() && machine.ram().title_state == 2)) {
+                machine.run_frame(pm::hw::make_input(idle, pm::hw::kNoKey, &idle, false), pm::hw::kNoKey, samples.data(), samples.size());
+                ++skipped;
+            }
             if (!options.push_keys.empty()) {
-                std::printf("new game: the machine starts again%c", 10);
+                std::printf("new game: the machine starts again, %ld start-up frames skipped%c", skipped, 10);
             }
         }
         if (outcome.resume) {

@@ -136,7 +136,7 @@ if(SDL2_FOUND)
         add_test(NAME app_new_game_no COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 30 --push ESC,DOWN,ENTER,ENTER)
         set_tests_properties(app_new_game_no PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 0, item 1")
         add_test(NAME app_new_game_yes COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --start-at 440 --frames 1500 --push WAIT_PLAY,ESC,DOWN,ENTER,DOWN,ENTER)
-        set_tests_properties(app_new_game_yes PROPERTIES PASS_REGULAR_EXPRESSION "new game: the machine starts again.*menu: closed")
+        set_tests_properties(app_new_game_yes PROPERTIES PASS_REGULAR_EXPRESSION "new game: the machine starts again, [1-9][0-9]* start-up frames skipped.*menu: closed")
         add_test(NAME app_mouse_new_game COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --frames 30 --push ESC,MOUSE_CLICK:168:76)
         set_tests_properties(app_mouse_new_game PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 6, item 0")
         # the Achievements page: Down to it, Enter, a page to the right

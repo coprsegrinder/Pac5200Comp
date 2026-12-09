@@ -515,6 +515,8 @@ int main(int argc, char **argv) {
     }
     if (settings_on && file_given.light_bar) {
         menu.set_light_bar(file_settings.light_bar);
+    }
+    if (settings_on && file_given.pause_on_focus_loss) {
         menu.set_focus_pause(file_settings.pause_on_focus_loss);
     }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker

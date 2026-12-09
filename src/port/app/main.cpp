@@ -456,6 +456,7 @@ int main(int argc, char **argv) {
     if (options.headless) { // no window has the keyboard's focus in a test run: the pads' presses count all the same
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     }
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2"); // real pixels on a scaled screen, not a blurred enlargement
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_TIMER) != 0) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
@@ -577,6 +578,7 @@ int main(int argc, char **argv) {
     if (!start_fullscreen) {
         restore_window();
     }
+    SDL_ShowCursor(start_fullscreen ? SDL_DISABLE : SDL_ENABLE); // nothing is clicked: no pointer over the full screen
     // The CRT shader (Step 75): the menu's choice, or `--crt`; the presets are in the program's own folder.
     const char *const crt_names[4] = {"off", "aperture", "zfast", "guest"};
     const char *const crt_files[4] = {"", "crt-aperture.slangp", "zfast-crt-composite.slangp",
@@ -1319,6 +1321,7 @@ int main(int argc, char **argv) {
         }
         if (apply_display) {
             apply_display = false;
+            SDL_ShowCursor(menu.borderless() ? SDL_DISABLE : SDL_ENABLE);
             if (menu.borderless()) {
                 if (note_window()) {
                     pm::app::write_settings_file(settings_path, file_settings);

@@ -23,7 +23,7 @@
 
 ## 2. This project today (baseline, commit `8b63330`)
 
-Present: borderless fullscreen (default) and a resizable window; pause menu (Resume, Graphics Options, Help, Exit Game); FPS Native/Unlocked (excluded); keyboard and one gamepad (menu navigation included); Help pages for controls and tips. Missing: settings file, volume, mute, filter, Controls page, rumble, light bar, second pad, achievements, toast, CRT shaders. Differences: the picture is 336 x 240 (1.4 : 1, the reference's is 384 x 240, 1.6 : 1); scaling is "largest fit, sharp-bilinear", not the 85 % whole-number rule; the program uses SDL2 (2.32.10) and C++, the reference plain Win32 and C99.
+Present: borderless fullscreen (default) and a resizable window; pause menu (Resume, Graphics Options, Help, Quit Game); FPS Native/Unlocked (excluded); keyboard and one gamepad (menu navigation included); Help pages for controls and tips. Missing: settings file, volume, mute, filter, Controls page, rumble, light bar, second pad, achievements, toast, CRT shaders. Differences: the picture is 336 x 240 (1.4 : 1, the reference's is 384 x 240, 1.6 : 1); scaling is "largest fit, sharp-bilinear", not the 85 % whole-number rule; the program uses SDL2 (2.32.10) and C++, the reference plain Win32 and C99.
 
 **Baseline:** 27 of 27 tests pass (`ctest`, gcc-release, 110 s); the last full `tools/build_port.py` passed (4 presets, format, RAM layout, module layers); `tools/build_reconstruction.py` byte-identical; `pacman5200.exe` SHA-256 begins `56ae38c6`.
 

@@ -1,6 +1,6 @@
 # The Controls page (Step 64)
 
-Pause menu (Escape; a pad's Back button): **Resume, Graphics Options, Sound, Controls, Achievements (Step 70), Help, Exit Game** (your decision: Controls is its own item; Help keeps the tips, one page).
+Pause menu (Escape; a pad's Back button): **Resume, Graphics Options, Sound, Controls, Achievements (Step 70), Help, Quit Game** (your decision: Controls is its own item; Help keeps the tips, one page).
 
 ## What it shows
 The keys or buttons of the **device used last**, each with an icon the program draws itself (`src/port/app/controls.hpp`, with the font and canvas of `canvas.hpp`):

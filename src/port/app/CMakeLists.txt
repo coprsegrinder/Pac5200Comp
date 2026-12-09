@@ -149,6 +149,9 @@ if(SDL2_FOUND)
         set_tests_properties(app_pads_starter_keys PROPERTIES PASS_REGULAR_EXPRESSION "key 0A.*key 0C.*sticks: 1 \\[\\] 2 \\[L\\]")
         add_test(NAME app_pads_unplug_pauses COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --start-at 440 --frames 3000 --push VPAD_PLUG:xbox,WAIT_PLAY,VPAD_UNPLUG:1,WAIT,WAIT)
         set_tests_properties(app_pads_unplug_pauses PROPERTIES PASS_REGULAR_EXPRESSION "paused: pad unplugged.*menu: open, page 0")
+        # leaving the window during a game opens the menu
+        add_test(NAME app_focus_pauses COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --start-at 440 --frames 3000 --push WAIT_PLAY,FOCUS_LOST,WAIT,WAIT)
+        set_tests_properties(app_focus_pauses PROPERTIES PASS_REGULAR_EXPRESSION "menu: open, page 0, item 0")
         # the rumble: a game left alone until Pac-Man is caught (full strength on player 1's pad only), and the menu stops it
         add_test(NAME app_pads_rumble COMMAND pacman5200 ${CMAKE_SOURCE_DIR}/Pac-Man.a52 --headless --mute --start-at 440 --frames 8000 --push VPAD_PLUG:xbox,VPAD_PLUG:dualsense,WAIT_RUMBLE,WAIT,ESC)
         set_tests_properties(app_pads_rumble PROPERTIES PASS_REGULAR_EXPRESSION "rumble pad 1: 65535 65535.*rumble pad 1: 0 0.*menu: open" FAIL_REGULAR_EXPRESSION "rumble pad 2: [1-9]")

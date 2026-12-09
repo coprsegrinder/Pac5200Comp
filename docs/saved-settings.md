@@ -15,6 +15,7 @@ output_filter=off | soft | warm   (Step 63; the default is soft)
 crt_shader=off | aperture | zfast | guest   (Step 75; the default is off)
 vibration=off | light | heavy     (Step 66; the default is heavy)
 light_bar=off | light | heavy     (Step 67; the default is heavy)
+pause_on_focus_loss=on | off      (leaving the window during a game opens the menu; the default is on)
 ```
 More lines will be added with the later steps (shaders).
 The achievements are in their own sealed file beside it (Step 69, `docs/achievements.md` section 4).

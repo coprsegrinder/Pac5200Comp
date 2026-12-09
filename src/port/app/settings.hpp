@@ -19,6 +19,7 @@ struct Settings {
     int crt = 0;       // CRT shader (Step 75): 0 off (the default), 1 aperture, 2 zfast, 3 guest advanced
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
     int light_bar = 2; // a PlayStation pad's light bar: 0 off, 1 light, 2 heavy (the default)
+    bool pause_on_focus_loss = true; // leaving the window during a game opens the menu
 };
 
 // Which settings a text really gave (a line that was not understood is not one of them).
@@ -31,6 +32,7 @@ struct SettingsGiven {
     bool crt = false;
     bool vibration = false;
     bool light_bar = false;
+    bool pause_on_focus_loss = false;
 };
 
 namespace settings_detail {
@@ -110,6 +112,11 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.light_bar = value == "off" ? 0 : value == "light" ? 1 : 2;
                 given.light_bar = true;
             }
+        } else if (key == "pause_on_focus_loss") {
+            if (value == "on" || value == "off") {
+                settings.pause_on_focus_loss = value == "on";
+                given.pause_on_focus_loss = true;
+            }
         } else if (key == "mute") {
             if (value == "on" || value == "off") {
                 settings.mute = value == "on";
@@ -146,7 +153,7 @@ inline std::string format_settings(const Settings &settings) {
            (settings.light_bar == 0   ? "off"
             : settings.light_bar == 1 ? "light"
                                       : "heavy") +
-           "\n";
+           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n";
 }
 
 // The file's text, or false when it cannot be read.

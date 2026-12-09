@@ -79,7 +79,7 @@ struct Options {
         crt; // `--crt`: the CRT shader to draw the picture through (off, aperture, zfast, guest); wins over the file
     std::string device; // for pictures and tests: the device the Controls page starts with (keyboard, xbox, ds4,
                         // dualsense, pad)
-    // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P) and pad actions, one a loop pass; WAIT does
+    // for tests: key presses (ESC, DOWN, UP, LEFT, RIGHT, ENTER, F11, P), FOCUS_LOST (the window is left) and pad actions, one a loop pass; WAIT does
     // nothing, SHOW prints the sticks; VPAD_PLUG:xbox|ds4|dualsense, VPAD_UNPLUG:n, VPAD_DOWN:n:BUTTON,
     // VPAD_UP:n:BUTTON and VPAD_AXIS:n:x|y:value (WAIT_PLAY: until a game is in play; WAIT_RUMBLE: until both motors
     // have run at full strength, as for Pac-Man caught; WAIT_FRAMES:n: n frames of the game; WAIT_TITLE, WAIT_TURN2:
@@ -515,6 +515,7 @@ int main(int argc, char **argv) {
     }
     if (settings_on && file_given.light_bar) {
         menu.set_light_bar(file_settings.light_bar);
+        menu.set_focus_pause(file_settings.pause_on_focus_loss);
     }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
     sound.set_volume(menu.volume());
@@ -662,12 +663,14 @@ int main(int argc, char **argv) {
     bool seen_mute = menu.mute();
     int seen_vibration = menu.vibration();
     int seen_light = menu.light_bar();
+    bool seen_focus_pause = menu.focus_pause();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
         if (!settings_on ||
             (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
              menu.mute() == seen_mute && menu.filter() == seen_filter && menu.crt() == seen_crt &&
-             menu.vibration() == seen_vibration && menu.light_bar() == seen_light)) {
+             menu.vibration() == seen_vibration && menu.light_bar() == seen_light &&
+             menu.focus_pause() == seen_focus_pause)) {
             return;
         }
         if (menu.filter() != seen_filter) {
@@ -686,6 +689,10 @@ int main(int argc, char **argv) {
             file_settings.light_bar = menu.light_bar();
         }
         seen_light = menu.light_bar();
+        if (menu.focus_pause() != seen_focus_pause) {
+            file_settings.pause_on_focus_loss = menu.focus_pause();
+        }
+        seen_focus_pause = menu.focus_pause();
         if (menu.volume() != seen_volume) {
             file_settings.volume = menu.volume();
         }
@@ -1066,6 +1073,12 @@ int main(int argc, char **argv) {
             has_rumbled = has_rumbled && !(name == "WAIT_TURN2" && !waiting); // the next wait is for player 2's
             wait_from = waiting ? wait_from : -1;
             pushed = waiting ? pushed : end + 1;
+            if (name == "FOCUS_LOST") { // as SDL tells it when another window is chosen
+                SDL_Event away = {};
+                away.type = SDL_WINDOWEVENT;
+                away.window.event = SDL_WINDOWEVENT_FOCUS_LOST;
+                SDL_PushEvent(&away);
+            }
             if (name == "SHOW") {
                 show_sticks();
             } else {
@@ -1116,6 +1129,11 @@ int main(int argc, char **argv) {
         while (SDL_PollEvent(&e) != 0) {
             if (e.type == SDL_QUIT) {
                 running = false;
+            } else if (e.type == SDL_WINDOWEVENT) {
+                if ((e.window.event == SDL_WINDOWEVENT_FOCUS_LOST || e.window.event == SDL_WINDOWEVENT_MINIMIZED) &&
+                    menu.focus_pause() && !menu.is_open() && machine.in_game()) {
+                    open_menu();
+                }
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
                 const bool down = e.type == SDL_KEYDOWN;
                 const SDL_Keycode k = e.key.keysym.sym;

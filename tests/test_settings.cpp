@@ -226,3 +226,13 @@ PM_TEST(the_light_bar_is_kept_as_off_light_or_heavy) {
     pm::app::Settings x;
     PM_CHECK(!pm::app::parse_settings("light_bar=red", x).light_bar && x.light_bar == 2);
 }
+
+PM_TEST(pause_on_focus_loss_is_kept_and_on_by_default) {
+    pm::app::Settings s;
+    PM_CHECK(s.pause_on_focus_loss);
+    s.pause_on_focus_loss = false;
+    pm::app::Settings back;
+    PM_CHECK(pm::app::parse_settings(pm::app::format_settings(s), back).pause_on_focus_loss && !back.pause_on_focus_loss);
+    pm::app::Settings x;
+    PM_CHECK(!pm::app::parse_settings("pause_on_focus_loss=maybe", x).pause_on_focus_loss && x.pause_on_focus_loss);
+}

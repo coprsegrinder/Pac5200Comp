@@ -60,7 +60,7 @@ std::vector<Picture> all_pictures() {
         menu_picture("main item " + std::to_string(i), m);
     }
     // the graphics page: each item chosen, both display modes, both frame rates, each shader, with and without OpenGL
-    for (int item = 0; item < 4; ++item) {
+    for (int item = 0; item < 5; ++item) {
         Menu m;
         m.show(Menu::Page::kGraphics);
         down(m, item);

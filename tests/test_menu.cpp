@@ -116,6 +116,7 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     PM_CHECK(menu.crt() == 0); // and round
     menu.handle(Command::kLeft);
     PM_CHECK(menu.crt() == 3);
+    menu.handle(Command::kDown); // pause when the window is left
     menu.handle(Command::kDown); // Back
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain);
     menu.handle(Command::kSelect); // Graphics Options again: the settings stay
@@ -431,4 +432,20 @@ PM_TEST(a_hidden_achievement_is_told_only_once_earned) {
     menu.set_achievements(progress);
     PM_CHECK(menu.shown_name(hidden) == pm::app::kAchievements[hidden].name);
     PM_CHECK(menu.shown_description(hidden) == pm::app::kAchievements[hidden].desc);
+}
+
+PM_TEST(pause_when_the_window_is_left_is_on_the_graphics_page_and_on_by_default) {
+    Menu menu;
+    PM_CHECK(menu.focus_pause());
+    menu.show(Menu::Page::kGraphics);
+    menu.handle(Command::kUp); // Back
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 3);
+    menu.handle(Command::kSelect);
+    PM_CHECK(!menu.focus_pause() && menu.page() == Menu::Page::kGraphics);
+    menu.handle(Command::kLeft);
+    PM_CHECK(menu.focus_pause());
+    menu.handle(Command::kDown);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 1);
 }

@@ -103,6 +103,9 @@ class Menu {
     // The achievements cannot be kept: their page says so.
     void set_achievements_unsaved(bool unsaved) { achievements_unsaved_ = unsaved; }
     void set_unlocked(bool on) { unlocked_ = on; }
+    // Leaving the window (another window gets the keyboard, or this one is minimised) opens this menu during a game.
+    bool focus_pause() const { return focus_pause_; }
+    void set_focus_pause(bool on) { focus_pause_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
 
     void open() {
@@ -186,7 +189,10 @@ class Menu {
                 crt_ = (crt_ + 1) % 4;
             } else if (selected_ == 2 && crt_available_ && command == Command::kLeft) {
                 crt_ = (crt_ + 3) % 4;
-            } else if (selected_ == 3 && command == Command::kSelect) {
+            } else if (selected_ == 3 &&
+                       (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
+                focus_pause_ = !focus_pause_;
+            } else if (selected_ == 4 && command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 1;
             }
@@ -308,29 +314,31 @@ class Menu {
             }
             const std::string mode =
                 std::string("DISPLAY: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
-            centred(64, mode, 1, selected_ == 0 ? kSelected : kText);
-            centred(78,
+            centred(56, mode, 1, selected_ == 0 ? kSelected : kText);
+            centred(68,
                     borderless_ ? "THE PICTURE FILLS THE SCREEN, KEEPING ITS SHAPE"
                                 : "A WINDOW YOU CAN RESIZE BY DRAGGING ITS EDGES",
                     1, kDim);
-            centred(88, "F11 SWITCHES AT ANY TIME", 1, kDim);
+            centred(78, "F11 SWITCHES AT ANY TIME", 1, kDim);
             const std::string fps = std::string("FPS: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
-            centred(108, fps, 1, selected_ == 1 ? kSelected : kText);
-            centred(122,
+            centred(96, fps, 1, selected_ == 1 ? kSelected : kText);
+            centred(108,
                     unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
                               : "59.92 PICTURES A SECOND, AS THE ORIGINAL",
                     1, kDim);
-            centred(132, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
+            centred(118, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
             static const char *crt_names[4] = {"OFF", "APERTURE", "ZFAST", "GUEST ADVANCED"};
             static const char *crt_notes[4] = {
                 "THE PICTURE AS THE MACHINE MAKES IT", "SCANLINES AND A SHARP PHOSPHOR MASK",
                 "LIGHT: CURVED GLASS AND SCANLINES", "FULL: NTSC COLOUR, GLOW, AFTERGLOW"};
-            centred(152,
+            centred(136,
                     std::string("CRT SHADER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
                         (crt_available_ ? " >" : ""),
                     1, selected_ == 2 ? kSelected : kText);
-            centred(166, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
-            centred(186, "BACK", 2, selected_ == 3 ? kSelected : kText);
+            centred(148, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
+            centred(168, std::string("PAUSE WHEN THE WINDOW IS LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
+                    selected_ == 3 ? kSelected : kText);
+            centred(186, "BACK", 2, selected_ == 4 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
             break;
         }
@@ -485,7 +493,7 @@ class Menu {
                                                                       : achievements_.games;
         return std::to_string(count < def.target ? count : def.target) + " OF " + std::to_string(def.target);
     }
-    static constexpr std::size_t kGraphicsItems = 4;
+    static constexpr std::size_t kGraphicsItems = 5;
     static constexpr std::size_t kSoundItems = 4;
     static constexpr std::size_t kControlsItems = 4, kVibrationItem = 1, kLightItem = 2, kSwapItem = 3;
     bool offered(std::size_t item) const {
@@ -513,6 +521,7 @@ class Menu {
     int vibration_ = 2;                 // heavy
     bool light_ = false;                // a connected pad has a light bar
     int light_bar_ = 2;                 // heavy
+    bool focus_pause_ = true;
     AchievementProgress achievements_;
     bool achievements_unsaved_ = false;
 };

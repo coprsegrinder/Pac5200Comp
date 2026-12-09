@@ -357,6 +357,120 @@ class Menu {
         return out;
     }
 
+    // ---- The mouse (C7). Points are in the picture the menu draws into (`width` wide). ----
+    // The item under a point of the current page, or -1: the item numbers are those of `selected()`. `right_half` says which half of the row it is in.
+    int item_at(int width, int x, int y, bool *right_half = nullptr) const {
+        if (!open_) {
+            return -1;
+        }
+        const auto band = [&](int top, int scale) { return y >= top - 2 && y < top + 7 * scale + 2; };
+        const int edge = 24;
+        if (x < edge || x >= width - edge) {
+            return -1;
+        }
+        if (right_half != nullptr) {
+            *right_half = x >= width / 2;
+        }
+        switch (page_) {
+        case Page::kMain:
+            for (std::size_t i = 0; i < kMainItems; ++i) {
+                if (band(68 + static_cast<int>(i) * 17, 2)) {
+                    return static_cast<int>(i);
+                }
+            }
+            return -1;
+        case Page::kGraphics: {
+            static constexpr int tops[5] = {56, 96, 136, 168, 186};
+            for (int i = 0; i < 5; ++i) {
+                if (band(tops[i], i == 4 ? 2 : 1)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        case Page::kSound: {
+            static constexpr int tops[4] = {60, 108, 132, 180};
+            for (int i = 0; i < 4; ++i) {
+                if (band(tops[i], i == 3 ? 2 : 1)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+        case Page::kControls: {
+            static constexpr int tops[kControlsItems] = {32, 172, 182, 192, 202, 214};
+            for (std::size_t i = 0; i < kControlsItems; ++i) {
+                if (band(tops[i], 1) && offered(i)) {
+                    return static_cast<int>(i);
+                }
+            }
+            return -1;
+        }
+        case Page::kConfirm:
+            return band(120, 2) ? 0 : band(146, 2) ? 1 : -1;
+        case Page::kKeys:
+            for (std::size_t a = 0; a < kKeyActions; ++a) {
+                if (band(52 + static_cast<int>(a) * 12, 1)) {
+                    return static_cast<int>(a);
+                }
+            }
+            return band(166, 1) ? static_cast<int>(kKeysItems) - 2 : band(180, 1) ? static_cast<int>(kKeysItems) - 1 : -1;
+        case Page::kAchievementList: {
+            const std::size_t first = selected_ / kAchievementsPerPage * kAchievementsPerPage;
+            for (std::size_t i = first; i < first + kAchievementsPerPage && i < kAchievementCount; ++i) {
+                if (band(54 + static_cast<int>(i - first) * 12, 1)) {
+                    return static_cast<int>(i);
+                }
+            }
+            return -1;
+        }
+        case Page::kTips:
+            return -1;
+        }
+        return -1;
+    }
+
+    // The pointer moved: the item under it is marked (a list of achievements, the keys, the pages' own rows). Nothing is done.
+    void pointer_move(int width, int x, int y) {
+        if (!open_ || capturing_) {
+            return;
+        }
+        const int item = item_at(width, x, y);
+        if (item >= 0) {
+            selected_ = static_cast<std::size_t>(item);
+        }
+    }
+
+    // A click with the left button: what Enter does on the item under the pointer, except on a row that holds a value (the left half steps back, the right half
+    // on, as Left and Right do) and on the Keys page, where the column of the click chooses which of the two keys is meant. A click while the program waits for a key
+    // cancels the wait; on the help page it goes back.
+    Outcome pointer_click(int width, int x, int y) {
+        if (!open_) {
+            return Outcome();
+        }
+        if (capturing_) {
+            return handle(Command::kSelect);   // any command cancels the wait
+        }
+        if (page_ == Page::kTips) {
+            return handle(Command::kBack);
+        }
+        bool right_half = false;
+        const int item = item_at(width, x, y, &right_half);
+        if (item < 0) {
+            return Outcome();
+        }
+        selected_ = static_cast<std::size_t>(item);
+        if (page_ == Page::kAchievementList) {
+            return Outcome();   // only marks
+        }
+        if (page_ == Page::kKeys && selected_ < kKeyActions) {
+            slot_ = x >= 138 + 84 - 6 ? 1 : 0;
+        }
+        const bool holds_value = (page_ == Page::kGraphics && item <= 3) || (page_ == Page::kSound && item <= 2) ||
+                                 (page_ == Page::kControls && (item == 0 || item == static_cast<int>(kVibrationItem) || item == static_cast<int>(kLightItem)));
+        return handle(holds_value ? (right_half ? Command::kRight : Command::kLeft) : Command::kSelect);
+    }
+
     // Draws the menu over the picture (dimmed).
     void draw(const Canvas &canvas) const {
         if (!open_) {

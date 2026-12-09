@@ -568,3 +568,72 @@ PM_TEST(pause_when_the_window_is_left_is_on_the_graphics_page_and_on_by_default)
     menu.handle(Command::kSelect);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 1);
 }
+
+// C7: the mouse. The rows are found where `draw` puts them (the main page's rows are 17 pixels apart from y 68; the other pages have their own),
+// a click does what Enter does, a click on a value row is Left or Right by the half of the row.
+PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_does) {
+    constexpr int w = 320;
+    Menu menu;
+    PM_CHECK(menu.item_at(w, 160, 70) == -1); // closed: nothing
+    menu.open();
+    for (int i = 0; i < 8; ++i) {
+        PM_CHECK(menu.item_at(w, 160, 68 + i * 17 + 6) == i);
+    }
+    PM_CHECK(menu.item_at(w, 160, 52) == -1 && menu.item_at(w, 160, 68 + 8 * 17) == -1 && menu.item_at(w, 5, 70) == -1);
+    menu.pointer_move(w, 160, 68 + 3 * 17 + 4);
+    PM_CHECK(menu.selected() == 3);
+    menu.pointer_move(w, 160, 5); // nowhere: the mark stays
+    PM_CHECK(menu.selected() == 3);
+    PM_CHECK(menu.pointer_click(w, 160, 68 + 1 * 17 + 4).resume == false && menu.page() == Menu::Page::kGraphics && menu.selected() == 0);
+    // a value row: the left half steps back, the right half on (Windowed and Borderless are the two choices, so either half flips it)
+    const bool borderless = menu.borderless();
+    PM_CHECK(menu.pointer_click(w, 200, 58).display_changed && menu.borderless() != borderless);
+    PM_CHECK(menu.pointer_click(w, 100, 58).display_changed && menu.borderless() == borderless);
+    // the pause switch (item 3) and Back (item 4, big letters)
+    const bool pause = menu.focus_pause();
+    menu.pointer_click(w, 100, 170);
+    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 3);
+    menu.pointer_click(w, 160, 190);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 1);
+    // the sound page: the volume steps by the half
+    menu.pointer_click(w, 160, 68 + 2 * 17 + 4);
+    PM_CHECK(menu.page() == Menu::Page::kSound);
+    const int volume = menu.volume();
+    menu.pointer_click(w, 100, 62);
+    PM_CHECK(menu.volume() == volume - 1);
+    menu.pointer_click(w, 250, 62);
+    PM_CHECK(menu.volume() == volume);
+    menu.pointer_click(w, 160, 182); // Back
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
+    // Quit asks first, on NO; a click on YES quits
+    menu.pointer_click(w, 160, 68 + 7 * 17 + 4);
+    PM_CHECK(menu.page() == Menu::Page::kConfirm && menu.selected() == 0);
+    PM_CHECK(menu.item_at(w, 160, 124) == 0 && menu.item_at(w, 160, 150) == 1 && menu.item_at(w, 160, 100) == -1);
+    PM_CHECK(menu.pointer_click(w, 160, 150).exit);
+}
+
+PM_TEST(the_mouse_on_the_controls_and_keys_pages) {
+    constexpr int w = 320;
+    Menu menu;
+    menu.open();
+    menu.pointer_click(w, 160, 68 + 3 * 17 + 4);
+    PM_CHECK(menu.page() == Menu::Page::kControls);
+    PM_CHECK(menu.item_at(w, 160, 34) == 0 && menu.item_at(w, 160, 174) == 1); // the Device row; Change bindings (the keyboard is viewed)
+    PM_CHECK(menu.item_at(w, 160, 184) == -1 && menu.item_at(w, 160, 194) == -1 && menu.item_at(w, 160, 204) == -1); // no pad: not offered
+    PM_CHECK(menu.item_at(w, 160, 216) == 5 && menu.item_at(w, 160, 100) == -1); // Back; the list of bindings is not an item
+    menu.pointer_click(w, 250, 34); // the right half of the Device row: the next device
+    PM_CHECK(menu.item_at(w, 160, 174) == -1); // a pad's buttons are fixed: Change bindings is not offered
+    menu.pointer_click(w, 80, 34);  // and back to the keyboard
+    PM_CHECK(menu.item_at(w, 160, 174) == 1);
+    menu.pointer_click(w, 160, 174);
+    PM_CHECK(menu.page() == Menu::Page::kKeys && !menu.capturing());
+    PM_CHECK(menu.item_at(w, 160, 52 + 12 * 2 + 3) == 2 && menu.item_at(w, 160, 168) == 9);
+    menu.pointer_click(w, 230, 52 + 12 * 2 + 3); // the second place of the third action
+    PM_CHECK(menu.capturing() && menu.selected() == 2 && menu.key_slot() == 1);
+    menu.pointer_click(w, 160, 60); // any click cancels the wait
+    PM_CHECK(!menu.capturing());
+    menu.pointer_click(w, 160, 182); // Back
+    PM_CHECK(menu.page() == Menu::Page::kControls && menu.selected() == 1);
+    menu.pointer_click(w, 160, 216); // Back
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
+}

@@ -1031,6 +1031,7 @@ int main(int argc, char **argv) {
     };
     const auto open_menu = [&]() {
         menu.open();
+        SDL_ShowCursor(SDL_ENABLE); // the mouse works in the menu, also over the full screen
         save_achievements();
         menu.set_achievements(achievements.progress());
         haptics.rest();
@@ -1120,9 +1121,7 @@ int main(int argc, char **argv) {
                         pm::app::device_name(pad_kinds[1]), 10);
         }
     };
-    const auto menu_command = [&](pm::app::Command command) {
-        tell_pads();
-        const pm::app::Outcome outcome = menu.handle(command);
+    const auto menu_outcome = [&](const pm::app::Outcome &outcome) {
         if (outcome.swap_pads) {
             swap_pads();
         }
@@ -1131,6 +1130,7 @@ int main(int argc, char **argv) {
             running = false;
         }
         if (outcome.resume) {
+            SDL_ShowCursor(menu.borderless() ? SDL_DISABLE : SDL_ENABLE); // nothing is clicked in the game: no pointer over the full screen
             pads.hold_off(); // what is held now does not reach the game until it is let go
             if (audio != 0) {
                 SDL_PauseAudioDevice(audio, 0);
@@ -1138,6 +1138,10 @@ int main(int argc, char **argv) {
             next_frame = static_cast<double>(SDL_GetPerformanceCounter()) /
                          ticks_per_second; // no catching up for the time spent in the menu
         }
+    };
+    const auto menu_command = [&](pm::app::Command command) {
+        tell_pads();
+        menu_outcome(menu.handle(command));
     };
     // The picture of the machine (and the menu over it) on the window (`presenter.hpp`).
     const auto present = [&](const void *pixels, int pitch) { presenter.show(pixels, pitch); };
@@ -1262,6 +1266,24 @@ int main(int argc, char **argv) {
                 if ((e.window.event == SDL_WINDOWEVENT_FOCUS_LOST || e.window.event == SDL_WINDOWEVENT_MINIMIZED) &&
                     menu.focus_pause() && !menu.is_open() && machine.in_game()) {
                     open_menu();
+                }
+            } else if (menu.is_open() && (e.type == SDL_MOUSEMOTION || e.type == SDL_MOUSEBUTTONDOWN || e.type == SDL_MOUSEWHEEL)) {
+                // C7: the mouse in the menu: moving marks the item under the pointer, the left button does what Enter does (on a value the half of the row
+                // decides: Left or Right), the right button goes back, the wheel moves the mark
+                int px = 0, py = 0;
+                if (e.type == SDL_MOUSEWHEEL) {
+                    if (e.wheel.y != 0 && !menu.capturing()) {
+                        menu_command(e.wheel.y > 0 ? pm::app::Command::kUp : pm::app::Command::kDown);
+                    }
+                } else if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_RIGHT) {
+                    menu_command(pm::app::Command::kBack);
+                } else if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) {
+                    if (presenter.window_to_picture(e.button.x, e.button.y, px, py)) {
+                        tell_pads();
+                        menu_outcome(menu.pointer_click(kWidth, px, py));
+                    }
+                } else if (e.type == SDL_MOUSEMOTION && presenter.window_to_picture(e.motion.x, e.motion.y, px, py)) {
+                    menu.pointer_move(kWidth, px, py);
                 }
             } else if (e.type == SDL_KEYDOWN || e.type == SDL_KEYUP) {
                 const bool down = e.type == SDL_KEYDOWN;
@@ -1401,7 +1423,7 @@ int main(int argc, char **argv) {
         }
         if (apply_display) {
             apply_display = false;
-            SDL_ShowCursor(menu.borderless() ? SDL_DISABLE : SDL_ENABLE);
+            SDL_ShowCursor(menu.borderless() && !menu.is_open() ? SDL_DISABLE : SDL_ENABLE);
             if (menu.borderless()) {
                 if (note_window()) {
                     pm::app::write_settings_file(settings_path, file_settings);

@@ -70,3 +70,16 @@ PM_TEST(the_finer_picture_comes_back_to_the_machines_size_by_the_mean_of_each_bl
 }
 
 int main() { return pmt::run_all(); }
+
+// C7: a point of the window in the picture's own pixels (the mouse in the menu).
+PM_TEST(a_window_point_is_found_in_the_picture_also_on_a_scaled_screen_and_in_the_border) {
+    int px = -1, py = -1;
+    // a window as large as the output, the picture 336 x 240 filling it exactly at 3 times
+    PM_CHECK(pm::app::window_to_picture(1008, 720, 1008, 720, 336, 240, 504, 360, px, py) && px == 168 && py == 120);
+    PM_CHECK(pm::app::window_to_picture(1008, 720, 1008, 720, 336, 240, 0, 0, px, py) && px == 0 && py == 0);
+    // a wide window: the picture is centred with black bars left and right
+    PM_CHECK(!pm::app::window_to_picture(1920, 720, 1920, 720, 336, 240, 10, 360, px, py));
+    PM_CHECK(pm::app::window_to_picture(1920, 720, 1920, 720, 336, 240, 960, 360, px, py) && px == 168 && py == 120);
+    // a scaled screen: the output has twice the pixels of the window's own units; the same spot of the picture
+    PM_CHECK(pm::app::window_to_picture(2016, 1440, 1008, 720, 336, 240, 504, 360, px, py) && px == 168 && py == 120);
+}

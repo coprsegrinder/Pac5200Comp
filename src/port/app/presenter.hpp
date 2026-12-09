@@ -189,6 +189,15 @@ class Presenter {
         }
     }
 
+    // Where a point of the window (as the mouse reports it) is in the picture: the picture's own pixels, as placed by `fit_picture` (the mouse in the menu).
+    // False when the point is outside the picture.
+    bool window_to_picture(int wx, int wy, int &px, int &py) const {
+        int ow = 1, oh = 1, ww = 1, wh = 1;
+        output_size(ow, oh);
+        SDL_GetWindowSize(window_, &ww, &wh);
+        return pm::app::window_to_picture(ow, oh, ww, wh, picture_w_, picture_h_, wx, wy, px, py);
+    }
+
   private:
     struct Surface { // a texture and the framebuffer that reads and writes it
         GLuint texture = 0, framebuffer = 0;

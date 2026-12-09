@@ -1230,6 +1230,33 @@ int main(int argc, char **argv) {
                              {"PAD_UP", SDL_CONTROLLER_BUTTON_DPAD_UP},
                              {"PAD_A", SDL_CONTROLLER_BUTTON_A},
                              {"PAD_B", SDL_CONTROLLER_BUTTON_B}};
+            if (name.rfind("MOUSE_", 0) == 0) { // the mouse, as SDL tells it: MOUSE_MOVE:x:y, MOUSE_CLICK:x:y (x and y in the picture's own pixels, 336 x 240 is its size; the
+                                                // window is that size times the scale), MOUSE_RCLICK, MOUSE_WHEEL:1 (up) or MOUSE_WHEEL:-1
+                int ww = 1, wh = 1;
+                SDL_GetWindowSize(window, &ww, &wh);
+                int px = 0, py = 0, wheel = 0;
+                SDL_Event ev = {};
+                if (std::sscanf(name.c_str(), "MOUSE_MOVE:%d:%d", &px, &py) == 2) {
+                    ev.type = SDL_MOUSEMOTION;
+                    ev.motion.x = px * ww / kWidth;
+                    ev.motion.y = py * wh / kHeight;
+                    SDL_PushEvent(&ev);
+                } else if (std::sscanf(name.c_str(), "MOUSE_CLICK:%d:%d", &px, &py) == 2) {
+                    ev.type = SDL_MOUSEBUTTONDOWN;
+                    ev.button.button = SDL_BUTTON_LEFT;
+                    ev.button.x = px * ww / kWidth;
+                    ev.button.y = py * wh / kHeight;
+                    SDL_PushEvent(&ev);
+                } else if (name == "MOUSE_RCLICK") {
+                    ev.type = SDL_MOUSEBUTTONDOWN;
+                    ev.button.button = SDL_BUTTON_RIGHT;
+                    SDL_PushEvent(&ev);
+                } else if (std::sscanf(name.c_str(), "MOUSE_WHEEL:%d", &wheel) == 1) {
+                    ev.type = SDL_MOUSEWHEEL;
+                    ev.wheel.y = wheel;
+                    SDL_PushEvent(&ev);
+                }
+            }
             for (const auto &n : pad_names) { // a pad's button, as a pad would send it
                 if (name == n.name) {
                     SDL_Event down = {};

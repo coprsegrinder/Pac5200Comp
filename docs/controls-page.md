@@ -53,3 +53,5 @@ The automatic tests use SDL's virtual pads, which carry the makers' identificati
 ## Standard layout (2026-12-09, the same in all five ports)
 
 Top to bottom: the device row (Left/Right browse Keyboard, Xbox, PlayStation), the bindings of that device, CHANGE BINDINGS directly under them, then Vibration, Light bar and (two pads) Swap pads, and Back last. While a pad is shown CHANGE BINDINGS is greyed with "KEYBOARD ONLY" (a pad's buttons are fixed here); the selection skips it.
+
+Menu standard (2026-12-09): the main menu reads Resume, Graphics Options, Sound, Controls, Achievements, Help, Restore Defaults, Quit Game; the Controls page ends with a BACK row; the Graphics rows read DISPLAY MODE, FRAME RATE, CRT FILTER, PAUSE WHEN LEFT; the question pages are NO then YES.

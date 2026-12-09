@@ -280,15 +280,15 @@ class Menu {
                 selected_ = 0;
                 slot_ = 0;
                 note_.clear();
-            } else if (command == Command::kBack || command == Command::kSelect) {
+            } else if (command == Command::kBack || (command == Command::kSelect && selected_ == kBackItem)) {
                 page_ = Page::kMain;
                 selected_ = 3;
-            } else if (command == Command::kLeft || command == Command::kRight) { // the other devices, round and round
+            } else if (command == Command::kLeft || command == Command::kRight || command == Command::kSelect) { // the other devices, round and round
                 std::size_t at = 0;
                 for (std::size_t i = 0; i < kViewedDevices; ++i) {
                     at = layout_of(view_) == kViewed[i] ? i : at;
                 }
-                at = (at + (command == Command::kRight ? 1 : kViewedDevices - 1)) % kViewedDevices;
+                at = (at + (command == Command::kLeft ? kViewedDevices - 1 : 1)) % kViewedDevices;
                 view_ = kViewed[at];
                 if (!offered(selected_)) {
                     selected_ = 0;
@@ -381,7 +381,7 @@ class Menu {
             centred(52, "PAUSED", 2, kText);
             static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND",
                                                     "CONTROLS", "ACHIEVEMENTS", "HELP", "RESTORE DEFAULTS",
-                                                    "EXIT GAME"};
+                                                    "QUIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
                 centred(68 + static_cast<int>(i) * 17, items[i], 2, i == selected_ ? kSelected : kText);
                 if (i == selected_) {
@@ -397,14 +397,14 @@ class Menu {
                 centred(52, "SETTINGS CANNOT BE SAVED (FOLDER NOT WRITABLE)", 1, 0xFF6060);
             }
             const std::string mode =
-                std::string("DISPLAY: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
+                std::string("DISPLAY MODE: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
             centred(56, mode, 1, selected_ == 0 ? kSelected : kText);
             centred(68,
                     borderless_ ? "THE PICTURE FILLS THE SCREEN, KEEPING ITS SHAPE"
                                 : "A WINDOW YOU CAN RESIZE BY DRAGGING ITS EDGES",
                     1, kDim);
             centred(78, "F11 SWITCHES AT ANY TIME", 1, kDim);
-            const std::string fps = std::string("FPS: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
+            const std::string fps = std::string("FRAME RATE: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
             centred(96, fps, 1, selected_ == 1 ? kSelected : kText);
             centred(108,
                     unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
@@ -416,11 +416,11 @@ class Menu {
                 "THE PICTURE AS THE MACHINE MAKES IT", "SCANLINES AND A SHARP PHOSPHOR MASK",
                 "LIGHT: CURVED GLASS AND SCANLINES", "FULL: NTSC COLOUR, GLOW, AFTERGLOW"};
             centred(136,
-                    std::string("CRT SHADER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
+                    std::string("CRT FILTER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
                         (crt_available_ ? " >" : ""),
                     1, selected_ == 2 ? kSelected : kText);
             centred(148, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
-            centred(168, std::string("PAUSE WHEN THE WINDOW IS LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
+            centred(168, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
                     selected_ == 3 ? kSelected : kText);
             centred(186, "BACK", 2, selected_ == 4 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
@@ -475,30 +475,31 @@ class Menu {
             }
             static const char *levels[3] = {"OFF", "LIGHT", "HEAVY"};
             if (rumble_) {
-                centred(184, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
+                centred(182, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
                         selected_ == kVibrationItem ? kSelected : kText);
             } else {
-                centred(184, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
+                centred(182, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
             }
             if (light_) {
-                centred(194, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
+                centred(192, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
                         selected_ == kLightItem ? kSelected : kText);
             } else {
-                centred(194, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
+                centred(192, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
             }
             if (pads_ >= 2) {
-                centred(204, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
+                centred(202, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
                         selected_ == kSwapItem ? kSelected : kText);
             } else {
-                centred(204, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
+                centred(202, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
             }
             if (shown == Device::kKeyboard) {
-                centred(174, selected_ == kKeysItem ? "> CHANGE BINDINGS <" : "CHANGE BINDINGS", 1,
+                centred(172, selected_ == kKeysItem ? "> CHANGE BINDINGS <" : "CHANGE BINDINGS", 1,
                         selected_ == kKeysItem ? kSelected : kText);
             } else {
-                centred(174, "CHANGE BINDINGS: KEYBOARD ONLY", 1, kGrey);
+                centred(172, "CHANGE BINDINGS: KEYBOARD ONLY", 1, kGrey);
             }
-            centred(h - 24,
+            centred(214, selected_ == kBackItem ? "> BACK <" : "BACK", 1, selected_ == kBackItem ? kSelected : kText);
+            centred(h - 14,
                     selected_ == kKeysItem ? "ENTER: CHANGE BINDINGS  UP/DOWN: CHOOSE  ESC: BACK"
                     : selected_ == kVibrationItem || selected_ == kLightItem
                         ? "LEFT/RIGHT: CHANGE  UP/DOWN: CHOOSE  ESC: BACK"
@@ -508,7 +509,7 @@ class Menu {
         }
         case Page::kConfirm: {
             const bool quit = ask_ == Ask::kQuit;
-            centred(26, quit ? "EXIT GAME?" : "RESTORE DEFAULTS?", 2, kTitle);
+            centred(26, quit ? "QUIT GAME?" : "RESTORE DEFAULTS?", 2, kTitle);
             if (quit) {
                 centred(62, "THE GAME IN PROGRESS IS LOST.", 1, kText);
                 centred(74, "YOUR SETTINGS AND ACHIEVEMENTS ARE ALREADY SAVED.", 1, kDim);
@@ -518,7 +519,7 @@ class Menu {
                 centred(86, "THE GAME AND YOUR ACHIEVEMENTS ARE NOT TOUCHED.", 1, kDim);
             }
             centred(120, selected_ == 0 ? "> NO <" : "NO", 2, selected_ == 0 ? kSelected : kText);
-            centred(146, selected_ == 1 ? (quit ? "> YES, EXIT <" : "> YES, RESTORE <") : (quit ? "YES, EXIT" : "YES, RESTORE"),
+            centred(146, selected_ == 1 ? "> YES <" : "YES",
                     2, selected_ == 1 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE   ENTER SELECT   ESC BACK", 1, kDim);
             break;
@@ -659,11 +660,11 @@ class Menu {
     }
     static constexpr std::size_t kGraphicsItems = 5;
     static constexpr std::size_t kSoundItems = 4;
-    static constexpr std::size_t kControlsItems = 5, kKeysItem = 1, kVibrationItem = 2, kLightItem = 3, kSwapItem = 4;
+    static constexpr std::size_t kControlsItems = 6, kKeysItem = 1, kVibrationItem = 2, kLightItem = 3, kSwapItem = 4, kBackItem = 5;
     static constexpr std::size_t kKeysItems = kKeyActions + 2;
     bool offered(std::size_t item) const {
         return item == 0 || (item == kVibrationItem && rumble_) || (item == kLightItem && light_) ||
-               (item == kSwapItem && pads_ >= 2) ||
+               (item == kSwapItem && pads_ >= 2) || item == kBackItem ||
                (item == kKeysItem && layout_of(view_) == Device::kKeyboard); // (a pad's buttons are fixed)
     }
     static constexpr Device kViewed[kViewedDevices] = {Device::kKeyboard, Device::kXbox, Device::kDualShock4,

@@ -279,10 +279,10 @@ PM_TEST(the_controls_page_starts_with_the_device_in_use_and_the_others_are_a_pre
     menu.handle(Command::kLeft); // round the other way: the last
     PM_CHECK(menu.view() == Device::kDualSense);
     PM_CHECK(menu.device() == Device::kDualShock4); // looking does not change the device in use
-    menu.handle(Command::kUp);                      // up and down do nothing here
+    menu.handle(Command::kUp);                      // up and down move between the rows, not between the devices
     menu.handle(Command::kDown);
-    PM_CHECK(menu.page() == Menu::Page::kControls && menu.view() == Device::kDualSense);
-    menu.handle(Command::kSelect);
+    PM_CHECK(menu.page() == Menu::Page::kControls && menu.view() == Device::kDualSense && menu.selected() == 0);
+    menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
     menu.set_device(Device::kOtherPad); // a pad of another make: shown with the Xbox layout, as GAMEPAD
     menu.handle(Command::kSelect);
@@ -328,12 +328,13 @@ PM_TEST(the_controls_page_swaps_the_pads_only_when_there_are_two) {
     PM_CHECK(menu.selected() == 1);
     menu.handle(Command::kUp);
     PM_CHECK(menu.selected() == 0);
-    PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain);
+    PM_CHECK(!menu.handle(Command::kBack).swap_pads && menu.page() == Menu::Page::kMain);
     menu.show(Menu::Page::kControls);
     menu.set_pads(2, 0);
     const std::vector<std::uint32_t> plain = picture(menu);
-    PM_CHECK(!menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kMain); // Enter goes back as before
+    PM_CHECK(!menu.handle(Command::kBack).swap_pads && menu.page() == Menu::Page::kMain);
     menu.show(Menu::Page::kControls);
+    menu.handle(Command::kUp); // the Back row
     menu.handle(Command::kUp);
     PM_CHECK(menu.selected() == 4 && picture(menu) != plain);
     PM_CHECK(menu.handle(Command::kSelect).swap_pads && menu.page() == Menu::Page::kControls); // stays on the page
@@ -347,7 +348,9 @@ PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
     menu.show(Menu::Page::kControls);
     menu.set_pads(1, 0, false);
     menu.handle(Command::kDown);
-    PM_CHECK(menu.selected() == 1); // only the Change bindings row
+    PM_CHECK(menu.selected() == 1); // the Change bindings row, then Back
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 5);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
     const std::vector<std::uint32_t> without = picture(menu);
@@ -368,7 +371,10 @@ PM_TEST(the_vibration_setting_is_on_the_controls_page_when_a_pad_can_rumble) {
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 4);
     menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 5);
+    menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
+    menu.handle(Command::kUp);
     menu.handle(Command::kUp);
     menu.handle(Command::kUp);
     PM_CHECK(menu.selected() == 2);
@@ -385,7 +391,7 @@ PM_TEST(the_change_keys_page_binds_two_keys_for_each_action) {
     Menu menu;
     PM_CHECK(menu.keys() == pm::app::default_keys());
     menu.show(Menu::Page::kControls);
-    menu.handle(Command::kUp); // the Change bindings row (the keyboard is shown)
+    menu.handle(Command::kDown); // the Change bindings row (the keyboard is shown)
     PM_CHECK(menu.selected() == 1);
     PM_CHECK(menu.handle(Command::kSelect).keys_changed == false && menu.page() == Menu::Page::kKeys && menu.selected() == 0);
     PM_CHECK(menu.key_slot() == 0 && !menu.capturing());

@@ -4,7 +4,7 @@ Pause menu (Escape; a pad's Back button): **Resume, Graphics Options, Sound, Con
 
 ## What it shows
 The keys or buttons of the **device used last**, each with an icon the program draws itself (`src/port/app/controls.hpp`, with the font and canvas of `canvas.hpp`):
-- the keyboard: key caps (ARROWS, W A S D, ENTER, P, BACKSPACE, `*`/F2/KEYPAD `*`, `#`/F3/KEYPAD `/`, I J K L, 0 to 9, ESC, F11);
+- the keyboard: key caps for the keys the player chose (the usual ones: UP DOWN LEFT RIGHT and W S A D, ENTER, P, BACKSPACE, F2/KEYPAD `*`, F3/KEYPAD `/`, then 0 to 9, ESC, F11); the last row of the page, **Change keys** (C3), opens a page where each of the nine actions (the four directions, START, PAUSE, RESET, 1 OR 2 PLAYERS, GAME LEVEL) has two places for a key: Left/Right choose the place, Enter waits for a key, Delete empties the place, Esc cancels; a key another action has changes places with it; Esc, F11 and Delete keep their jobs; Reset the keys puts the usual ones back. Restore Defaults leaves the keys alone. Player 2 has no keys of its own (the I J K L keys are gone): the same keys move whoever's turn it is, and a second pad is still player 2's;
 - an Xbox pad: the D-pad, the stick, the round A/B/X/Y buttons in the pad's colours, the pills MENU and VIEW;
 - a DualShock 4 and a DualSense: the PlayStation symbols (cross, circle), the pills OPTIONS and SHARE (DualShock 4) or CREATE (DualSense);
 - another pad (SDL's other types): called GAMEPAD and shown with the Xbox layout.

@@ -233,6 +233,23 @@ PM_TEST(the_light_bar_is_kept_as_off_or_on) {
     PM_CHECK(!pm::app::parse_settings("light_bar=red", x).light_bar && x.light_bar == 2);
 }
 
+PM_TEST(the_chosen_keys_are_written_and_read_back_as_words) {
+    pm::app::Settings s;
+    PM_CHECK(pm::app::format_settings(s).find("key_") == std::string::npos); // nothing chosen, nothing written
+    s.key_text[0][0] = "up";
+    s.key_text[0][1] = "none";
+    s.key_text[7][1] = "keypad *";
+    const std::string text = pm::app::format_settings(s);
+    PM_CHECK(text.find("key_up=up\n") != std::string::npos && text.find("key_up2=none\n") != std::string::npos &&
+             text.find("key_players2=keypad *\n") != std::string::npos);
+    pm::app::Settings back;
+    pm::app::parse_settings(text, back);
+    PM_CHECK(back.key_text == s.key_text);
+    pm::app::Settings odd;
+    pm::app::parse_settings("KEY_Fire = Z \nkey_nonsense=q\nkey_start=\n", odd);
+    PM_CHECK(odd.key_text[4][0].empty() && odd.key_text[4][1].empty()); // "fire" is not an action here; an empty word is not given
+}
+
 PM_TEST(pause_on_focus_loss_is_kept_and_on_by_default) {
     pm::app::Settings s;
     PM_CHECK(s.pause_on_focus_loss);

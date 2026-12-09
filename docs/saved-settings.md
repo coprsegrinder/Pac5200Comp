@@ -16,6 +16,7 @@ crt_shader=off | aperture | zfast | guest   (Step 75; the default is off)
 vibration=off | light | heavy     (Step 66; the default is heavy)
 light_bar=off | on     (Step 67; the default is on; light and heavy of earlier files mean on)
 pause_on_focus_loss=on | off      (leaving the window during a game opens the menu; the default is on)
+key_up, key_up2, key_down, key_down2, key_left, key_left2, key_right, key_right2, key_start, key_start2, key_pause, key_pause2, key_reset, key_reset2, key_players, key_players2, key_level, key_level2 = a key name as SDL writes it (up, w, return, keypad *, f2 ...) or none      (C3: the keys of the Change keys page; a name that is not understood, a reserved key (Esc, F11, Delete) or a key given twice gives the usual keys; the file has them only once one was changed)
 window_x= window_y= window_w= window_h=   (where the window was; written when it goes fullscreen and at the end; ignored if off every screen)
 ```
 More lines will be added with the later steps (shaders).

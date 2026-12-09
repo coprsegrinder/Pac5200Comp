@@ -8,6 +8,8 @@
 #include <string>
 #include <system_error>
 
+#include "keymap.hpp"
+
 namespace pm::app {
 
 struct Settings {
@@ -20,6 +22,8 @@ struct Settings {
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
     int light_bar = 2; // a PlayStation pad's light bar: 0 off, 2 on (the default; the full brightness)
     bool pause_on_focus_loss = true; // leaving the window during a game opens the menu
+    // The keys the player chose (C3), as the file words them ("" = not given, "none" = an empty place); `keys_from_text` reads them.
+    std::array<std::array<std::string, 2>, kKeyActions> key_text{};
     // Where the window was when it was last a window (position and size of its inside, screen pixels).
     bool window_known = false;
     int window_x = 0, window_y = 0, window_w = 0, window_h = 0;
@@ -150,6 +154,14 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                 settings.light_bar = value == "off" ? 0 : 2;
                 given.light_bar = true;
             }
+        } else if (key.compare(0, 4, "key_") == 0) {
+            for (std::size_t a = 0; a < kKeyActions; ++a) {
+                for (int slot = 0; slot < 2; ++slot) {
+                    if (key == key_setting_name(a, slot) && !value.empty()) {
+                        settings.key_text[a][static_cast<std::size_t>(slot)] = value;
+                    }
+                }
+            }
         } else if (key == "pause_on_focus_loss") {
             if (value == "on" || value == "off") {
                 settings.pause_on_focus_loss = value == "on";
@@ -180,6 +192,15 @@ inline std::string format_settings(const Settings &settings) {
                                      "\nwindow_y=" + std::to_string(settings.window_y) +
                                      "\nwindow_w=" + std::to_string(settings.window_w) +
                                      "\nwindow_h=" + std::to_string(settings.window_h) + "\n";
+    std::string keys;
+    for (std::size_t a = 0; a < kKeyActions; ++a) {
+        for (int slot = 0; slot < 2; ++slot) {
+            const std::string &word = settings.key_text[a][static_cast<std::size_t>(slot)];
+            if (!word.empty()) {
+                keys += key_setting_name(a, slot) + "=" + word + "\n";
+            }
+        }
+    }
     return std::string("version=1\n") + "display_mode=" + (settings.borderless ? "fullscreen" : "windowed") + "\n" +
            "fps=" + (settings.unlocked ? "unlocked" : "native") + "\n" +
            "volume=" + std::to_string(settings.volume * 10) + "\n" + "mute=" + (settings.mute ? "on" : "off") + "\n" +
@@ -198,7 +219,7 @@ inline std::string format_settings(const Settings &settings) {
                                       : "heavy") +
            "\n" + "light_bar=" +
            (settings.light_bar == 0 ? "off" : "on") +
-           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n" + window;
+           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n" + keys + window;
 }
 
 // The file's text, or false when it cannot be read.

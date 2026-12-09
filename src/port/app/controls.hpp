@@ -6,10 +6,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <string>
 #include <vector>
 
 #include "canvas.hpp"
+#include "keymap.hpp"
 
 namespace pm::app {
 
@@ -76,17 +78,16 @@ inline Part icon(Kind k) { return {k, ""}; }
 // buttons send).
 inline const std::vector<Row> &rows_for(Device device) {
     static const std::vector<Row> keyboard = {
-        {"MOVE", {key("ARROWS"), text("OR"), key("W"), key("A"), key("S"), key("D")}},
+        {"MOVE", {key("UP"), key("DOWN"), key("LEFT"), key("RIGHT")}},
         {"START", {key("ENTER")}},
         {"PAUSE THE GAME", {key("P")}},
         {"RESET", {key("BACKSPACE")}},
-        {"1 OR 2 PLAYERS", {key("*"), key("F2"), key("KEYPAD *")}},
-        {"GAME LEVEL", {key("#"), key("F3"), key("KEYPAD /")}},
-        {"PLAYER 2 MOVES", {key("I"), key("J"), key("K"), key("L")}},
+        {"1 OR 2 PLAYERS", {key("F2"), key("KEYPAD *")}},
+        {"GAME LEVEL", {key("F3"), key("KEYPAD /")}},
         {"KEYPAD 0-9", {key("0"), text("TO"), key("9")}},
         {"THIS MENU", {key("ESC")}},
         {"FULLSCREEN", {key("F11")}},
-    };
+    }; // (the usual keys, for the tests; the page shows the player's own: `keyboard_rows`)
     static const std::vector<Row> xbox = {
         {"MOVE", {icon(Kind::kDpad), text("OR"), icon(Kind::kStick)}},
         {"START", {pill("MENU")}},
@@ -134,6 +135,59 @@ inline const std::vector<Row> &rows_for(Device device) {
         break;
     }
     return keyboard;
+}
+
+// The keyboard's rows for the keys the player chose: `name` turns a keycode into the words on a key cap. The strings
+// live in `storage`, which must outlive the rows. One row for each action (the places in order), the fixed keys last.
+template <typename Namer>
+inline std::vector<Row> keyboard_rows(const KeyTable &keys, Namer name, std::deque<std::string> &storage) {
+    auto cap = [&](int code) {
+        storage.push_back(name(code));
+        return key(storage.back().c_str());
+    };
+    auto row_of = [&](const char *action, std::initializer_list<std::size_t> actions) {
+        Row row{action, {}};
+        for (const std::size_t a : actions) {
+            for (const int code : keys[a]) {
+                if (code != 0) {
+                    row.parts.push_back(cap(code));
+                }
+            }
+        }
+        if (row.parts.empty()) {
+            row.parts.push_back(text("NONE"));
+        }
+        return row;
+    };
+    std::vector<Row> rows;
+    Row move = {"MOVE", {}};
+    for (std::size_t a = 0; a < 4; ++a) {
+        if (keys[a][0] != 0) {
+            move.parts.push_back(cap(keys[a][0]));
+        }
+    }
+    Row move2 = {"MOVE (OTHER KEYS)", {}};
+    for (std::size_t a = 0; a < 4; ++a) {
+        if (keys[a][1] != 0) {
+            move2.parts.push_back(cap(keys[a][1]));
+        }
+    }
+    if (move.parts.empty()) {
+        move.parts.push_back(text("NONE"));
+    }
+    rows.push_back(move);
+    if (!move2.parts.empty()) {
+        rows.push_back(move2);
+    }
+    rows.push_back(row_of("START", {4}));
+    rows.push_back(row_of("PAUSE THE GAME", {5}));
+    rows.push_back(row_of("RESET", {6}));
+    rows.push_back(row_of("1 OR 2 PLAYERS", {7}));
+    rows.push_back(row_of("GAME LEVEL", {8}));
+    rows.push_back({"KEYPAD 0-9", {key("0"), text("TO"), key("9")}});
+    rows.push_back({"THIS MENU", {key("ESC")}});
+    rows.push_back({"FULLSCREEN", {key("F11")}});
+    return rows;
 }
 
 // The width in pixels of a part drawn by `draw_part`.

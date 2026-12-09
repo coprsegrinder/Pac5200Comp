@@ -1,7 +1,9 @@
 // The Controls page (Step 64): the device names and layouts, what each device's rows say, and the icons the program
 // draws (their sizes, that each puts pixels where it should and none outside its box).
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <vector>
 
 #include "../src/port/app/controls.hpp"
@@ -61,13 +63,65 @@ PM_TEST(every_device_lists_its_controls_and_the_rows_fit_the_page) {
             PM_CHECK(row_width(r, 2) <= 336 - 152 - 12); // from the controls' column to the panel's edge
         }
     }
-    PM_CHECK(rows_for(Device::kKeyboard).size() == 10);
+    PM_CHECK(rows_for(Device::kKeyboard).size() == 9);
     // the keyboard row of the start is the Enter key, the pads' is the menu button of the pad
     PM_CHECK(std::strcmp(rows_for(Device::kKeyboard)[1].parts[0].text, "ENTER") == 0);
     PM_CHECK(std::strcmp(rows_for(Device::kXbox)[1].parts[0].text, "MENU") == 0);
     PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[1].parts[0].text, "OPTIONS") == 0);
     PM_CHECK(std::strcmp(rows_for(Device::kDualSense)[7].parts[0].text, "CREATE") == 0);
     PM_CHECK(std::strcmp(rows_for(Device::kDualShock4)[7].parts[0].text, "SHARE") == 0);
+}
+
+PM_TEST(the_keyboard_rows_follow_the_keys_the_player_chose) {
+    std::deque<std::string> caps;
+    const pm::app::KeyTable usual = pm::app::default_keys();
+    const auto namer = [](int code) { return pm::app::default_key_name(code); };
+    const std::vector<Row> rows = pm::app::controls::keyboard_rows(usual, namer, caps);
+    PM_CHECK(rows.size() == 10); // move, the other keys of move, five actions, the keypad, the menu, the full screen
+    for (const Row &r : rows) {
+        PM_CHECK(row_width(r, 2) <= 336 - 152 - 12);
+    }
+    PM_CHECK(std::strcmp(rows[0].parts[0].text, "UP") == 0 && std::strcmp(rows[1].parts[0].text, "W") == 0);
+    pm::app::KeyTable mine = usual;
+    pm::app::bind_key(mine, 4, 0, 'x');
+    pm::app::bind_key(mine, 4, 1, 0);
+    for (std::size_t a = 0; a < 4; ++a) {
+        pm::app::bind_key(mine, a, 1, 0); // no other move keys: that row is left out
+    }
+    caps.clear();
+    const std::vector<Row> changed = pm::app::controls::keyboard_rows(mine, namer, caps);
+    PM_CHECK(changed.size() == 9 && std::strcmp(changed[1].parts[0].text, "X") == 0 && changed[1].parts.size() == 1);
+    pm::app::bind_key(mine, 5, 0, 0);
+    caps.clear();
+    PM_CHECK(std::strcmp(pm::app::controls::keyboard_rows(mine, namer, caps)[2].parts[0].text, "NONE") == 0); // an action with no key says so
+}
+
+PM_TEST(keymap_binds_swaps_refuses_and_reads_the_settings_words) {
+    namespace kc = pm::app::kc;
+    pm::app::KeyTable keys = pm::app::default_keys();
+    PM_CHECK(pm::app::bind_key(keys, 0, 1, 'i') && keys[0][1] == 'i');
+    PM_CHECK(pm::app::bind_key(keys, 1, 0, 'i') && keys[1][0] == 'i' && keys[0][1] == kc::kDown); // changes places
+    const pm::app::KeyTable before = keys;
+    PM_CHECK(!pm::app::bind_key(keys, 0, 0, kc::kEscape) && !pm::app::bind_key(keys, 0, 0, kc::kF11) && !pm::app::bind_key(keys, 0, 0, kc::kDelete) && keys == before);
+    PM_CHECK(pm::app::bind_key(keys, 4, 1, 0) && keys[4][1] == 0);
+    // settings words: every key has a word, and the words read back
+    const auto word_of = [](int code) { return code < 128 ? std::string(1, static_cast<char>(code)) : "code" + std::to_string(code); };
+    const auto from_name = [](const std::string &w) { return w.compare(0, 4, "code") == 0 ? std::atoi(w.c_str() + 4) : w.size() == 1 ? static_cast<int>(w[0]) : 0; };
+    std::array<std::array<std::string, 2>, pm::app::kKeyActions> text{};
+    PM_CHECK(pm::app::keys_from_text(text, from_name) == pm::app::default_keys()); // nothing in the file
+    for (std::size_t a = 0; a < pm::app::kKeyActions; ++a) {
+        for (std::size_t s = 0; s < 2; ++s) {
+            text[a][s] = keys[a][s] == 0 ? "none" : word_of(keys[a][s]);
+        }
+    }
+    PM_CHECK(pm::app::keys_from_text(text, from_name) == keys); // the table comes back as it was
+    text[0][0] = "nonsense";
+    PM_CHECK(pm::app::keys_from_text(text, from_name) == pm::app::default_keys()); // unreadable: the usual keys
+    text[0][0] = "w"; text[1][0] = "w";
+    PM_CHECK(pm::app::keys_from_text(text, from_name) == pm::app::default_keys()); // doubled
+    text[0][0] = word_of(kc::kF11);
+    PM_CHECK(pm::app::keys_from_text(text, from_name) == pm::app::default_keys()); // a reserved key
+    PM_CHECK(pm::app::key_setting_name(0, 0) == "key_up" && pm::app::key_setting_name(7, 1) == "key_players2");
 }
 
 PM_TEST(the_pads_rows_show_the_buttons_of_the_keypad_keys) {

@@ -319,33 +319,52 @@ bool parse(int argc, char **argv, Options &o) {
     return true;
 }
 
-// The keypad code a key stands for, or 0xFF.
-std::uint8_t key_code(SDL_Keycode key) {
+static_assert(pm::app::kc::kUp == SDLK_UP && pm::app::kc::kDown == SDLK_DOWN && pm::app::kc::kLeft == SDLK_LEFT &&
+              pm::app::kc::kRight == SDLK_RIGHT && pm::app::kc::kReturn == SDLK_RETURN &&
+              pm::app::kc::kKpEnter == SDLK_KP_ENTER && pm::app::kc::kBackspace == SDLK_BACKSPACE &&
+              pm::app::kc::kF2 == SDLK_F2 && pm::app::kc::kF3 == SDLK_F3 && pm::app::kc::kF11 == SDLK_F11 &&
+              pm::app::kc::kKpMultiply == SDLK_KP_MULTIPLY && pm::app::kc::kKpDivide == SDLK_KP_DIVIDE &&
+              pm::app::kc::kEscape == SDLK_ESCAPE && pm::app::kc::kDelete == SDLK_DELETE,
+              "keymap.hpp uses SDL's keycodes");
+
+// The action a key is bound to (an index of `pm::app::KeyAction`), or -1.
+int action_of(const pm::app::KeyTable &keys, SDL_Keycode key) {
+    for (std::size_t a = 0; a < pm::app::kKeyActions; ++a) {
+        if (key != 0 && (keys[a][0] == key || keys[a][1] == key)) {
+            return static_cast<int>(a);
+        }
+    }
+    return -1;
+}
+
+// The keypad code a key stands for, or 0xFF: the keys of the actions (`keys`), else the digit keys.
+std::uint8_t key_code(const pm::app::KeyTable &keys, SDL_Keycode key) {
+    const int action = action_of(keys, key);
+    if (action >= 0 && pm::app::keypad_code_of(static_cast<std::size_t>(action)) != 0xFF) {
+        return pm::app::keypad_code_of(static_cast<std::size_t>(action));
+    }
     if (key >= SDLK_0 && key <= SDLK_9) {
         return static_cast<std::uint8_t>(key - SDLK_0);
     }
     if (key >= SDLK_KP_1 && key <= SDLK_KP_9) {
         return static_cast<std::uint8_t>(key - SDLK_KP_1 + 1);
     }
-    switch (key) {
-    case SDLK_KP_0:
-        return 0x00;
-    case SDLK_KP_MULTIPLY:
-    case SDLK_F2:
-        return 0x0A;
-    case SDLK_KP_DIVIDE:
-    case SDLK_F3:
-        return 0x0B;
-    case SDLK_RETURN:
-    case SDLK_KP_ENTER:
-        return 0x0C;
-    case SDLK_p:
-        return 0x0D;
-    case SDLK_BACKSPACE:
-        return 0x0E;
-    default:
-        return 0xFF;
+    return key == SDLK_KP_0 ? 0x00 : 0xFF;
+}
+
+// The words on a key cap: SDL's name of the key, in capitals, a few shortened.
+std::string key_cap_name(int code) {
+    std::string name = SDL_GetKeyName(static_cast<SDL_Keycode>(code));
+    for (char &c : name) {
+        c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
     }
+    if (name == "RETURN") {
+        return "ENTER";
+    }
+    if (name == "KEYPAD ENTER") {
+        return "KP ENTER";
+    }
+    return name.empty() ? "KEY" : name;
 }
 
 // The kind of pad an open controller is (for the Controls page).
@@ -563,6 +582,15 @@ int main(int argc, char **argv) {
     if (settings_on && file_given.filter) {
         menu.set_filter(file_settings.filter);
     }
+    menu.set_key_namer(key_cap_name);
+    if (settings_on) { // the keys the player chose (C3); the file words them, SDL knows the names
+        menu.set_keys(pm::app::keys_from_text(file_settings.key_text, [](const std::string &word) {
+            const SDL_Keycode code = SDL_GetKeyFromName(word.c_str());
+            return code == SDLK_UNKNOWN ? 0 : static_cast<int>(code);
+        }));
+    }
+    const pm::app::KeyTable &bound_keys = menu.keys(); // what the keyboard code below reads
+    pm::app::KeyTable seen_keys = menu.keys();
     if (settings_on && file_given.vibration) {
         menu.set_vibration(file_settings.vibration);
     }
@@ -716,7 +744,6 @@ int main(int argc, char **argv) {
     machine.power_on(); // the console's firmware runs first (in the machine's timing shadow)
 
     pm::hw::Stick stick;
-    pm::hw::Stick stick2; // the second player's keys (IJKL); the first stick serves both players
     std::uint8_t pending_key = pm::hw::kNoKey;
     std::vector<std::int16_t> samples(kSamplesPerFrameMax);
     std::vector<std::int16_t> filtered(kSamplesPerFrameMax + 8);
@@ -765,7 +792,7 @@ int main(int argc, char **argv) {
             (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
              menu.mute() == seen_mute && menu.filter() == seen_filter && menu.crt() == seen_crt &&
              menu.vibration() == seen_vibration && menu.light_bar() == seen_light &&
-             menu.focus_pause() == seen_focus_pause)) {
+             menu.focus_pause() == seen_focus_pause && menu.keys() == seen_keys)) {
             return;
         }
         if (menu.filter() != seen_filter) {
@@ -784,6 +811,14 @@ int main(int argc, char **argv) {
             file_settings.light_bar = menu.light_bar();
         }
         seen_light = menu.light_bar();
+        if (!(menu.keys() == seen_keys)) {
+            seen_keys = menu.keys();
+            for (std::size_t a = 0; a < pm::app::kKeyActions; ++a) {
+                for (std::size_t slot = 0; slot < 2; ++slot) {
+                    file_settings.key_text[a][slot] = seen_keys[a][slot] == 0 ? "none" : SDL_GetKeyName(seen_keys[a][slot]);
+                }
+            }
+        }
         if (menu.focus_pause() != seen_focus_pause) {
             file_settings.pause_on_focus_loss = menu.focus_pause();
         }
@@ -1001,7 +1036,6 @@ int main(int argc, char **argv) {
         haptics.rest();
         send_rumble(pm::app::Rumble());
         stick = pm::hw::Stick();
-        stick2 = pm::hw::Stick();
         pending_key = pm::hw::kNoKey;
         if (audio != 0) { // the game stops, and with it the sound
             SDL_PauseAudioDevice(audio, 1);
@@ -1239,6 +1273,10 @@ int main(int argc, char **argv) {
                 } else if (menu.is_open()) {
                     if (down) {
                         pm::app::Command c = pm::app::Command::kNone;
+                        if (menu.capturing()) { // the Change keys page waits for this key
+                            menu.capture_key(static_cast<int>(k));
+                            continue;
+                        }
                         if (k == SDLK_UP || k == SDLK_w) {
                             c = pm::app::Command::kUp;
                         } else if (k == SDLK_DOWN || k == SDLK_s) {
@@ -1258,24 +1296,16 @@ int main(int argc, char **argv) {
                     open_menu();
                 } else if (down && e.key.repeat != 0) {
                     // a key held since before (since the menu, say) does nothing by repeating itself
-                } else if (k == SDLK_LEFT || k == SDLK_a) {
+                } else if (action_of(bound_keys, k) == static_cast<int>(pm::app::KeyAction::kLeft)) {
                     stick.left = down;
-                } else if (k == SDLK_RIGHT || k == SDLK_d) {
+                } else if (action_of(bound_keys, k) == static_cast<int>(pm::app::KeyAction::kRight)) {
                     stick.right = down;
-                } else if (k == SDLK_UP || k == SDLK_w) {
+                } else if (action_of(bound_keys, k) == static_cast<int>(pm::app::KeyAction::kUp)) {
                     stick.up = down;
-                } else if (k == SDLK_DOWN || k == SDLK_s) {
+                } else if (action_of(bound_keys, k) == static_cast<int>(pm::app::KeyAction::kDown)) {
                     stick.down = down;
-                } else if (k == SDLK_j) {
-                    stick2.left = down;
-                } else if (k == SDLK_l) {
-                    stick2.right = down;
-                } else if (k == SDLK_i) {
-                    stick2.up = down;
-                } else if (k == SDLK_k) {
-                    stick2.down = down;
-                } else if (down && key_code(k) != 0xFF) {
-                    pending_key = key_code(k);
+                } else if (down && key_code(bound_keys, k) != 0xFF) {
+                    pending_key = key_code(bound_keys, k);
                     starter = pending_key == 0x0C ? pm::app::Starter::kKeyboard : starter;
                 }
             } else if (e.type == SDL_CONTROLLERDEVICEADDED) {
@@ -1446,7 +1476,7 @@ int main(int argc, char **argv) {
                 std::printf("key %02X%c", static_cast<unsigned>(key), 10);
             }
             const pm::app::Sticks sticks =
-                pm::app::route(starter, two_players(), pads.connected(), stick, stick2, pads.stick(0), pads.stick(1));
+                pm::app::route(starter, two_players(), pads.connected(), stick, stick, pads.stick(0), pads.stick(1));
             given1 = sticks.first;
             given2 = pm::hw::second_port(sticks.first, &sticks.second, sticks.share);
             const std::size_t n = machine.run_frame(pm::hw::make_input(sticks.first, key, &sticks.second, sticks.share),

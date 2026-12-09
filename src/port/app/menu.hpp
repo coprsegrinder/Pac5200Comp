@@ -25,6 +25,7 @@ struct Outcome {
     bool exit = false;            // end the program
     bool display_changed = false; // `Menu::borderless()` changed: apply it to the window
     bool swap_pads = false;       // exchange player 1's and player 2's pads
+    bool keys_changed = false;    // `Menu::keys()` changed: remember them
 };
 
 // The day (of this computer's clock) of a time in seconds since 1970, as YYYY-MM-DD.
@@ -41,7 +42,7 @@ inline std::string day_of(std::uint32_t seconds) {
 class Menu {
   public:
     // (the numbers are printed for the tests: a new page goes at the end)
-    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList, kConfirm };
+    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList, kConfirm, kKeys };
     static constexpr std::size_t kAchievementsPerPage = 8;
 
     bool is_open() const { return open_; }
@@ -74,6 +75,37 @@ class Menu {
     Device view() const { return view_; }
     void set_device(Device d) { device_ = d; }
     void set_view(Device d) { view_ = d; }
+    // The keys the player chose (C3, keymap.hpp). On the Change keys page Left and Right choose one of the two places of
+    // an action, Enter waits for a key (`capturing()`: the program then hands the next key to `capture_key`), and a
+    // pad or menu command while waiting cancels it.
+    const KeyTable &keys() const { return keys_; }
+    void set_keys(const KeyTable &keys) { keys_ = keys; }
+    void set_key_namer(std::string (*namer)(int)) { namer_ = namer; }
+    std::string key_name(int code) const { return namer_ != nullptr ? namer_(code) : default_key_name(code); }
+    bool capturing() const { return capturing_; }
+    std::size_t key_slot() const { return slot_; }
+    const std::string &note() const { return note_; }
+    // The key pressed while `capturing()`. Esc cancels, Delete empties the place, a key that keeps its job is refused
+    // (the page says so and goes on waiting), any other key is bound.
+    Outcome capture_key(int code) {
+        Outcome out;
+        if (!open_ || !capturing_) {
+            return out;
+        }
+        if (code == kc::kEscape) {
+            capturing_ = false;
+            note_.clear();
+            return out;
+        }
+        if (!bind_key(keys_, selected_, static_cast<int>(slot_), code == kc::kDelete ? 0 : code)) {
+            note_ = "THAT KEY KEEPS ITS JOB. TRY ANOTHER";
+            return out;
+        }
+        capturing_ = false;
+        note_.clear();
+        out.keys_changed = true;
+        return out;
+    }
     // The pads' rumble: 0 off, 1 light, 2 heavy (the default).
     int vibration() const { return vibration_; }
     void set_vibration(int level) { vibration_ = level < 0 ? 0 : level > 2 ? 2 : level; }
@@ -125,6 +157,11 @@ class Menu {
     Outcome handle(Command command) {
         Outcome out;
         if (!open_ || command == Command::kNone) {
+            return out;
+        }
+        if (capturing_) { // any command while waiting for a key cancels the wait
+            capturing_ = false;
+            note_.clear();
             return out;
         }
         switch (page_) {
@@ -238,6 +275,11 @@ class Menu {
                 light_bar_ = light_bar_ == 0 ? 2 : 0; // off, on
             } else if (command == Command::kSelect && selected_ == kSwapItem) {
                 out.swap_pads = true;
+            } else if (command == Command::kSelect && selected_ == kKeysItem) {
+                page_ = Page::kKeys;
+                selected_ = 0;
+                slot_ = 0;
+                note_.clear();
             } else if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 3;
@@ -248,6 +290,25 @@ class Menu {
                 }
                 at = (at + (command == Command::kRight ? 1 : kViewedDevices - 1)) % kViewedDevices;
                 view_ = kViewed[at];
+            }
+            break;
+        case Page::kKeys: // 0 to 8: an action; 9: reset the keys; 10: back
+            if (command == Command::kUp || command == Command::kDown) {
+                selected_ = (selected_ + (command == Command::kDown ? 1 : kKeysItems - 1)) % kKeysItems;
+                note_.clear();
+            } else if (selected_ < kKeyActions && (command == Command::kLeft || command == Command::kRight)) {
+                slot_ = 1 - slot_;
+            } else if (selected_ < kKeyActions && command == Command::kSelect) {
+                capturing_ = true;
+                note_.clear();
+            } else if (selected_ == kKeysItems - 2 && command == Command::kSelect) {
+                keys_ = default_keys();
+                note_ = "THE KEYS ARE BACK TO THE USUAL ONES";
+                out.keys_changed = true;
+            } else if (command == Command::kBack || (selected_ == kKeysItems - 1 && command == Command::kSelect)) {
+                page_ = Page::kControls;
+                selected_ = kKeysItem;
+                note_.clear();
             }
             break;
         case Page::kTips:
@@ -397,35 +458,42 @@ class Menu {
                         in_use ? 0x60FF60 : kDim);
             }
             int y = 51;
-            for (const controls::Row &r : controls::rows_for(shown)) {
+            std::deque<std::string> caps;
+            std::vector<controls::Row> keyboard_rows;
+            if (shown == Device::kKeyboard) {
+                keyboard_rows = controls::keyboard_rows(keys_, [&](int code) { return key_name(code); }, caps);
+            }
+            for (const controls::Row &r : shown == Device::kKeyboard ? keyboard_rows : controls::rows_for(shown)) {
                 canvas.text(24, y + 2, r.action, 1, kSelected);
                 controls::draw_row_parts(canvas, 152, y, r, 2, kText);
                 y += controls::kIcon + 1;
             }
             static const char *levels[3] = {"OFF", "LIGHT", "HEAVY"};
             if (rumble_) {
-                centred(176, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
+                centred(174, std::string("VIBRATION: < ") + levels[vibration_] + " >", 1,
                         selected_ == kVibrationItem ? kSelected : kText);
             } else {
-                centred(176, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
+                centred(174, "VIBRATION: NEEDS A PAD THAT CAN RUMBLE", 1, kGrey);
             }
             if (light_) {
-                centred(188, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
+                centred(184, std::string("LIGHT BAR: < ") + (light_bar_ == 0 ? "OFF" : "ON") + " >", 1,
                         selected_ == kLightItem ? kSelected : kText);
             } else {
-                centred(188, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
+                centred(184, "LIGHT BAR: NEEDS A DUALSHOCK 4 OR DUALSENSE", 1, kGrey);
             }
             if (pads_ >= 2) {
-                centred(200, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
+                centred(194, selected_ == kSwapItem ? "> SWAP PLAYER 1 AND 2 PADS <" : "SWAP PLAYER 1 AND 2 PADS", 1,
                         selected_ == kSwapItem ? kSelected : kText);
             } else {
-                centred(200, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
+                centred(194, "SWAP PLAYER 1 AND 2 PADS: NEEDS TWO PADS", 1, kGrey);
             }
-            centred(h - 25,
-                    selected_ == kVibrationItem || selected_ == kLightItem
+            centred(204, selected_ == kKeysItem ? "> CHANGE KEYS <" : "CHANGE KEYS", 1,
+                    selected_ == kKeysItem ? kSelected : kText);
+            centred(h - 24,
+                    selected_ == kKeysItem ? "ENTER: CHANGE KEYS  UP/DOWN: CHOOSE  ESC: BACK"
+                    : selected_ == kVibrationItem || selected_ == kLightItem
                         ? "LEFT/RIGHT: CHANGE  UP/DOWN: CHOOSE  ESC: BACK"
-                    : rumble_ || light_ || pads_ >= 2 ? "UP/DOWN: SETTINGS  LEFT/RIGHT: DEVICES  ESC: BACK"
-                                                      : "LEFT/RIGHT: OTHER DEVICES   ESC/ENTER: BACK",
+                                                      : "UP/DOWN: SETTINGS  LEFT/RIGHT: DEVICES  ESC: BACK",
                     1, kDim);
             break;
         }
@@ -444,6 +512,35 @@ class Menu {
             centred(146, selected_ == 1 ? (quit ? "> YES, EXIT <" : "> YES, RESTORE <") : (quit ? "YES, EXIT" : "YES, RESTORE"),
                     2, selected_ == 1 ? kSelected : kText);
             centred(h - 36, "UP/DOWN CHOOSE   ENTER SELECT   ESC BACK", 1, kDim);
+            break;
+        }
+        case Page::kKeys: {
+            centred(20, "CHANGE KEYS", 2, kTitle);
+            centred(38, "TWO KEYS FOR EACH ACTION", 1, kDim);
+            for (std::size_t a = 0; a < kKeyActions; ++a) {
+                const int y = 52 + static_cast<int>(a) * 12;
+                const bool here = a == selected_;
+                canvas.text(24, y, here ? "> " : "  ", 1, kSelected);
+                canvas.text(36, y, action_title(a), 1, here ? kSelected : kText);
+                for (std::size_t slot = 0; slot < 2; ++slot) {
+                    const bool marked = here && slot == slot_;
+                    std::string word = capturing_ && marked ? "PRESS A KEY" : keys_[a][slot] == 0 ? "NONE" : key_name(keys_[a][slot]);
+                    if (marked) {
+                        word = "< " + word + " >";
+                    }
+                    canvas.text(138 + static_cast<int>(slot) * 84, y, word, 1,
+                                marked ? kSelected : keys_[a][slot] == 0 ? kGrey : kText);
+                }
+            }
+            centred(166, selected_ == kKeysItems - 2 ? "> RESET THE KEYS <" : "RESET THE KEYS", 1,
+                    selected_ == kKeysItems - 2 ? kSelected : kText);
+            centred(180, selected_ == kKeysItems - 1 ? "> BACK <" : "BACK", 1,
+                    selected_ == kKeysItems - 1 ? kSelected : kText);
+            if (!note_.empty()) {
+                centred(196, note_, 1, 0xFFA060);
+            }
+            centred(h - 36, "LEFT/RIGHT PLACE  ENTER NEW KEY  ESC BACK", 1, kDim);
+            centred(h - 25, "DELETE EMPTIES A PLACE. ESC, F11, DELETE ARE KEPT", 1, kDim);
             break;
         }
         case Page::kTips: {
@@ -553,10 +650,11 @@ class Menu {
     }
     static constexpr std::size_t kGraphicsItems = 5;
     static constexpr std::size_t kSoundItems = 4;
-    static constexpr std::size_t kControlsItems = 4, kVibrationItem = 1, kLightItem = 2, kSwapItem = 3;
+    static constexpr std::size_t kControlsItems = 5, kVibrationItem = 1, kLightItem = 2, kSwapItem = 3, kKeysItem = 4;
+    static constexpr std::size_t kKeysItems = kKeyActions + 2;
     bool offered(std::size_t item) const {
         return item == 0 || (item == kVibrationItem && rumble_) || (item == kLightItem && light_) ||
-               (item == kSwapItem && pads_ >= 2);
+               (item == kSwapItem && pads_ >= 2) || item == kKeysItem;
     }
     static constexpr Device kViewed[kViewedDevices] = {Device::kKeyboard, Device::kXbox, Device::kDualShock4,
                                                        Device::kDualSense};
@@ -581,6 +679,11 @@ class Menu {
     bool light_ = false;                // a connected pad has a light bar
     int light_bar_ = 2;                 // on
     bool focus_pause_ = true;
+    KeyTable keys_ = default_keys();
+    std::string (*namer_)(int) = nullptr;
+    bool capturing_ = false;
+    std::size_t slot_ = 0;
+    std::string note_;
     AchievementProgress achievements_;
     bool achievements_unsaved_ = false;
 };

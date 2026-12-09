@@ -16,6 +16,7 @@ crt_shader=off | aperture | zfast | guest   (Step 75; the default is off)
 vibration=off | light | heavy     (Step 66; the default is heavy)
 light_bar=off | light | heavy     (Step 67; the default is heavy)
 pause_on_focus_loss=on | off      (leaving the window during a game opens the menu; the default is on)
+window_x= window_y= window_w= window_h=   (where the window was; written when it goes fullscreen and at the end; ignored if off every screen)
 ```
 More lines will be added with the later steps (shaders).
 The achievements are in their own sealed file beside it (Step 69, `docs/achievements.md` section 4).

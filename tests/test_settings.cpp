@@ -236,3 +236,28 @@ PM_TEST(pause_on_focus_loss_is_kept_and_on_by_default) {
     pm::app::Settings x;
     PM_CHECK(!pm::app::parse_settings("pause_on_focus_loss=maybe", x).pause_on_focus_loss && x.pause_on_focus_loss);
 }
+
+PM_TEST(the_window_place_is_kept_only_when_complete_and_used_only_when_reachable) {
+    pm::app::Settings s;
+    PM_CHECK(!s.window_known && pm::app::format_settings(s).find("window_") == std::string::npos);
+    s.window_known = true;
+    s.window_x = -1200;
+    s.window_y = 50;
+    s.window_w = 960;
+    s.window_h = 720;
+    pm::app::Settings back;
+    pm::app::parse_settings(pm::app::format_settings(s), back);
+    PM_CHECK(back.window_known && back.window_x == -1200 && back.window_y == 50 && back.window_w == 960 &&
+             back.window_h == 720);
+    pm::app::Settings part;
+    pm::app::parse_settings("window_x=1\nwindow_y=2\nwindow_w=900\n", part);
+    PM_CHECK(!part.window_known);
+    pm::app::Settings bad;
+    pm::app::parse_settings("window_x=1\nwindow_y=2\nwindow_w=10\nwindow_h=abc\n", bad);
+    PM_CHECK(!bad.window_known);
+    PM_CHECK(pm::app::window_reachable(back, -1920, 0, 1920, 1080)); // on a second screen to the left
+    PM_CHECK(!pm::app::window_reachable(back, 0, 0, 1920, 1080));    // that screen is gone
+    back.window_x = 100;
+    back.window_y = 0; // the title bar would be above the screen
+    PM_CHECK(!pm::app::window_reachable(back, 0, 0, 1920, 1080));
+}

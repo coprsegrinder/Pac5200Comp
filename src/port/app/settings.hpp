@@ -20,7 +20,18 @@ struct Settings {
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
     int light_bar = 2; // a PlayStation pad's light bar: 0 off, 1 light, 2 heavy (the default)
     bool pause_on_focus_loss = true; // leaving the window during a game opens the menu
+    // Where the window was when it was last a window (position and size of its inside, screen pixels).
+    bool window_known = false;
+    int window_x = 0, window_y = 0, window_w = 0, window_h = 0;
 };
+
+// Whether a saved window can still be reached: the middle of its top edge lies on this screen, low enough for the
+// title bar above it to show and high enough above the bottom to take hold of it.
+inline bool window_reachable(const Settings &s, int screen_x, int screen_y, int screen_w, int screen_h) {
+    const int x = s.window_x + s.window_w / 2, y = s.window_y;
+    return s.window_known && x >= screen_x && x < screen_x + screen_w && y >= screen_y + 24 &&
+           y < screen_y + screen_h - 40;
+}
 
 // Which settings a text really gave (a line that was not understood is not one of them).
 struct SettingsGiven {
@@ -54,6 +65,26 @@ inline std::string lower_trimmed(const std::string &s) {
     return out;
 }
 
+// A whole number from -100000 to 100000, and nothing else.
+inline bool whole_number(const std::string &s, int &out) {
+    std::size_t i = !s.empty() && s[0] == '-' ? 1 : 0;
+    if (i >= s.size() || s.size() - i > 6) {
+        return false;
+    }
+    int n = 0;
+    for (; i < s.size(); ++i) {
+        if (s[i] < '0' || s[i] > '9') {
+            return false;
+        }
+        n = n * 10 + (s[i] - '0');
+    }
+    if (n > 100000) {
+        return false;
+    }
+    out = s[0] == '-' ? -n : n;
+    return true;
+}
+
 } // namespace settings_detail
 
 // Reads `text` into `settings` (which holds the defaults, or what is there already). A line is `key=value`; spaces,
@@ -61,6 +92,7 @@ inline std::string lower_trimmed(const std::string &s) {
 // is not one of the choices is ignored; the last good line of a key wins.
 inline SettingsGiven parse_settings(const std::string &text, Settings &settings) {
     SettingsGiven given;
+    unsigned window_parts = 0; // the window's place counts only when all four numbers are there
     std::size_t start = 0;
     while (start <= text.size()) {
         std::size_t end = text.find('\n', start);
@@ -75,7 +107,13 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
         }
         const std::string key = settings_detail::lower_trimmed(line.substr(0, eq));
         const std::string value = settings_detail::lower_trimmed(line.substr(eq + 1));
-        if (key == "display_mode") {
+        if (key == "window_x" || key == "window_y" || key == "window_w" || key == "window_h") {
+            const unsigned part = key == "window_x" ? 0u : key == "window_y" ? 1u : key == "window_w" ? 2u : 3u;
+            int *const into[4] = {&settings.window_x, &settings.window_y, &settings.window_w, &settings.window_h};
+            if (settings_detail::whole_number(value, *into[part])) {
+                window_parts |= 1u << part;
+            }
+        } else if (key == "display_mode") {
             if (value == "fullscreen" || value == "windowed") {
                 settings.borderless = value == "fullscreen";
                 given.borderless = true;
@@ -129,10 +167,19 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
             }
         }
     }
+    if (window_parts == 15u && settings.window_w >= 160 && settings.window_h >= 120) {
+        settings.window_known = true;
+    }
     return given;
 }
 
 inline std::string format_settings(const Settings &settings) {
+    const std::string window =
+        !settings.window_known ? std::string()
+                               : "window_x=" + std::to_string(settings.window_x) +
+                                     "\nwindow_y=" + std::to_string(settings.window_y) +
+                                     "\nwindow_w=" + std::to_string(settings.window_w) +
+                                     "\nwindow_h=" + std::to_string(settings.window_h) + "\n";
     return std::string("version=1\n") + "display_mode=" + (settings.borderless ? "fullscreen" : "windowed") + "\n" +
            "fps=" + (settings.unlocked ? "unlocked" : "native") + "\n" +
            "volume=" + std::to_string(settings.volume * 10) + "\n" + "mute=" + (settings.mute ? "on" : "off") + "\n" +
@@ -153,7 +200,7 @@ inline std::string format_settings(const Settings &settings) {
            (settings.light_bar == 0   ? "off"
             : settings.light_bar == 1 ? "light"
                                       : "heavy") +
-           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n";
+           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n" + window;
 }
 
 // The file's text, or false when it cannot be read.

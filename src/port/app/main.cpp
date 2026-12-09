@@ -65,6 +65,7 @@ struct Options {
     bool unlocked = true;      // the default FPS option: Unlocked (`--native` starts with Native)
     unsigned intermission = 0; // play this intermission (1-3) as soon as a game is in play (as the menu's item does)
     std::string smooth_shot;   // for pictures: save the picture half way between the last two frames (unlocked mode)
+    bool scale_given = false;  // `--scale`: the command line's size wins over the saved one
     bool windowed = false;     // start in a window (the default is borderless fullscreen)
     bool fps_given = false;    // `--native` or `--unlocked` was on the command line (it wins over the settings file)
     std::string
@@ -139,6 +140,7 @@ bool parse(int argc, char **argv, Options &o) {
                 return false;
             }
             o.scale = std::atoi(v);
+            o.scale_given = true;
         } else if (a == "--firmware") {
             const char *v = value("--firmware");
             if (v == nullptr) {
@@ -536,6 +538,45 @@ int main(int argc, char **argv) {
         return 1;
     }
     SDL_Window *const window = presenter.window();
+    // The window goes back to where it was last (when that is still on a screen), and its place is noted whenever it
+    // is about to stop being a window: on the way to fullscreen and at the end.
+    const auto restore_window = [&]() {
+        if (!settings_on) {
+            return false;
+        }
+        for (int d = 0; d < SDL_GetNumVideoDisplays(); ++d) {
+            SDL_Rect r = {};
+            if (SDL_GetDisplayBounds(d, &r) == 0 &&
+                pm::app::window_reachable(file_settings, r.x, r.y, r.w, r.h)) {
+                if (!options.scale_given) {
+                    SDL_SetWindowSize(window, file_settings.window_w < r.w ? file_settings.window_w : r.w,
+                                      file_settings.window_h < r.h ? file_settings.window_h : r.h);
+                }
+                SDL_SetWindowPosition(window, file_settings.window_x, file_settings.window_y);
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto note_window = [&]() { // true when the noted place changed
+        const Uint32 away = SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_MINIMIZED |
+                            SDL_WINDOW_MAXIMIZED;
+        if (!settings_on || (SDL_GetWindowFlags(window) & away) != 0) {
+            return false;
+        }
+        pm::app::Settings now = file_settings;
+        SDL_GetWindowPosition(window, &now.window_x, &now.window_y);
+        SDL_GetWindowSize(window, &now.window_w, &now.window_h);
+        now.window_known = true;
+        const bool changed = !file_settings.window_known || now.window_x != file_settings.window_x ||
+                             now.window_y != file_settings.window_y || now.window_w != file_settings.window_w ||
+                             now.window_h != file_settings.window_h;
+        file_settings = now;
+        return changed;
+    };
+    if (!start_fullscreen) {
+        restore_window();
+    }
     // The CRT shader (Step 75): the menu's choice, or `--crt`; the presets are in the program's own folder.
     const char *const crt_names[4] = {"off", "aperture", "zfast", "guest"};
     const char *const crt_files[4] = {"", "crt-aperture.slangp", "zfast-crt-composite.slangp",
@@ -1279,6 +1320,9 @@ int main(int argc, char **argv) {
         if (apply_display) {
             apply_display = false;
             if (menu.borderless()) {
+                if (note_window()) {
+                    pm::app::write_settings_file(settings_path, file_settings);
+                }
                 SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
             } else {
                 SDL_SetWindowFullscreen(window, 0);
@@ -1290,8 +1334,10 @@ int main(int argc, char **argv) {
                         h -= kHeight;
                     }
                 }
-                SDL_SetWindowSize(window, w, h);
-                SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+                if (!restore_window()) {
+                    SDL_SetWindowSize(window, w, h);
+                    SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+                }
             }
         }
         const double now = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
@@ -1481,6 +1527,9 @@ int main(int argc, char **argv) {
         } else {
             SDL_Delay(1);
         }
+    }
+    if (note_window()) {
+        pm::app::write_settings_file(settings_path, file_settings);
     }
     if (!options.push_keys.empty()) {
         std::printf(

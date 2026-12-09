@@ -452,12 +452,14 @@ class Menu {
         }
         case Page::kControls: {
             const Device shown = layout_of(view_);
-            centred(20, std::string("CONTROLS: ") + device_name(view_), 2, kTitle);
+            centred(12, "CONTROLS", 2, kTitle);
             const bool in_use = view_ == device_;
-            if (pads_ >= 2 && last_place_ >= 0 && is_pad(device_)) { // also tells two pads of one kind apart
-                centred(39, "THE PAD PRESSED LAST IS PLAYER " + std::to_string(last_place_ + 1) + "'S", 1, 0x60FF60);
+            centred(32, std::string(selected_ == 0 ? "> " : "") + "DEVICE: < " + device_name(view_) + " >" + (selected_ == 0 ? " <" : ""), 1,
+                    selected_ == 0 ? kSelected : kText);
+            if (pads_ >= 2 && last_place_ >= 0 && is_pad(device_) && in_use) { // also tells two pads of one kind apart
+                centred(42, "THE PAD PRESSED LAST IS PLAYER " + std::to_string(last_place_ + 1) + "'S", 1, 0x60FF60);
             } else {
-                centred(39, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
+                centred(42, in_use ? "THE DEVICE IN USE NOW" : "NOT IN USE: PRESS ITS KEYS OR BUTTONS TO SWITCH", 1,
                         in_use ? 0x60FF60 : kDim);
             }
             int y = 51;

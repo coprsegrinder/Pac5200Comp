@@ -40,7 +40,7 @@ The game's rules, speed and sounds are the original's. The additions only read t
 - A button still held when the menu closes does nothing until it is let go. Unplugging a pad during a game opens the menu.
 
 ### Around the game
-- **Pause menu** (Escape, or the pad's View, Share or Create button): Resume, Graphics Options, Sound, Controls, Achievements, Help, Exit Game.
+- **Pause menu** (Escape, or the pad's View, Share or Create button): Resume, Graphics Options, Sound, Controls, Achievements, Help, Restore Defaults, Exit Game. Both of the last two ask first (the safe answer, No, is marked).
 - **27 achievements**, two of them hidden: first dot, ghost combos, boards cleared, score and level tiers, a 15-minute game, lifetime totals. Each is announced with a notice, a chime, a pad pulse and a gold light bar. Score and level achievements count only in games started at level 1.
 - **Saved settings** and achievements, in `save/` in the program's own folder. Nothing is written elsewhere. The achievements file is sealed: one edited by hand is put aside.
 

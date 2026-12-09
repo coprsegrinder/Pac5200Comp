@@ -20,7 +20,7 @@ The plan (`modernization-plan.md`) and the steps' reports (`step-reports/step-06
 | 27 achievements, notice, chime, pad pulse, gold light bar | Achievements | - | `save/achievements.pma` (sealed) | `achievements.md` |
 | Help | Help | - | - | - |
 
-The pause menu (Escape; a pad's Back button): Resume, Graphics Options, Sound, Controls, Achievements, Help, Exit Game.
+The pause menu (Escape; a pad's Back button): Resume, Graphics Options, Sound, Controls, Achievements, Help, Restore Defaults, Exit Game (the last two ask first).
 
 ## 2. Files the program writes (all in its own folder, nothing elsewhere)
 - `save/settings.ini`: the table above (`saved-settings.md`). A damaged file leaves the defaults; a folder that cannot be written is told once and the game goes on.

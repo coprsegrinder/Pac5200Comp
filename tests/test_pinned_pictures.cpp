@@ -53,11 +53,22 @@ std::vector<Picture> all_pictures() {
         }
     };
     // the main page, each item chosen
-    for (int i = 0; i < 7; ++i) {
+    for (int i = 0; i < 8; ++i) {
         Menu m;
         m.open();
         down(m, i);
         menu_picture("main item " + std::to_string(i), m);
+    }
+    // the question pages (Exit Game and Restore Defaults), each answer chosen
+    for (int item = 6; item < 8; ++item) {
+        for (int answer = 0; answer < 2; ++answer) {
+            Menu m;
+            m.open();
+            down(m, item);
+            m.handle(Command::kSelect);
+            down(m, answer);
+            menu_picture("question item " + std::to_string(item) + " answer " + std::to_string(answer), m);
+        }
     }
     // the graphics page: each item chosen, both display modes, both frame rates, each shader, with and without OpenGL
     for (int item = 0; item < 5; ++item) {

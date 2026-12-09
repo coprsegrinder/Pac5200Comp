@@ -71,15 +71,62 @@ PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say)
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 5);
+    menu.handle(Command::kDown); // Restore Defaults
+    PM_CHECK(menu.selected() == 6);
     menu.handle(Command::kDown);
-    PM_CHECK(menu.handle(Command::kSelect).exit); // Exit Game
+    PM_CHECK(menu.selected() == 7);
+    PM_CHECK(!menu.handle(Command::kSelect).exit); // Exit Game asks first
+    PM_CHECK(menu.page() == Menu::Page::kConfirm && menu.selected() == 0 && menu.is_open());
+    PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 7); // NO
+    menu.handle(Command::kSelect);
+    PM_CHECK(!menu.handle(Command::kBack).exit && menu.page() == Menu::Page::kMain && menu.selected() == 7); // Esc: back
+    menu.handle(Command::kSelect);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 1);
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 0);
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.selected() == 1 && menu.handle(Command::kSelect).exit); // YES
+}
+
+PM_TEST(restore_defaults_asks_then_puts_every_setting_back_and_keeps_what_the_program_told) {
+    Menu menu;
+    menu.set_volume(3);
+    menu.set_mute(true);
+    menu.set_crt(2);
+    menu.set_filter(0);
+    menu.set_vibration(0);
+    menu.set_light_bar(1);
+    menu.set_focus_pause(false);
+    menu.set_borderless(false);
+    menu.set_unlocked(false);
+    menu.set_pads(2, 0, true, true);
+    menu.set_crt_available(true);
+    menu.open();
+    menu.handle(Command::kUp);
+    menu.handle(Command::kUp);
+    PM_CHECK(menu.selected() == 6);
+    PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kConfirm);
+    PM_CHECK(menu.volume() == 3 && menu.mute()); // nothing yet
+    PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain); // NO
+    PM_CHECK(menu.volume() == 3 && menu.selected() == 6);
+    menu.handle(Command::kSelect);
+    menu.handle(Command::kDown); // YES
+    const pm::app::Outcome out = menu.handle(Command::kSelect);
+    PM_CHECK(out.display_changed && !out.exit && !out.resume && menu.is_open());
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 6);
+    PM_CHECK(menu.volume() == 10 && !menu.mute() && menu.crt() == 0 && menu.filter() == 1 && menu.vibration() == 2);
+    PM_CHECK(menu.light_bar() == 2 && menu.focus_pause() && menu.borderless() && menu.unlocked());
+    PM_CHECK(menu.crt_available()); // what the program told the menu is kept
+    menu.show(Menu::Page::kConfirm);
+    PM_CHECK(lit(menu) > 2000);
 }
 
 PM_TEST(the_menu_wraps_around_at_both_ends) {
     Menu menu;
     menu.open();
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 6);
+    PM_CHECK(menu.selected() == 7);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
 }
@@ -150,7 +197,7 @@ PM_TEST(commands_do_nothing_while_the_menu_is_closed_and_every_page_draws) {
                  pixels[336 * 120 + 168] == 0x808080); // a closed menu leaves the picture alone
     }
     for (Menu::Page page : {Menu::Page::kMain, Menu::Page::kGraphics, Menu::Page::kSound, Menu::Page::kControls,
-                            Menu::Page::kTips, Menu::Page::kAchievementList}) {
+                            Menu::Page::kTips, Menu::Page::kAchievementList, Menu::Page::kConfirm}) {
         menu.show(page);
         PM_CHECK(lit(menu) > 2000);
     }

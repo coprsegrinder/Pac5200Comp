@@ -41,7 +41,7 @@ inline std::string day_of(std::uint32_t seconds) {
 class Menu {
   public:
     // (the numbers are printed for the tests: a new page goes at the end)
-    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList };
+    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList, kConfirm };
     static constexpr std::size_t kAchievementsPerPage = 8;
 
     bool is_open() const { return open_; }
@@ -163,8 +163,11 @@ class Menu {
                     page_ = Page::kTips;
                     selected_ = 0;
                     break;
+                case 6: // asks first; the safe answer is marked
+                    ask(Ask::kRestore);
+                    break;
                 default:
-                    out.exit = true;
+                    ask(Ask::kQuit);
                     break;
                 }
             }
@@ -253,6 +256,22 @@ class Menu {
                 selected_ = 5;
             }
             break;
+        case Page::kConfirm: // 0 is NO (where the page starts), 1 is YES; any direction changes the answer
+            if (command == Command::kUp || command == Command::kDown || command == Command::kLeft ||
+                command == Command::kRight) {
+                selected_ = 1 - selected_;
+            } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 0)) {
+                page_ = Page::kMain;
+                selected_ = ask_ == Ask::kRestore ? 6 : 7;
+            } else if (ask_ == Ask::kQuit) {
+                out.exit = true;
+            } else {
+                restore_defaults();
+                out.display_changed = true; // the window may change between borderless and windowed
+                page_ = Page::kMain;
+                selected_ = 6;
+            }
+            break;
         case Page::kAchievementList: // up and down: one entry, round; left and right: a page
             if (command == Command::kUp) {
                 selected_ = (selected_ + kAchievementCount - 1) % kAchievementCount;
@@ -296,12 +315,13 @@ class Menu {
         case Page::kMain: {
             centred(26, "PAC-MAN", 3, kTitle);
             centred(52, "PAUSED", 2, kText);
-            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND", "CONTROLS", "ACHIEVEMENTS",
-                                                    "HELP",   "EXIT GAME"};
+            static const char *items[kMainItems] = {"RESUME", "GRAPHICS OPTIONS", "SOUND",
+                                                    "CONTROLS", "ACHIEVEMENTS", "HELP", "RESTORE DEFAULTS",
+                                                    "EXIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
-                centred(76 + static_cast<int>(i) * 18, items[i], 2, i == selected_ ? kSelected : kText);
+                centred(68 + static_cast<int>(i) * 17, items[i], 2, i == selected_ ? kSelected : kText);
                 if (i == selected_) {
-                    canvas.text(40, 76 + static_cast<int>(i) * 18, ">", 2, kSelected);
+                    canvas.text(32, 68 + static_cast<int>(i) * 17, ">", 2, kSelected);
                 }
             }
             centred(h - 36, "UP/DOWN CHOOSE   ENTER SELECT   ESC RESUME", 1, kDim);
@@ -409,6 +429,23 @@ class Menu {
                     1, kDim);
             break;
         }
+        case Page::kConfirm: {
+            const bool quit = ask_ == Ask::kQuit;
+            centred(26, quit ? "EXIT GAME?" : "RESTORE DEFAULTS?", 2, kTitle);
+            if (quit) {
+                centred(62, "THE GAME IN PROGRESS IS LOST.", 1, kText);
+                centred(74, "YOUR SETTINGS AND ACHIEVEMENTS ARE ALREADY SAVED.", 1, kDim);
+            } else {
+                centred(62, "EVERY SETTING GOES BACK TO ITS STANDARD VALUE:", 1, kText);
+                centred(74, "DISPLAY, FPS, CRT, FILTER, SOUND, VIBRATION, LIGHT BAR.", 1, kDim);
+                centred(86, "THE GAME AND YOUR ACHIEVEMENTS ARE NOT TOUCHED.", 1, kDim);
+            }
+            centred(120, selected_ == 0 ? "> NO <" : "NO", 2, selected_ == 0 ? kSelected : kText);
+            centred(146, selected_ == 1 ? (quit ? "> YES, EXIT <" : "> YES, RESTORE <") : (quit ? "YES, EXIT" : "YES, RESTORE"),
+                    2, selected_ == 1 ? kSelected : kText);
+            centred(h - 36, "UP/DOWN CHOOSE   ENTER SELECT   ESC BACK", 1, kDim);
+            break;
+        }
         case Page::kTips: {
             centred(22, "HELP", 2, kTitle);
             static const char *tips[] = {
@@ -476,7 +513,28 @@ class Menu {
     }
 
   private:
-    static constexpr std::size_t kMainItems = 7;
+    static constexpr std::size_t kMainItems = 8;
+    enum class Ask : std::uint8_t { kQuit, kRestore };
+    // The question page: it starts on NO, so that Enter twice never does it by accident.
+    void ask(Ask what) {
+        ask_ = what;
+        page_ = Page::kConfirm;
+        selected_ = 0;
+    }
+    // Every setting the menu keeps goes back to its standard value (the ones set below at their declarations). What
+    // the program tells the menu (pads, the OpenGL answer, the achievements) stays.
+    void restore_defaults() {
+        const Menu standard;
+        borderless_ = standard.borderless_;
+        unlocked_ = standard.unlocked_;
+        volume_ = standard.volume_;
+        mute_ = standard.mute_;
+        filter_ = standard.filter_;
+        crt_ = standard.crt_;
+        vibration_ = standard.vibration_;
+        light_bar_ = standard.light_bar_;
+        focus_pause_ = standard.focus_pause_;
+    }
     static constexpr std::size_t achievement_pages() {
         return (kAchievementCount + kAchievementsPerPage - 1) / kAchievementsPerPage;
     }
@@ -503,6 +561,7 @@ class Menu {
     static constexpr Device kViewed[kViewedDevices] = {Device::kKeyboard, Device::kXbox, Device::kDualShock4,
                                                        Device::kDualSense};
     bool open_ = false;
+    Ask ask_ = Ask::kQuit;
     Page page_ = Page::kMain;
     std::size_t selected_ = 0;
     bool borderless_ = true; // the default: borderless fullscreen

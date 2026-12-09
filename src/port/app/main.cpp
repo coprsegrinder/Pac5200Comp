@@ -1576,6 +1576,7 @@ int main(int argc, char **argv) {
                                          : options.show_menu == "controls"     ? pm::app::Menu::Page::kControls
                                          : options.show_menu == "tips"         ? pm::app::Menu::Page::kTips
                                          : options.show_menu == "achievements" ? pm::app::Menu::Page::kAchievementList
+                                         : options.show_menu == "confirm"      ? pm::app::Menu::Page::kConfirm
                                                                                : pm::app::Menu::Page::kMain;
         menu.set_achievements(achievements.progress());
         menu.show(page);

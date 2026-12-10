@@ -24,6 +24,7 @@ The game's rules, speed and sounds are the original's. The additions only read t
 
 ### Picture
 - **Borderless fullscreen** (default) or a resizable **window** (F11). The picture keeps its 336 x 240 shape, centred, as large as fits.
+- **Frame Counter** (Graphics Options, under Frame Rate; off by default): a small readout of the pictures shown each second, top left.
 - **FPS Native or Unlocked.** Unlocked draws a picture for every refresh of the display, so Pac-Man and the ghosts glide between the game's steps. Only sprites are smoothed, at a cost of about two frames of lag in their motion. Intermissions always run at the game's own rate.
 - **CRT shaders:** off (default), crt-aperture, zfast-crt-composite or crt-guest-advanced-ntsc. They need OpenGL 4.5; without it the program draws as before.
 

@@ -137,6 +137,8 @@ class Menu {
     void set_achievements_unsaved(bool unsaved) { achievements_unsaved_ = unsaved; }
     void set_unlocked(bool on) { unlocked_ = on; }
     // Leaving the window (another window gets the keyboard, or this one is minimised) opens this menu during a game.
+    bool frame_counter() const { return frame_counter_; }   // P11
+    void set_frame_counter(bool on) { frame_counter_ = on; }
     bool focus_pause() const { return focus_pause_; }
     void set_focus_pause(bool on) { focus_pause_ = on; }
     void set_borderless(bool on) { borderless_ = on; }
@@ -223,20 +225,23 @@ class Menu {
                 selected_ = 2;
             } else if (selected_ == 0 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
-                borderless_ = !borderless_;
-                out.display_changed = true;
+                unlocked_ = !unlocked_;
             } else if (selected_ == 1 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
-                unlocked_ = !unlocked_;
-            } else if (selected_ == 2 && crt_available_ &&
+                frame_counter_ = !frame_counter_;
+            } else if (selected_ == 2 &&
+                       (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
+                borderless_ = !borderless_;
+                out.display_changed = true;
+            } else if (selected_ == 3 && crt_available_ &&
                        (command == Command::kSelect || command == Command::kRight)) {
                 crt_ = (crt_ + 1) % 4;
-            } else if (selected_ == 2 && crt_available_ && command == Command::kLeft) {
+            } else if (selected_ == 3 && crt_available_ && command == Command::kLeft) {
                 crt_ = (crt_ + 3) % 4;
-            } else if (selected_ == 3 &&
+            } else if (selected_ == 4 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 focus_pause_ = !focus_pause_;
-            } else if (selected_ == 4 && command == Command::kSelect) {
+            } else if (selected_ == 5 && command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 2;
             }
@@ -389,9 +394,9 @@ class Menu {
             }
             return -1;
         case Page::kGraphics: {
-            static constexpr int tops[5] = {56, 96, 136, 168, 186};
-            for (int i = 0; i < 5; ++i) {
-                if (band(tops[i], i == 4 ? 2 : 1)) {
+            static constexpr int tops[6] = {48, 76, 104, 132, 160, 180};
+            for (int i = 0; i < 6; ++i) {
+                if (band(tops[i], i == 5 ? 2 : 1)) {
                     return i;
                 }
             }
@@ -516,37 +521,39 @@ class Menu {
         }
         case Page::kGraphics: {
             centred(26, "GRAPHICS OPTIONS", 2, kTitle);
-            if (save_failed_) {
-                centred(52, "SETTINGS CANNOT BE SAVED (FOLDER NOT WRITABLE)", 1, 0xFF6060);
-            }
-            const std::string mode =
-                std::string("DISPLAY MODE: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
-            centred(56, mode, 1, selected_ == 0 ? kSelected : kText);
-            centred(68,
-                    borderless_ ? "THE PICTURE FILLS THE SCREEN, KEEPING ITS SHAPE"
-                                : "A WINDOW YOU CAN RESIZE BY DRAGGING ITS EDGES",
-                    1, kDim);
-            centred(78, "F11 SWITCHES AT ANY TIME", 1, kDim);
             const std::string fps = std::string("FRAME RATE: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
-            centred(96, fps, 1, selected_ == 1 ? kSelected : kText);
-            centred(108,
+            centred(48, fps, 1, selected_ == 0 ? kSelected : kText);
+            centred(60,
                     unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
                               : "59.92 PICTURES A SECOND, AS THE ORIGINAL",
                     1, kDim);
-            centred(118, "THE GAME ITSELF ALWAYS RUNS AT ITS OWN RATE", 1, kDim);
+            centred(76, std::string("FRAME COUNTER: ") + (frame_counter_ ? "< ON >" : "< OFF >"), 1,
+                    selected_ == 1 ? kSelected : kText);
+            centred(88, "THE PICTURES SHOWN EACH SECOND, TOP LEFT", 1, kDim);
+            const std::string mode =
+                std::string("DISPLAY MODE: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
+            centred(104, mode, 1, selected_ == 2 ? kSelected : kText);
+            centred(116,
+                    borderless_ ? "THE PICTURE FILLS THE SCREEN. F11 SWITCHES"
+                                : "A WINDOW YOU CAN RESIZE. F11 SWITCHES",
+                    1, kDim);
             static const char *crt_names[4] = {"OFF", "APERTURE", "ZFAST", "GUEST ADVANCED"};
             static const char *crt_notes[4] = {
                 "THE PICTURE AS THE MACHINE MAKES IT", "SCANLINES AND A SHARP PHOSPHOR MASK",
                 "LIGHT: CURVED GLASS AND SCANLINES", "FULL: NTSC COLOUR, GLOW, AFTERGLOW"};
-            centred(136,
+            centred(132,
                     std::string("CRT FILTER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
                         (crt_available_ ? " >" : ""),
-                    1, selected_ == 2 ? kSelected : kText);
-            centred(148, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
-            centred(168, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
-                    selected_ == 3 ? kSelected : kText);
-            centred(186, "BACK", 2, selected_ == 4 ? kSelected : kText);
-            centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
+                    1, selected_ == 3 ? kSelected : kText);
+            centred(144, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
+            centred(160, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
+                    selected_ == 4 ? kSelected : kText);
+            centred(180, "BACK", 2, selected_ == 5 ? kSelected : kText);
+            if (save_failed_) { // the warning takes the place of the hint line
+                centred(h - 36, "SETTINGS CANNOT BE SAVED (FOLDER NOT WRITABLE)", 1, 0xFF6060);
+            } else {
+                centred(h - 36, "UP/DOWN CHOOSE  LEFT/RIGHT CHANGE  ESC BACK", 1, kDim);
+            }
             break;
         }
         case Page::kSound: {
@@ -769,6 +776,7 @@ class Menu {
         vibration_ = standard.vibration_;
         light_bar_ = standard.light_bar_;
         focus_pause_ = standard.focus_pause_;
+        frame_counter_ = standard.frame_counter_;
     }
     static constexpr std::size_t achievement_pages() {
         return (kAchievementCount + kAchievementsPerPage - 1) / kAchievementsPerPage;
@@ -786,7 +794,7 @@ class Menu {
                                                                       : achievements_.games;
         return std::to_string(count < def.target ? count : def.target) + " OF " + std::to_string(def.target);
     }
-    static constexpr std::size_t kGraphicsItems = 5;
+    static constexpr std::size_t kGraphicsItems = 6;
     static constexpr std::size_t kSoundItems = 4;
     static constexpr std::size_t kControlsItems = 6, kKeysItem = 1, kVibrationItem = 2, kLightItem = 3, kSwapItem = 4, kBackItem = 5;
     static constexpr std::size_t kKeysItems = kKeyActions + 2;
@@ -817,6 +825,7 @@ class Menu {
     int vibration_ = 2;                 // heavy
     bool light_ = false;                // a connected pad has a light bar
     int light_bar_ = 2;                 // on
+    bool frame_counter_ = false;
     bool focus_pause_ = true;
     KeyTable keys_ = default_keys();
     std::string (*namer_)(int) = nullptr;

@@ -162,15 +162,7 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     menu.handle(Command::kDown);
     menu.handle(Command::kDown);
     menu.handle(Command::kSelect);
-    PM_CHECK(menu.borderless());
-    pm::app::Outcome out = menu.handle(Command::kSelect);
-    PM_CHECK(out.display_changed && !menu.borderless());
-    out = menu.handle(Command::kRight);
-    PM_CHECK(out.display_changed && menu.borderless());
-    out = menu.handle(Command::kLeft);
-    PM_CHECK(out.display_changed && !menu.borderless());
-    menu.handle(Command::kDown); // FPS
-    PM_CHECK(menu.unlocked());   // the default
+    PM_CHECK(menu.selected() == 0 && menu.unlocked()); // the frame rate is the first row (the default: unlocked)
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && !menu.unlocked());
     menu.handle(Command::kLeft);
     PM_CHECK(menu.unlocked());
@@ -178,6 +170,21 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     PM_CHECK(!menu.unlocked());
     menu.handle(Command::kRight);
     PM_CHECK(menu.unlocked());
+    menu.handle(Command::kDown); // the frame counter, the second row
+    PM_CHECK(!menu.frame_counter());
+    PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.frame_counter());
+    menu.handle(Command::kLeft);
+    PM_CHECK(!menu.frame_counter());
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.frame_counter());
+    menu.handle(Command::kDown); // the display mode
+    PM_CHECK(menu.borderless());
+    pm::app::Outcome out = menu.handle(Command::kSelect);
+    PM_CHECK(out.display_changed && !menu.borderless());
+    out = menu.handle(Command::kRight);
+    PM_CHECK(out.display_changed && menu.borderless());
+    out = menu.handle(Command::kLeft);
+    PM_CHECK(out.display_changed && !menu.borderless());
     menu.handle(Command::kDown); // the CRT shader
     PM_CHECK(menu.crt() == 0);   // the default: off
     menu.handle(Command::kSelect);
@@ -193,7 +200,7 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     menu.handle(Command::kDown); // Back
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain);
     menu.handle(Command::kSelect); // Graphics Options again: the settings stay
-    PM_CHECK(menu.unlocked() && menu.borderless() == false && menu.crt() == 3);
+    PM_CHECK(menu.unlocked() && menu.frame_counter() && menu.borderless() == false && menu.crt() == 3);
 }
 
 PM_TEST(the_crt_shader_cannot_be_chosen_without_opengl) {
@@ -586,7 +593,7 @@ PM_TEST(pause_when_the_window_is_left_is_on_the_graphics_page_and_on_by_default)
     menu.show(Menu::Page::kGraphics);
     menu.handle(Command::kUp); // Back
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 3);
+    PM_CHECK(menu.selected() == 4);
     menu.handle(Command::kSelect);
     PM_CHECK(!menu.focus_pause() && menu.page() == Menu::Page::kGraphics);
     menu.handle(Command::kLeft);
@@ -614,13 +621,19 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     PM_CHECK(menu.pointer_click(w, 160, 52 + 2 * 16 + 4).resume == false && menu.page() == Menu::Page::kGraphics && menu.selected() == 0);
     // a value row: the left half steps back, the right half on (Windowed and Borderless are the two choices, so either half flips it)
     const bool borderless = menu.borderless();
-    PM_CHECK(menu.pointer_click(w, 200, 58).display_changed && menu.borderless() != borderless);
-    PM_CHECK(menu.pointer_click(w, 100, 58).display_changed && menu.borderless() == borderless);
-    // the pause switch (item 3) and Back (item 4, big letters)
+    PM_CHECK(menu.pointer_click(w, 200, 106).display_changed && menu.borderless() != borderless);
+    PM_CHECK(menu.pointer_click(w, 100, 106).display_changed && menu.borderless() == borderless);
+    // the pause switch (item 4) and Back (item 5, big letters)
     const bool pause = menu.focus_pause();
-    menu.pointer_click(w, 100, 170);
-    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 3);
-    menu.pointer_click(w, 160, 190);
+    menu.pointer_click(w, 100, 162);
+    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 4);
+    // the frame rate and the frame counter are the first two rows
+    const bool unlocked = menu.unlocked(), counter = menu.frame_counter();
+    menu.pointer_click(w, 100, 50);
+    PM_CHECK(menu.unlocked() != unlocked && menu.selected() == 0);
+    menu.pointer_click(w, 100, 78);
+    PM_CHECK(menu.frame_counter() != counter && menu.selected() == 1 && !menu.unlocked() == unlocked);
+    menu.pointer_click(w, 160, 186);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
     // the sound page: the volume steps by the half
     menu.pointer_click(w, 160, 52 + 3 * 16 + 4);

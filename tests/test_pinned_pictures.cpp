@@ -6,6 +6,7 @@
 //   test_pinned_pictures --write tests/pinned_pictures.hpp
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -46,6 +47,20 @@ std::vector<Picture> all_pictures() {
         std::vector<std::uint32_t> pixels(kW * kH, 0x808080);
         menu.draw({pixels.data(), kW, kH});
         out.push_back({name, checksum(pixels)});
+        if (const char *dir = std::getenv("PM_DUMP_PICTURES")) { // to look at them: PM_DUMP_PICTURES=folder test_pinned_pictures
+            std::string file = std::string(dir) + "/" + name + ".ppm";
+            for (char &c : file) {
+                if (c == ',') c = '_';
+            }
+            if (std::FILE *f = std::fopen(file.c_str(), "wb")) {
+                std::fprintf(f, "P6\n%d %d\n255\n", kW, kH);
+                for (std::uint32_t px : pixels) {
+                    const unsigned char rgb[3] = {static_cast<unsigned char>(px >> 16), static_cast<unsigned char>(px >> 8), static_cast<unsigned char>(px)};
+                    std::fwrite(rgb, 1, 3, f);
+                }
+                std::fclose(f);
+            }
+        }
     };
     const auto down = [](Menu &m, int n) {
         for (int i = 0; i < n; ++i) {
@@ -71,7 +86,7 @@ std::vector<Picture> all_pictures() {
         }
     }
     // the graphics page: each item chosen, both display modes, both frame rates, each shader, with and without OpenGL
-    for (int item = 0; item < 5; ++item) {
+    for (int item = 0; item < 6; ++item) {
         Menu m;
         m.show(Menu::Page::kGraphics);
         down(m, item);
@@ -95,6 +110,9 @@ std::vector<Picture> all_pictures() {
         m.set_crt_available(false);
         m.show(Menu::Page::kGraphics);
         menu_picture("graphics without OpenGL", m);
+        m.set_frame_counter(true);
+        menu_picture("graphics with the frame counter on", m);
+        m.set_frame_counter(false);
         m.set_save_failed(true);
         menu_picture("graphics, settings not saved", m);
     }

@@ -22,6 +22,7 @@ struct Settings {
     int vibration = 2; // the pads' rumble: 0 off, 1 light, 2 heavy (the default)
     int light_bar = 2; // a PlayStation pad's light bar: 0 off, 2 on (the default; the full brightness)
     bool pause_on_focus_loss = true; // leaving the window during a game opens the menu
+    bool frame_counter = false;      // P11: a readout of the pictures shown each second, top left
     // The keys the player chose (C3), as the file words them ("" = not given, "none" = an empty place); `keys_from_text` reads them.
     std::array<std::array<std::string, 2>, kKeyActions> key_text{};
     // Where the window was when it was last a window (position and size of its inside, screen pixels).
@@ -48,6 +49,7 @@ struct SettingsGiven {
     bool vibration = false;
     bool light_bar = false;
     bool pause_on_focus_loss = false;
+    bool frame_counter = false;
 };
 
 namespace settings_detail {
@@ -162,6 +164,11 @@ inline SettingsGiven parse_settings(const std::string &text, Settings &settings)
                     }
                 }
             }
+        } else if (key == "frame_counter") {
+            if (value == "on" || value == "off") {
+                settings.frame_counter = value == "on";
+                given.frame_counter = true;
+            }
         } else if (key == "pause_on_focus_loss") {
             if (value == "on" || value == "off") {
                 settings.pause_on_focus_loss = value == "on";
@@ -219,7 +226,7 @@ inline std::string format_settings(const Settings &settings) {
                                       : "heavy") +
            "\n" + "light_bar=" +
            (settings.light_bar == 0 ? "off" : "on") +
-           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n" + keys + window;
+           "\n" + "pause_on_focus_loss=" + (settings.pause_on_focus_loss ? "on" : "off") + "\n" + "frame_counter=" + (settings.frame_counter ? "on" : "off") + "\n" + keys + window;
 }
 
 // The file's text, or false when it cannot be read.

@@ -600,6 +600,9 @@ int main(int argc, char **argv) {
     if (settings_on && file_given.pause_on_focus_loss) {
         menu.set_focus_pause(file_settings.pause_on_focus_loss);
     }
+    if (settings_on && file_given.frame_counter) {
+        menu.set_frame_counter(file_settings.frame_counter);
+    }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
     sound.set_volume(menu.volume());
     sound.set_mute(menu.mute());
@@ -786,13 +789,14 @@ int main(int argc, char **argv) {
     int seen_vibration = menu.vibration();
     int seen_light = menu.light_bar();
     bool seen_focus_pause = menu.focus_pause();
+    bool seen_counter = menu.frame_counter();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
         if (!settings_on ||
             (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
              menu.mute() == seen_mute && menu.filter() == seen_filter && menu.crt() == seen_crt &&
              menu.vibration() == seen_vibration && menu.light_bar() == seen_light &&
-             menu.focus_pause() == seen_focus_pause && menu.keys() == seen_keys)) {
+             menu.focus_pause() == seen_focus_pause && menu.frame_counter() == seen_counter && menu.keys() == seen_keys)) {
             return;
         }
         if (menu.filter() != seen_filter) {
@@ -819,6 +823,10 @@ int main(int argc, char **argv) {
                 }
             }
         }
+        if (menu.frame_counter() != seen_counter) {
+            file_settings.frame_counter = menu.frame_counter();
+        }
+        seen_counter = menu.frame_counter();
         if (menu.focus_pause() != seen_focus_pause) {
             file_settings.pause_on_focus_loss = menu.focus_pause();
         }
@@ -846,11 +854,32 @@ int main(int argc, char **argv) {
             std::fprintf(stderr, "settings cannot be saved: %s%c", settings_path.c_str(), 10);
         }
     };
+    double counter_pps = 0; // P11: pictures shown in the last second
+    long counter_n = 0;
+    Uint64 counter_mark = SDL_GetPerformanceCounter();
+    const auto count_picture = [&]() {
+        ++counter_n;
+        const Uint64 now_c = SDL_GetPerformanceCounter();
+        if (static_cast<double>(now_c - counter_mark) >= ticks_per_second) {
+            counter_pps = static_cast<double>(counter_n) * ticks_per_second / static_cast<double>(now_c - counter_mark);
+            counter_n = 0;
+            counter_mark = now_c;
+        }
+    };
     // The notice drawn over the picture (`scale` canvas pixels to a pixel of the machine's picture).
     const auto draw_notice = [&](std::uint32_t *pixels, int w, int h, int scale, bool always = false) {
         const double since = static_cast<double>(SDL_GetPerformanceCounter() - started) / ticks_per_second;
+        bool drawn = false;
+        if (menu.frame_counter()) { // P11: the pictures shown each second, top left
+            const pm::app::Canvas readout = {pixels, w, h};
+            char text[48];
+            std::snprintf(text, sizeof text, "%.0f PICTURES A SECOND", counter_pps);
+            readout.fill(2 * scale, 2 * scale, static_cast<int>(std::strlen(text)) * 8 * scale + 4 * scale, 11 * scale, 0x000000);
+            readout.text(4 * scale, 4 * scale, text, scale, 0xFFFFFF);
+            drawn = true;
+        }
         if (notice1 == nullptr || (!always && since > notice_until)) {
-            return false;
+            return drawn;
         }
         const pm::app::Canvas canvas = {pixels, w, h};
         const int y = h - 22 * scale;
@@ -1157,7 +1186,10 @@ int main(int argc, char **argv) {
         menu_outcome(menu.handle(command));
     };
     // The picture of the machine (and the menu over it) on the window (`presenter.hpp`).
-    const auto present = [&](const void *pixels, int pitch) { presenter.show(pixels, pitch); };
+    const auto present = [&](const void *pixels, int pitch) {
+        presenter.show(pixels, pitch);
+        count_picture();
+    };
     std::vector<std::uint32_t> overlay(static_cast<std::size_t>(kWidth) *
                                        kHeight); // the picture with the menu (or a notice) drawn over it
     // The picture of the machine as it is, or with the notice of the settings drawn over it.
@@ -1185,8 +1217,12 @@ int main(int argc, char **argv) {
     long pictures = 0;                   // unlocked pictures drawn
     double last_tick = 0;                // seconds, at the last picture
     const auto present_canvas = [&]() {
-        return presenter.show_smooth(canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
-                                     static_cast<int>(pm::hw::Interpolator::kCanvasHeight));
+        const bool shown = presenter.show_smooth(canvas.data(), static_cast<int>(pm::hw::Interpolator::kCanvasWidth),
+                                                 static_cast<int>(pm::hw::Interpolator::kCanvasHeight));
+        if (shown) {
+            count_picture();
+        }
+        return shown;
     };
     std::size_t pushed = 0; // how much of `--push` has been fed
     unsigned passes_after_push = 0;

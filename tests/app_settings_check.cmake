@@ -48,18 +48,23 @@ expect("${o}" "display windowed, fps unlocked" "command line")
 file(READ ${INI} kept)
 expect("${kept}" "display_mode=fullscreen" "the command line does not rewrite the file")
 
-# 4. a change in the menu is written: Escape, Graphics Options, Enter on the display mode (fullscreen -> windowed)
-run_app(o --push ESC,DOWN,DOWN,ENTER,ENTER)
+# 4. a change in the menu is written: Escape, Graphics Options, Enter on the display mode (the third row; fullscreen -> windowed)
+run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,DOWN,ENTER)
 expect("${o}" "display windowed, fps native" "menu change")
 file(READ ${INI} written)
 expect("${written}" "display_mode=windowed" "display change saved")
 expect("${written}" "fps=native" "the other setting kept")
 
-# 5. the FPS item
-run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,ENTER)
+# 5. the FPS item (the first row)
+run_app(o --push ESC,DOWN,DOWN,ENTER,ENTER)
 expect("${o}" "fps unlocked" "fps change")
 file(READ ${INI} written)
 expect("${written}" "fps=unlocked" "fps change saved")
+
+# 5b. the frame counter item (the second row) is written
+run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,ENTER)
+file(READ ${INI} written)
+expect("${written}" "frame_counter=on" "frame counter saved")
 
 # 6. a damaged file changes nothing and the program starts
 file(WRITE ${INI} "\xff\xfe junk\n=\nfps=sideways\n")
@@ -196,7 +201,7 @@ message(STATUS "app light bar: all checks passed")
 
 # pause when the window is left: a saved "off" is read even when it is the only line (Graphics Options, item 4 toggles it back)
 file(WRITE ${INI} "pause_on_focus_loss=off\n")
-run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,DOWN,DOWN,ENTER)
+run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,DOWN,DOWN,DOWN,ENTER)
 file(READ ${INI} written)
 expect("${written}" "pause_on_focus_loss=on" "a saved off is read, then toggled")
 

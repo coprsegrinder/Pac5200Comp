@@ -185,6 +185,14 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     PM_CHECK(out.display_changed && menu.borderless());
     out = menu.handle(Command::kLeft);
     PM_CHECK(out.display_changed && !menu.borderless());
+    menu.handle(Command::kDown); // the resolution (P2)
+    PM_CHECK(menu.resolution() == -1);
+    out = menu.handle(Command::kRight);
+    PM_CHECK(out.resolution_changed && menu.resolution() == 0 && !menu.borderless());
+    out = menu.handle(Command::kLeft);
+    PM_CHECK(out.resolution_changed && menu.resolution() == pm::app::kResolutionCount - 1);
+    menu.handle(Command::kSelect);
+    PM_CHECK(menu.resolution() == 0);
     menu.handle(Command::kDown); // the CRT shader
     PM_CHECK(menu.crt() == 0);   // the default: off
     menu.handle(Command::kSelect);
@@ -593,7 +601,7 @@ PM_TEST(pause_when_the_window_is_left_is_on_the_graphics_page_and_on_by_default)
     menu.show(Menu::Page::kGraphics);
     menu.handle(Command::kUp); // Back
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 4);
+    PM_CHECK(menu.selected() == 5);
     menu.handle(Command::kSelect);
     PM_CHECK(!menu.focus_pause() && menu.page() == Menu::Page::kGraphics);
     menu.handle(Command::kLeft);
@@ -621,19 +629,30 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     PM_CHECK(menu.pointer_click(w, 160, 52 + 2 * 16 + 4).resume == false && menu.page() == Menu::Page::kGraphics && menu.selected() == 0);
     // a value row: the left half steps back, the right half on (Windowed and Borderless are the two choices, so either half flips it)
     const bool borderless = menu.borderless();
-    PM_CHECK(menu.pointer_click(w, 200, 106).display_changed && menu.borderless() != borderless);
-    PM_CHECK(menu.pointer_click(w, 100, 106).display_changed && menu.borderless() == borderless);
+    PM_CHECK(menu.pointer_click(w, 200, 77).display_changed && menu.borderless() != borderless);
+    PM_CHECK(menu.pointer_click(w, 100, 77).display_changed && menu.borderless() == borderless);
     // the pause switch (item 4) and Back (item 5, big letters)
     const bool pause = menu.focus_pause();
-    menu.pointer_click(w, 100, 162);
-    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 4);
+    menu.pointer_click(w, 100, 119);
+    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 5);
+    // the Resolution row (P2, item 3): a click steps the list and asks for a window of that size
+    {
+        const pm::app::Outcome o = menu.pointer_click(w, 200, 91);
+        PM_CHECK(o.resolution_changed && menu.resolution() == 0 && menu.selected() == 3);
+        PM_CHECK(menu.pointer_click(w, 100, 91).resolution_changed && menu.resolution() == pm::app::kResolutionCount - 1);
+        menu.pointer_click(w, 200, 91);
+        menu.set_window_size(1920, 1080);
+        PM_CHECK(menu.resolution() == 8);
+        menu.set_window_size(1000, 700);
+        PM_CHECK(menu.resolution() == -1);
+    }
     // the frame rate and the frame counter are the first two rows
     const bool unlocked = menu.unlocked(), counter = menu.frame_counter();
-    menu.pointer_click(w, 100, 50);
+    menu.pointer_click(w, 100, 49);
     PM_CHECK(menu.unlocked() != unlocked && menu.selected() == 0);
-    menu.pointer_click(w, 100, 78);
+    menu.pointer_click(w, 100, 63);
     PM_CHECK(menu.frame_counter() != counter && menu.selected() == 1 && !menu.unlocked() == unlocked);
-    menu.pointer_click(w, 160, 186);
+    menu.pointer_click(w, 160, 142);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
     // the sound page: the volume steps by the half
     menu.pointer_click(w, 160, 52 + 3 * 16 + 4);

@@ -201,7 +201,7 @@ message(STATUS "app light bar: all checks passed")
 
 # pause when the window is left: a saved "off" is read even when it is the only line (Graphics Options, item 4 toggles it back)
 file(WRITE ${INI} "pause_on_focus_loss=off\n")
-run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,DOWN,DOWN,DOWN,ENTER)
+run_app(o --push ESC,DOWN,DOWN,ENTER,DOWN,DOWN,DOWN,DOWN,DOWN,ENTER)
 file(READ ${INI} written)
 expect("${written}" "pause_on_focus_loss=on" "a saved off is read, then toggled")
 

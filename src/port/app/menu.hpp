@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstring>
 #include <ctime>
+#include "resolutions.hpp"
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ struct Outcome {
     bool swap_pads = false;       // exchange player 1's and player 2's pads
     bool keys_changed = false;    // `Menu::keys()` changed: remember them
     bool new_game = false;        // close the menu and start the game over, at the title screen
+    bool resolution_changed = false; // `Menu::resolution()` changed: make the window that size (and leave fullscreen)
 };
 
 // The day (of this computer's clock) of a time in seconds since 1970, as YYYY-MM-DD.
@@ -137,6 +139,11 @@ class Menu {
     void set_achievements_unsaved(bool unsaved) { achievements_unsaved_ = unsaved; }
     void set_unlocked(bool on) { unlocked_ = on; }
     // Leaving the window (another window gets the keyboard, or this one is minimised) opens this menu during a game.
+    // The Resolution row (P2): the size of the window as a list entry (-1: a size of its own); the program tells the menu the size of the
+    // window it has, and the desktop size for the fullscreen label.
+    int resolution() const { return res_; }
+    void set_window_size(int w, int h) { res_ = resolution_index(w, h); window_w_ = w; window_h_ = h; }
+    void set_desktop_size(int w, int h) { desktop_w_ = w; desktop_h_ = h; }
     bool frame_counter() const { return frame_counter_; }   // P11
     void set_frame_counter(bool on) { frame_counter_ = on; }
     bool focus_pause() const { return focus_pause_; }
@@ -233,15 +240,23 @@ class Menu {
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 borderless_ = !borderless_;
                 out.display_changed = true;
-            } else if (selected_ == 3 && crt_available_ &&
+            } else if (selected_ == 3 &&
+                       (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
+                // every size of the list in turn, round (a size of its own goes to the first or the last); it makes the window that size
+                const int n = kResolutionCount;
+                res_ = res_ < 0 ? (command == Command::kLeft ? n - 1 : 0) : (res_ + (command == Command::kLeft ? n - 1 : 1)) % n;
+                window_w_ = kResolutions[res_].w;
+                window_h_ = kResolutions[res_].h;
+                out.resolution_changed = true;
+            } else if (selected_ == 4 && crt_available_ &&
                        (command == Command::kSelect || command == Command::kRight)) {
                 crt_ = (crt_ + 1) % 4;
-            } else if (selected_ == 3 && crt_available_ && command == Command::kLeft) {
+            } else if (selected_ == 4 && crt_available_ && command == Command::kLeft) {
                 crt_ = (crt_ + 3) % 4;
-            } else if (selected_ == 4 &&
+            } else if (selected_ == 5 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 focus_pause_ = !focus_pause_;
-            } else if (selected_ == 5 && command == Command::kSelect) {
+            } else if (selected_ == 6 && command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 2;
             }
@@ -394,9 +409,9 @@ class Menu {
             }
             return -1;
         case Page::kGraphics: {
-            static constexpr int tops[6] = {48, 76, 104, 132, 160, 180};
-            for (int i = 0; i < 6; ++i) {
-                if (band(tops[i], i == 5 ? 2 : 1)) {
+            static constexpr int tops[7] = {46, 60, 74, 88, 102, 116, 136};
+            for (int i = 0; i < 7; ++i) {
+                if (band(tops[i], i == 6 ? 2 : 1)) {
                     return i;
                 }
             }
@@ -522,33 +537,60 @@ class Menu {
         case Page::kGraphics: {
             centred(26, "GRAPHICS OPTIONS", 2, kTitle);
             const std::string fps = std::string("FRAME RATE: ") + (unlocked_ ? "< UNLOCKED >" : "< NATIVE >");
-            centred(48, fps, 1, selected_ == 0 ? kSelected : kText);
-            centred(60,
-                    unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
-                              : "59.92 PICTURES A SECOND, AS THE ORIGINAL",
-                    1, kDim);
-            centred(76, std::string("FRAME COUNTER: ") + (frame_counter_ ? "< ON >" : "< OFF >"), 1,
+            centred(46, fps, 1, selected_ == 0 ? kSelected : kText);
+            centred(60, std::string("FRAME COUNTER: ") + (frame_counter_ ? "< ON >" : "< OFF >"), 1,
                     selected_ == 1 ? kSelected : kText);
-            centred(88, "THE PICTURES SHOWN EACH SECOND, TOP LEFT", 1, kDim);
             const std::string mode =
                 std::string("DISPLAY MODE: ") + (borderless_ ? "< BORDERLESS FULLSCREEN >" : "< WINDOWED >");
-            centred(104, mode, 1, selected_ == 2 ? kSelected : kText);
-            centred(116,
-                    borderless_ ? "THE PICTURE FILLS THE SCREEN. F11 SWITCHES"
-                                : "A WINDOW YOU CAN RESIZE. F11 SWITCHES",
-                    1, kDim);
+            centred(74, mode, 1, selected_ == 2 ? kSelected : kText);
+            std::string size;
+            if (borderless_) {
+                size = desktop_w_ > 0 ? std::to_string(desktop_w_) + " X " + std::to_string(desktop_h_) : "DESKTOP";
+            } else if (res_ >= 0) {
+                size = std::to_string(kResolutions[res_].w) + " X " + std::to_string(kResolutions[res_].h) + " (" +
+                       kResolutions[res_].ratio + ")";
+            } else {
+                size = window_w_ > 0 ? std::to_string(window_w_) + " X " + std::to_string(window_h_) + " (WINDOW)"
+                                     : "WINDOW";
+            }
+            centred(88, "RESOLUTION: < " + size + " >", 1, selected_ == 3 ? kSelected : kText);
             static const char *crt_names[4] = {"OFF", "APERTURE", "ZFAST", "GUEST ADVANCED"};
             static const char *crt_notes[4] = {
                 "THE PICTURE AS THE MACHINE MAKES IT", "SCANLINES AND A SHARP PHOSPHOR MASK",
                 "LIGHT: CURVED GLASS AND SCANLINES", "FULL: NTSC COLOUR, GLOW, AFTERGLOW"};
-            centred(132,
+            centred(102,
                     std::string("CRT FILTER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
                         (crt_available_ ? " >" : ""),
-                    1, selected_ == 3 ? kSelected : kText);
-            centred(144, crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS", 1, kDim);
-            centred(160, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
-                    selected_ == 4 ? kSelected : kText);
-            centred(180, "BACK", 2, selected_ == 5 ? kSelected : kText);
+                    1, selected_ == 4 ? kSelected : kText);
+            centred(116, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
+                    selected_ == 5 ? kSelected : kText);
+            centred(136, "BACK", 2, selected_ == 6 ? kSelected : kText);
+            // what the row under the cursor does
+            const char *note = "";
+            switch (selected_) {
+            case 0:
+                note = unlocked_ ? "THE WINDOW'S OWN RATE WITH SMOOTHED SPRITE MOTION"
+                                 : "59.92 PICTURES A SECOND, AS THE ORIGINAL";
+                break;
+            case 1:
+                note = "THE PICTURES SHOWN EACH SECOND, TOP LEFT";
+                break;
+            case 2:
+                note = borderless_ ? "THE PICTURE FILLS THE SCREEN. F11 SWITCHES" : "A WINDOW YOU CAN RESIZE. F11 SWITCHES";
+                break;
+            case 3:
+                note = "THE SIZE OF THE WINDOW (A CHOICE LEAVES FULLSCREEN)";
+                break;
+            case 4:
+                note = crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS";
+                break;
+            case 5:
+                note = "THE MENU OPENS WHEN ANOTHER PROGRAM COMES FRONT";
+                break;
+            default:
+                break;
+            }
+            centred(170, note, 1, kDim);
             if (save_failed_) { // the warning takes the place of the hint line
                 centred(h - 36, "SETTINGS CANNOT BE SAVED (FOLDER NOT WRITABLE)", 1, 0xFF6060);
             } else {
@@ -794,7 +836,7 @@ class Menu {
                                                                       : achievements_.games;
         return std::to_string(count < def.target ? count : def.target) + " OF " + std::to_string(def.target);
     }
-    static constexpr std::size_t kGraphicsItems = 6;
+    static constexpr std::size_t kGraphicsItems = 7;
     static constexpr std::size_t kSoundItems = 4;
     static constexpr std::size_t kControlsItems = 6, kKeysItem = 1, kVibrationItem = 2, kLightItem = 3, kSwapItem = 4, kBackItem = 5;
     static constexpr std::size_t kKeysItems = kKeyActions + 2;
@@ -826,6 +868,7 @@ class Menu {
     bool light_ = false;                // a connected pad has a light bar
     int light_bar_ = 2;                 // on
     bool frame_counter_ = false;
+    int res_ = -1, window_w_ = 0, window_h_ = 0, desktop_w_ = 0, desktop_h_ = 0;
     bool focus_pause_ = true;
     KeyTable keys_ = default_keys();
     std::string (*namer_)(int) = nullptr;

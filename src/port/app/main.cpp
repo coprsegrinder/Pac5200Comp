@@ -771,6 +771,7 @@ int main(int argc, char **argv) {
     double next_frame = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;
     unsigned pending_intermission =
         options.intermission;   // 1 to 3: the menu asked for it; played as soon as a game is in play
+    int pending_size_w = 0, pending_size_h = 0; // P2: the window size the Resolution row chose
     bool apply_display = false; // the menu or F11 changed borderless fullscreen / windowed
     // The notice over the bottom of the picture (something cannot be saved, or was put aside): two lines for 8 seconds.
     const char *notice1 = settings_unsaveable ? "SETTINGS CANNOT BE SAVED" : nullptr;
@@ -1155,6 +1156,12 @@ int main(int argc, char **argv) {
             swap_pads();
         }
         apply_display = apply_display || outcome.display_changed;
+        if (outcome.resolution_changed) { // P2: a size from the list makes a window of that size
+            menu.set_borderless(false);
+            pending_size_w = pm::app::kResolutions[menu.resolution()].w;
+            pending_size_h = pm::app::kResolutions[menu.resolution()].h;
+            apply_display = true;
+        }
         if (outcome.exit) {
             running = false;
         }
@@ -1515,10 +1522,26 @@ int main(int argc, char **argv) {
                         h -= kHeight;
                     }
                 }
-                if (!restore_window()) {
+                if (pending_size_w > 0) { // the Resolution row: that size (kept on the screen it is on)
+                    SDL_SetWindowSize(window, pending_size_w, pending_size_h);
+                    SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+                    pending_size_w = 0;
+                    if (note_window()) {
+                        pm::app::write_settings_file(settings_path, file_settings);
+                    }
+                } else if (!restore_window()) {
                     SDL_SetWindowSize(window, w, h);
                     SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
                 }
+            }
+        }
+        if (!options.headless) { // the Resolution row shows the window's size (or the desktop's in fullscreen)
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(window, &ww, &wh);
+            menu.set_window_size(ww, wh);
+            SDL_DisplayMode dm = {};
+            if (SDL_GetDesktopDisplayMode(0, &dm) == 0) {
+                menu.set_desktop_size(dm.w, dm.h);
             }
         }
         const double now = static_cast<double>(SDL_GetPerformanceCounter()) / ticks_per_second;

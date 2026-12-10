@@ -117,7 +117,7 @@ PM_TEST(the_statistics_of_a_game_are_counted_and_kept_over_games) {   // G9
     eat_ghost(r, 0, 1);
     const AchievementProgress& p = r.a.progress();
     PM_CHECK(p.pills == 1 && p.dots == 1 && p.deaths == 1 && p.ghosts == 1);
-    PM_CHECK(p.best == 30 && p.most_lives == 2);
+    PM_CHECK(p.best == 30 && p.most_lives == 3);
     PM_CHECK(p.play_frames == 8 && p.longest == 8);
     r.s.paused = true;   // a paused frame is not play time
     r.step();

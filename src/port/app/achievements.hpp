@@ -138,7 +138,7 @@ struct AchievementSnapshot {
     bool extra_life = false;
     std::uint32_t score = 0;
     std::uint32_t high_score = 0;
-    int lives = 0; // the lives held by this player
+    int lives = 0; // the spare lives of this player (the one in play is already taken off)
 };
 
 constexpr std::uint8_t kGhostEyesBit = 0x40;
@@ -225,8 +225,8 @@ class Achievements {
         if (s.score > progress_.best) {
             progress_.best = s.score;
         }
-        if (s.lives > 1 && static_cast<std::uint32_t>(s.lives - 1) > progress_.most_lives) {
-            progress_.most_lives = static_cast<std::uint32_t>(s.lives - 1);
+        if (s.lives > 0 && static_cast<std::uint32_t>(s.lives) > progress_.most_lives) { // (the game takes the life in play off when it starts)
+            progress_.most_lives = static_cast<std::uint32_t>(s.lives);
         }
         const std::size_t p = static_cast<std::size_t>(s.player & 1);
         Board &board = game_.board[p];

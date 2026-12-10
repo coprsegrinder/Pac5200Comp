@@ -103,6 +103,39 @@ PM_TEST(a_quiet_game_earns_nothing) {
     PM_CHECK(r.a.progress().unlocked == 0 && r.a.take().empty());
 }
 
+PM_TEST(the_statistics_of_a_game_are_counted_and_kept_over_games) {   // G9
+    Run r;   // Run() has played 2 frames
+    PM_CHECK(r.a.progress().started == 1 && r.a.progress().play_frames == 2 && r.a.progress().longest == 2);
+    r.s.pellets = 0x0E;
+    r.s.dots = 1;
+    r.step();
+    r.s.dots = 2;
+    r.s.score = 30;
+    r.s.lives = 3;
+    r.step();
+    die(r);
+    eat_ghost(r, 0, 1);
+    const AchievementProgress& p = r.a.progress();
+    PM_CHECK(p.pills == 1 && p.dots == 1 && p.deaths == 1 && p.ghosts == 1);
+    PM_CHECK(p.best == 30 && p.most_lives == 2);
+    PM_CHECK(p.play_frames == 8 && p.longest == 8);
+    r.s.paused = true;   // a paused frame is not play time
+    r.step();
+    PM_CHECK(r.a.progress().play_frames == 8);
+    r.s.paused = false;
+    r.s.playing = false;
+    r.s.game_over = true;
+    r.step();
+    PM_CHECK(r.a.progress().games == 1 && r.a.progress().started == 1);
+    // a second game: games started 2, the longest stays the longer one, the totals add up
+    Achievements again;
+    again.set_progress(r.a.progress());
+    AchievementSnapshot s = quiet();
+    again.step(s, 1000);
+    again.step(s, 1000);
+    PM_CHECK(again.progress().started == 2 && again.progress().play_frames == 10 && again.progress().longest == 8);
+}
+
 PM_TEST(a_dot_is_counted_and_a_pellet_is_not_a_dot) {
     Run r;
     r.s.pellets = 0x0E;
@@ -375,6 +408,7 @@ PM_TEST(the_snapshot_is_read_from_the_ram) {
     ram.eaten_count = 0xFF;
     ram.gap_0049 = 2;
     ram.actor_x[4] = 100;
+    ram.player_lives[1] = 3;
     const std::uint8_t digits[6] = {0x00, 0x11, 0x12, 0x13, 0x14, 0x10};
     for (unsigned i = 0; i < 6; ++i) {
         ram.score_line[0x47 + i] = digits[i];
@@ -382,7 +416,7 @@ PM_TEST(the_snapshot_is_read_from_the_ram) {
     }
     AchievementSnapshot s = pm::app::snapshot_of(ram, true);
     PM_CHECK(s.playing && !s.game_over && s.player == 1 && s.level == 4 && s.dots == 258 && s.combo == 0);
-    PM_CHECK(s.score == 12340 && s.high_score == 12340 && s.fruit_number == 2 && s.x == 100);
+    PM_CHECK(s.score == 12340 && s.high_score == 12340 && s.fruit_number == 2 && s.x == 100 && s.lives == 3);
     PM_CHECK(!pm::app::snapshot_of(ram, false).playing);
     PM_CHECK(!s.board_cleared);
     ram.board_cleared = 1;

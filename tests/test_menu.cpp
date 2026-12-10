@@ -70,21 +70,26 @@ PM_TEST(escape_resumes_and_the_items_resume_graphics_help_exit_do_what_they_say)
     menu.handle(Command::kBack);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 5);
     menu.handle(Command::kDown);
+    menu.handle(Command::kSelect); // Statistics (G9)
+    PM_CHECK(menu.page() == Menu::Page::kStatistics);
+    menu.handle(Command::kBack);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 6);
+    menu.handle(Command::kDown);
     menu.handle(Command::kSelect); // Help
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kRight); // nothing to turn to: Help is one page
     PM_CHECK(menu.page() == Menu::Page::kTips);
     menu.handle(Command::kBack);
-    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 6);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 7);
     menu.handle(Command::kDown); // Restore Defaults
-    PM_CHECK(menu.selected() == 7);
-    menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 8);
+    menu.handle(Command::kDown);
+    PM_CHECK(menu.selected() == 9);
     PM_CHECK(!menu.handle(Command::kSelect).exit); // Exit Game asks first
     PM_CHECK(menu.page() == Menu::Page::kConfirm && menu.selected() == 0 && menu.is_open());
-    PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 8); // NO
+    PM_CHECK(!menu.handle(Command::kSelect).exit && menu.page() == Menu::Page::kMain && menu.selected() == 9); // NO
     menu.handle(Command::kSelect);
-    PM_CHECK(!menu.handle(Command::kBack).exit && menu.page() == Menu::Page::kMain && menu.selected() == 8); // Esc: back
+    PM_CHECK(!menu.handle(Command::kBack).exit && menu.page() == Menu::Page::kMain && menu.selected() == 9); // Esc: back
     menu.handle(Command::kSelect);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 1);
@@ -130,16 +135,16 @@ PM_TEST(restore_defaults_asks_then_puts_every_setting_back_and_keeps_what_the_pr
     menu.open();
     menu.handle(Command::kUp);
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 7);
+    PM_CHECK(menu.selected() == 8);
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kConfirm);
     PM_CHECK(menu.volume() == 3 && menu.mute()); // nothing yet
     PM_CHECK(!menu.handle(Command::kSelect).display_changed && menu.page() == Menu::Page::kMain); // NO
-    PM_CHECK(menu.volume() == 3 && menu.selected() == 7);
+    PM_CHECK(menu.volume() == 3 && menu.selected() == 8);
     menu.handle(Command::kSelect);
     menu.handle(Command::kDown); // YES
     const pm::app::Outcome out = menu.handle(Command::kSelect);
     PM_CHECK(out.display_changed && !out.exit && !out.resume && menu.is_open());
-    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 7);
+    PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 8);
     PM_CHECK(menu.volume() == 10 && !menu.mute() && menu.crt() == 0 && menu.filter() == 1 && menu.vibration() == 2);
     PM_CHECK(menu.light_bar() == 2 && menu.focus_pause() && menu.borderless() && menu.unlocked());
     PM_CHECK(menu.crt_available()); // what the program told the menu is kept
@@ -151,7 +156,7 @@ PM_TEST(the_menu_wraps_around_at_both_ends) {
     Menu menu;
     menu.open();
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 8);
+    PM_CHECK(menu.selected() == 9);
     menu.handle(Command::kDown);
     PM_CHECK(menu.selected() == 0);
 }
@@ -618,15 +623,15 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     Menu menu;
     PM_CHECK(menu.item_at(w, 160, 70) == -1); // closed: nothing
     menu.open();
-    for (int i = 0; i < 9; ++i) {
-        PM_CHECK(menu.item_at(w, 160, 52 + i * 16 + 6) == i);
+    for (int i = 0; i < 10; ++i) {
+        PM_CHECK(menu.item_at(w, 160, 44 + i * 15 + 6) == i);
     }
-    PM_CHECK(menu.item_at(w, 160, 48) == -1 && menu.item_at(w, 160, 52 + 9 * 16) == -1 && menu.item_at(w, 5, 70) == -1);
-    menu.pointer_move(w, 160, 52 + 3 * 16 + 4);
+    PM_CHECK(menu.item_at(w, 160, 40) == -1 && menu.item_at(w, 160, 44 + 10 * 15) == -1 && menu.item_at(w, 5, 70) == -1);
+    menu.pointer_move(w, 160, 44 + 3 * 15 + 4);
     PM_CHECK(menu.selected() == 3);
     menu.pointer_move(w, 160, 5); // nowhere: the mark stays
     PM_CHECK(menu.selected() == 3);
-    PM_CHECK(menu.pointer_click(w, 160, 52 + 2 * 16 + 4).resume == false && menu.page() == Menu::Page::kGraphics && menu.selected() == 0);
+    PM_CHECK(menu.pointer_click(w, 160, 44 + 2 * 15 + 4).resume == false && menu.page() == Menu::Page::kGraphics && menu.selected() == 0);
     // a value row: the left half steps back, the right half on (Windowed and Borderless are the two choices, so either half flips it)
     const bool borderless = menu.borderless();
     PM_CHECK(menu.pointer_click(w, 200, 77).display_changed && menu.borderless() != borderless);
@@ -655,7 +660,7 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     menu.pointer_click(w, 160, 142);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
     // the sound page: the volume steps by the half
-    menu.pointer_click(w, 160, 52 + 3 * 16 + 4);
+    menu.pointer_click(w, 160, 44 + 3 * 15 + 4);
     PM_CHECK(menu.page() == Menu::Page::kSound);
     const int volume = menu.volume();
     menu.pointer_click(w, 100, 62);
@@ -665,7 +670,7 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     menu.pointer_click(w, 160, 182); // Back
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 3);
     // Quit asks first, on NO; a click on YES quits
-    menu.pointer_click(w, 160, 52 + 8 * 16 + 4);
+    menu.pointer_click(w, 160, 44 + 9 * 15 + 4);
     PM_CHECK(menu.page() == Menu::Page::kConfirm && menu.selected() == 0);
     PM_CHECK(menu.item_at(w, 160, 124) == 0 && menu.item_at(w, 160, 150) == 1 && menu.item_at(w, 160, 100) == -1);
     PM_CHECK(menu.pointer_click(w, 160, 150).exit);
@@ -675,7 +680,7 @@ PM_TEST(the_mouse_on_the_controls_and_keys_pages) {
     constexpr int w = 320;
     Menu menu;
     menu.open();
-    menu.pointer_click(w, 160, 52 + 4 * 16 + 4);
+    menu.pointer_click(w, 160, 44 + 4 * 15 + 4);
     PM_CHECK(menu.page() == Menu::Page::kControls);
     PM_CHECK(menu.item_at(w, 160, 34) == 0 && menu.item_at(w, 160, 174) == 1); // the Device row; Change bindings (the keyboard is viewed)
     PM_CHECK(menu.item_at(w, 160, 184) == -1 && menu.item_at(w, 160, 194) == -1 && menu.item_at(w, 160, 204) == -1); // no pad: not offered

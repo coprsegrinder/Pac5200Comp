@@ -208,6 +208,25 @@ std::vector<Picture> all_pictures() {
         m.show(Menu::Page::kAchievementList);
         menu_picture("achievements not saved", m);
     }
+    {   // the Statistics page (G9): nothing yet, then a lifetime of play
+        Menu m;
+        m.show(Menu::Page::kStatistics);
+        menu_picture("statistics none", m);
+        pm::app::AchievementProgress progress;
+        progress.started = 12;
+        progress.play_frames = 215000;
+        progress.dots = 4321;
+        progress.pills = 87;
+        progress.ghosts = 345;
+        progress.deaths = 29;
+        progress.most_lives = 4;
+        progress.longest = 61000;
+        progress.best = 123450;
+        m.set_achievements(progress);
+        menu_picture("statistics played", m);
+        m.set_achievements_unsaved(true);
+        menu_picture("statistics not saved", m);
+    }
     // the notice of an achievement: at several moments of its time, on a picture of one and of two times the size
     for (int scale = 1; scale <= 2; ++scale) {
         for (Achievement a : {Achievement::kFirstBite, Achievement::kPowerUp}) {

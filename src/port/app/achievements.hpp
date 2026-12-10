@@ -102,6 +102,14 @@ struct AchievementProgress {
     std::uint32_t dots = 0;     // eaten in all games (power pellets are not dots)
     std::uint32_t ghosts = 0;
     std::uint32_t games = 0;                             // finished
+    // The statistics page (G9): lifetime totals, kept in the same sealed file. `dots` and `ghosts` above are the wafers and ghosts eaten.
+    std::uint32_t started = 0;     // games started
+    std::uint32_t play_frames = 0; // frames of play (not paused)
+    std::uint32_t pills = 0;       // power pellets eaten
+    std::uint32_t deaths = 0;
+    std::uint32_t most_lives = 0;  // the most spare lives (the ones waiting, not the one in play) held at once
+    std::uint32_t longest = 0;     // the longest game, in frames (one still going counts)
+    std::uint32_t best = 0;        // the best score seen in play
     std::array<std::uint32_t, kAchievementCount> when{}; // when each was earned (seconds since 1970), else 0
 };
 
@@ -130,6 +138,7 @@ struct AchievementSnapshot {
     bool extra_life = false;
     std::uint32_t score = 0;
     std::uint32_t high_score = 0;
+    int lives = 0; // the lives held by this player
 };
 
 constexpr std::uint8_t kGhostEyesBit = 0x40;
@@ -174,6 +183,7 @@ inline AchievementSnapshot snapshot_of(const pm::Ram &ram, bool settled) {
     s.extra_life = ram.extra_life_awarded[p] != 0;
     s.score = score_at(ram, pm::kScoreLineOffset[p]);
     s.high_score = score_at(ram, kHighScore);
+    s.lives = ram.player_lives[p];
     return s;
 }
 
@@ -199,13 +209,24 @@ class Achievements {
             game_.assisted = s.start_level != 0;
             game_.two_players = s.two_players;
             game_.high_at_start = s.high_score;
+            ++progress_.started;
             watching_ = true;
         }
         if (s.paused) {
             return;
         }
+        ++progress_.play_frames;
+        if (game_.frames + 1 > progress_.longest) {
+            progress_.longest = game_.frames + 1;
+        }
         if (++game_.frames >= kMarathonFrames) {
             unlock(Achievement::kMarathon);
+        }
+        if (s.score > progress_.best) {
+            progress_.best = s.score;
+        }
+        if (s.lives > 1 && static_cast<std::uint32_t>(s.lives - 1) > progress_.most_lives) {
+            progress_.most_lives = static_cast<std::uint32_t>(s.lives - 1);
         }
         const std::size_t p = static_cast<std::size_t>(s.player & 1);
         Board &board = game_.board[p];
@@ -292,6 +313,7 @@ class Achievements {
         const AchievementSnapshot &was = game_.previous;
         const bool same_board = s.level == was.level;
         if (s.dying && !was.dying) {
+            ++progress_.deaths;
             ++board.deaths;
             board.streak = 0;
             game_.pellet_seen = false;
@@ -299,6 +321,7 @@ class Achievements {
         const bool pellet = same_board && bits(was.pellets) - bits(s.pellets) == 1;
         if (pellet) {
             unlock(Achievement::kPowerUp);
+            ++progress_.pills;
             game_.pellet_seen = true;
             game_.pellet_frame = game_.frames;
         }

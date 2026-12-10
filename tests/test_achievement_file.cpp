@@ -40,12 +40,20 @@ AchievementProgress some() {
     p.when[0] = 1700000000;
     p.when[2] = 1700000001;
     p.when[26] = 0xFFFFFFFF;
+    p.started = 7;
+    p.play_frames = 123456;
+    p.pills = 21;
+    p.deaths = 9;
+    p.most_lives = 4;
+    p.longest = 54321;
+    p.best = 99990;
     return p;
 }
 
 bool equal(const AchievementProgress &a, const AchievementProgress &b) {
     return a.unlocked == b.unlocked && a.dots == b.dots && a.ghosts == b.ghosts && a.games == b.games &&
-           a.when == b.when;
+           a.when == b.when && a.started == b.started && a.play_frames == b.play_frames && a.pills == b.pills &&
+           a.deaths == b.deaths && a.most_lives == b.most_lives && a.longest == b.longest && a.best == b.best;
 }
 
 // An empty folder of its own for a test.
@@ -88,10 +96,23 @@ PM_TEST(hmac_sha256_gives_the_published_values) { // RFC 4231, cases 1, 2 and 6
 
 PM_TEST(what_is_written_is_read_back) {
     const std::vector<std::uint8_t> file = encode_achievements(some());
-    PM_CHECK(file.size() == 164 && file[0] == 'P' && file[3] == 'C' && file[4] == 1 && file[6] == 27);
+    PM_CHECK(file.size() == 192 && file[0] == 'P' && file[3] == 'C' && file[4] == 2 && file[6] == 27);
     PM_CHECK(file[8] == 0x05 && file[11] == 0x04 && file[12] == 0xD2 && file[13] == 0x04); // little-endian
     AchievementProgress read;
     PM_CHECK(decode_achievements(file, read) && equal(read, some()));
+}
+
+PM_TEST(a_file_from_before_the_statistics_is_still_read_with_the_statistics_at_zero) {
+    std::vector<std::uint8_t> file = encode_achievements(some());
+    file.resize(pm::app::kAchievementBodyV1); // version 1: the body up to the statistics, then its own seal
+    file[4] = 1;
+    const pm::app::Seal seal = pm::app::achievement_seal(file.data(), pm::app::kAchievementBodyV1);
+    file.insert(file.end(), seal.begin(), seal.end());
+    AchievementProgress read;
+    PM_CHECK(decode_achievements(file, read));
+    PM_CHECK(read.unlocked == some().unlocked && read.dots == some().dots && read.games == some().games);
+    PM_CHECK(read.started == 0 && read.play_frames == 0 && read.pills == 0 && read.deaths == 0 && read.most_lives == 0 &&
+             read.longest == 0 && read.best == 0);
 }
 
 PM_TEST(any_changed_bit_length_or_forged_content_is_refused) {

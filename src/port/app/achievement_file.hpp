@@ -42,14 +42,15 @@ inline Seal hmac_sha256(const std::uint8_t *key, std::size_t key_size, const std
 
 // The file: "PMAC", the version, 0, the number of achievements, 0; then 32-bit little-endian numbers: the bits of what
 // is earned, the dots, the ghosts, the games, the time of each achievement; then the seal over all of that.
-constexpr std::size_t kAchievementBody = 8 + 4 * (4 + kAchievementCount);
+constexpr std::size_t kAchievementBodyV1 = 8 + 4 * (4 + kAchievementCount);   // version 1: the achievements and their counts
+constexpr std::size_t kStatisticsFields = 7;                                  // version 2 adds the statistics (G9): seven more numbers
+constexpr std::size_t kAchievementBody = kAchievementBodyV1 + 4 * kStatisticsFields;
 constexpr std::size_t kAchievementFile = kAchievementBody + 32;
-constexpr std::uint8_t kAchievementVersion = 1;
+constexpr std::uint8_t kAchievementVersion = 2;
 constexpr char kAchievementKey[] = "Pac-Man Atari 5200 achievements";
 
-inline Seal achievement_seal(const std::uint8_t *body) {
-    return hmac_sha256(reinterpret_cast<const std::uint8_t *>(kAchievementKey), sizeof kAchievementKey - 1, body,
-                       kAchievementBody);
+inline Seal achievement_seal(const std::uint8_t *body, std::size_t size = kAchievementBody) {
+    return hmac_sha256(reinterpret_cast<const std::uint8_t *>(kAchievementKey), sizeof kAchievementKey - 1, body, size);
 }
 
 inline std::vector<std::uint8_t> encode_achievements(const AchievementProgress &progress) {
@@ -67,6 +68,13 @@ inline std::vector<std::uint8_t> encode_achievements(const AchievementProgress &
     for (const std::uint32_t when : progress.when) {
         put(when);
     }
+    put(progress.started);
+    put(progress.play_frames);
+    put(progress.pills);
+    put(progress.deaths);
+    put(progress.most_lives);
+    put(progress.longest);
+    put(progress.best);
     const Seal seal = achievement_seal(out.data());
     out.insert(out.end(), seal.begin(), seal.end());
     return out;
@@ -74,12 +82,19 @@ inline std::vector<std::uint8_t> encode_achievements(const AchievementProgress &
 
 // False, with `progress` untouched, when `file` is not a file this program sealed.
 inline bool decode_achievements(const std::vector<std::uint8_t> &file, AchievementProgress &progress) {
-    if (file.size() != kAchievementFile || file[0] != 'P' || file[1] != 'M' || file[2] != 'A' || file[3] != 'C' ||
-        file[4] != kAchievementVersion || file[5] != 0 || file[6] != kAchievementCount || file[7] != 0) {
+    if (file.size() < 8 || file[0] != 'P' || file[1] != 'M' || file[2] != 'A' || file[3] != 'C' || file[5] != 0 ||
+        file[6] != kAchievementCount || file[7] != 0) {
         return false;
     }
-    const Seal seal = achievement_seal(file.data());
-    if (!std::equal(seal.begin(), seal.end(), file.begin() + static_cast<std::ptrdiff_t>(kAchievementBody))) {
+    // version 1 (before the statistics) is still read, its statistics start at 0
+    const bool v1 = file[4] == 1 && file.size() == kAchievementBodyV1 + 32;
+    const bool v2 = file[4] == kAchievementVersion && file.size() == kAchievementFile;
+    if (!v1 && !v2) {
+        return false;
+    }
+    const std::size_t body = v1 ? kAchievementBodyV1 : kAchievementBody;
+    const Seal seal = achievement_seal(file.data(), body);
+    if (!std::equal(seal.begin(), seal.end(), file.begin() + static_cast<std::ptrdiff_t>(body))) {
         return false;
     }
     std::size_t at = 8;
@@ -97,6 +112,15 @@ inline bool decode_achievements(const std::vector<std::uint8_t> &file, Achieveme
     read.games = take();
     for (std::uint32_t &when : read.when) {
         when = take();
+    }
+    if (v2) {
+        read.started = take();
+        read.play_frames = take();
+        read.pills = take();
+        read.deaths = take();
+        read.most_lives = take();
+        read.longest = take();
+        read.best = take();
     }
     if (read.unlocked >> kAchievementCount != 0) {
         return false;
@@ -170,7 +194,9 @@ class AchievementStore {
   private:
     bool same(const AchievementProgress &p) const {
         return p.unlocked == saved_.unlocked && p.dots == saved_.dots && p.ghosts == saved_.ghosts &&
-               p.games == saved_.games && p.when == saved_.when;
+               p.games == saved_.games && p.when == saved_.when && p.started == saved_.started &&
+               p.play_frames == saved_.play_frames && p.pills == saved_.pills && p.deaths == saved_.deaths &&
+               p.most_lives == saved_.most_lives && p.longest == saved_.longest && p.best == saved_.best;
     }
 
     bool read(std::vector<std::uint8_t> &file) const {

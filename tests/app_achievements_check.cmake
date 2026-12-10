@@ -42,7 +42,7 @@ if(NOT EXISTS ${PMA})
     message(FATAL_ERROR "no file was written")
 endif()
 file(SIZE ${PMA} size)
-if(NOT size EQUAL 164)
+if(NOT size EQUAL 192)
     message(FATAL_ERROR "the file has ${size} bytes")
 endif()
 

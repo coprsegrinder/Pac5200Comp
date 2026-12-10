@@ -10,6 +10,7 @@
 #include <ctime>
 #include "resolutions.hpp"
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "achievements.hpp"
@@ -45,7 +46,7 @@ inline std::string day_of(std::uint32_t seconds) {
 class Menu {
   public:
     // (the numbers are printed for the tests: a new page goes at the end)
-    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList, kConfirm, kKeys };
+    enum class Page : std::uint8_t { kMain, kGraphics, kSound, kControls, kTips, kAchievementList, kConfirm, kKeys, kStatistics };
     static constexpr std::size_t kAchievementsPerPage = 8;
 
     bool is_open() const { return open_; }
@@ -210,10 +211,14 @@ class Menu {
                     selected_ = 0;
                     break;
                 case 6:
+                    page_ = Page::kStatistics;
+                    selected_ = 0;
+                    break;
+                case 7:
                     page_ = Page::kTips;
                     selected_ = 0;
                     break;
-                case 7: // asks first; the safe answer is marked
+                case 8: // asks first; the safe answer is marked
                     ask(Ask::kRestore);
                     break;
                 default:
@@ -341,7 +346,7 @@ class Menu {
         case Page::kTips:
             if (command == Command::kBack || command == Command::kSelect) {
                 page_ = Page::kMain;
-                selected_ = 6;
+                selected_ = 7;
             }
             break;
         case Page::kConfirm: // 0 is NO (where the page starts), 1 is YES; any direction changes the answer
@@ -350,7 +355,7 @@ class Menu {
                 selected_ = 1 - selected_;
             } else if (command == Command::kBack || (command == Command::kSelect && selected_ == 0)) {
                 page_ = Page::kMain;
-                selected_ = ask_ == Ask::kNewGame ? 1 : ask_ == Ask::kRestore ? 7 : 8;
+                selected_ = ask_ == Ask::kNewGame ? 1 : ask_ == Ask::kRestore ? 8 : 9;
             } else if (ask_ == Ask::kQuit) {
                 out.exit = true;
             } else if (ask_ == Ask::kNewGame) {
@@ -361,8 +366,12 @@ class Menu {
                 restore_defaults();
                 out.display_changed = true; // the window may change between borderless and windowed
                 page_ = Page::kMain;
-                selected_ = 7;
+                selected_ = 8;
             }
+            break;
+        case Page::kStatistics: // only Back
+            page_ = Page::kMain;
+            selected_ = 6;
             break;
         case Page::kAchievementList: // up and down: one entry, round; left and right: a page
             if (command == Command::kUp) {
@@ -454,6 +463,7 @@ class Menu {
             return -1;
         }
         case Page::kTips:
+        case Page::kStatistics:
             return -1;
         }
         return -1;
@@ -480,7 +490,7 @@ class Menu {
         if (capturing_) {
             return handle(Command::kSelect);   // any command cancels the wait
         }
-        if (page_ == Page::kTips) {
+        if (page_ == Page::kTips || page_ == Page::kStatistics) {
             return handle(Command::kBack);
         }
         bool right_half = false;
@@ -520,10 +530,10 @@ class Menu {
         };
         switch (page_) {
         case Page::kMain: {
-            centred(14, "PAC-MAN", 2, kTitle);
-            centred(32, "PAUSED", 2, kText);
+            centred(16, "PAC-MAN", 2, kTitle);
+            centred(32, "PAUSED", 1, kText);
             static const char *items[kMainItems] = {"RESUME", "NEW GAME", "GRAPHICS OPTIONS", "SOUND",
-                                                    "CONTROLS", "ACHIEVEMENTS", "HELP", "RESTORE DEFAULTS",
+                                                    "CONTROLS", "ACHIEVEMENTS", "STATISTICS", "HELP", "RESTORE DEFAULTS",
                                                     "QUIT GAME"};
             for (std::size_t i = 0; i < kMainItems; ++i) {
                 centred(kMainTop + static_cast<int>(i) * kMainStep, items[i], 2, i == selected_ ? kSelected : kText);
@@ -749,6 +759,32 @@ class Menu {
             centred(h - 36, "ESC/ENTER: BACK", 1, kDim);
             break;
         }
+        case Page::kStatistics: {
+            centred(20, "STATISTICS", 2, kTitle);
+            const AchievementProgress &a = achievements_;
+            const auto time = [](std::uint32_t frames) {
+                const std::uint32_t s = static_cast<std::uint32_t>(frames / 59.92 + 0.5);
+                return s >= 3600 ? std::to_string(s / 3600) + "H " + std::to_string(s / 60 % 60) + "M"
+                                 : std::to_string(s / 60) + "M " + std::to_string(s % 60) + "S";
+            };
+            const std::pair<const char *, std::string> rows[9] = {
+                {"GAMES", std::to_string(a.started)},          {"PLAY TIME", time(a.play_frames)},
+                {"HIGH SCORE", std::to_string(a.best)},        {"WAFERS EATEN", std::to_string(a.dots)},
+                {"POWER PILLS EATEN", std::to_string(a.pills)}, {"GHOSTS EATEN", std::to_string(a.ghosts)},
+                {"DEATHS", std::to_string(a.deaths)},          {"MOST LIVES HELD", std::to_string(a.most_lives)},
+                {"LONGEST GAME", time(a.longest)}};
+            for (int i = 0; i < 9; ++i) {
+                const int y = 44 + i * 13;
+                canvas.text(36, y, rows[i].first, 1, kText);
+                canvas.text(w - 36 - static_cast<int>(rows[i].second.size()) * font::kAdvance, y, rows[i].second, 1,
+                            kSelected);
+            }
+            if (achievements_unsaved_) {
+                centred(166, "STATISTICS ARE NOT BEING SAVED", 1, 0xFF6060);
+            }
+            centred(h - 30, "BACK", 2, kSelected);
+            break;
+        }
         case Page::kAchievementList: {
             constexpr std::uint32_t kEarned = 0x60FF60;
             centred(20, "ACHIEVEMENTS", 2, kTitle);
@@ -796,8 +832,8 @@ class Menu {
     }
 
   private:
-    static constexpr std::size_t kMainItems = 9;
-    static constexpr int kMainTop = 52, kMainStep = 16; // the rows of the main page: where the first is, and the distance between them
+    static constexpr std::size_t kMainItems = 10;
+    static constexpr int kMainTop = 44, kMainStep = 15; // the rows of the main page: where the first is, and the distance between them
     enum class Ask : std::uint8_t { kQuit, kRestore, kNewGame };
     // The question page: it starts on NO, so that Enter twice never does it by accident.
     void ask(Ask what) {

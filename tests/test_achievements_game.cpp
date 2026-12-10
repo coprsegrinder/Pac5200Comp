@@ -289,6 +289,27 @@ PM_TEST(a_long_one_player_game) {
     PM_CHECK(p.most_lives >= 2 && p.best > 1000 && p.stat_dots == p.dots && p.stat_ghosts == p.ghosts && p.stat_dots > 0);
 }
 
+PM_TEST(the_saved_best_score_is_the_high_score_after_a_start) {
+    Game game;
+    if (!game.load()) {
+        PM_SKIP("no cartridge image");
+    }
+    const pm::hw::Stick idle;
+    for (int i = 0; i < 120; ++i) {
+        game.frame(idle, pm::hw::kNoKey);
+    }
+    pm::app::restore_high_score(*game.machine, 0);
+    PM_CHECK(pm::app::score_at(game.machine->ram(), 0x39) == 0);
+    pm::app::restore_high_score(*game.machine, 40960);
+    PM_CHECK(pm::app::score_at(game.machine->ram(), 0x39) == 40960);
+    PM_CHECK(game.machine->ram().score_line[0x39] == 0); // a leading blank, as the game writes it
+    for (int i = 0; i < 600; ++i) { // START: a new game keeps the high score
+        game.frame(idle, static_cast<std::uint8_t>(i == 60 ? 0x0C : pm::hw::kNoKey));
+    }
+    PM_CHECK(game.machine->in_game());
+    PM_CHECK(pm::app::score_at(game.machine->ram(), 0x39) == 40960);
+}
+
 PM_TEST(a_two_player_game) {
     Game game;
     if (!game.load()) {

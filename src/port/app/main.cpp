@@ -753,6 +753,7 @@ int main(int argc, char **argv) {
     pm::app::OutputFilter output_filter; // the Sound page's filter: Off, Soft, Warm
     machine.enable_hq_audio(true);
     long frame = 0;
+    bool high_score_due = true; // G10: the saved best score is put back once the game has started
     std::uint64_t rng = static_cast<std::uint64_t>(options.fuzz >= 0 ? options.fuzz : 0) * 2862933555777941757ULL + 1;
     struct Stats {
         double frame_ms_max = 0;
@@ -1167,6 +1168,7 @@ int main(int argc, char **argv) {
         }
         if (outcome.new_game) { // the console's Reset: the firmware runs again and the game starts over at its title screen (settings and achievements stay)
             machine.power_on();
+            high_score_due = true;
             pending_key = pm::hw::kNoKey;
             const pm::hw::Stick idle; // the firmware's start-up (the logo and its tune) runs without being shown: the picture begins at the title screen
             long skipped = 0;
@@ -1603,6 +1605,10 @@ int main(int argc, char **argv) {
             const std::size_t n = machine.run_frame(pm::hw::make_input(sticks.first, key, &sticks.second, sticks.share),
                                                     key, samples.data(), samples.size());
             follow_game();
+            if (high_score_due && machine.settled()) {
+                pm::app::restore_high_score(machine, achievements.progress().best);
+                high_score_due = false;
+            }
             watch_achievements();
             if (toasts.tick() && options.stats) {
                 std::printf("notice: %s%c", pm::app::kAchievements[static_cast<std::size_t>(toasts.current())].name,

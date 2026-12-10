@@ -93,7 +93,7 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 | Smoothing | sprites only | sprites, and a mixture of the two frames where they differ |
 | Pad buttons | START on Menu/Options, PAUSE on X/Square, RESET held on Y/Triangle, `*` and `#` on the shoulder buttons | fire on A/B, START on Menu/Options, players on View, level on X/Y |
 | Opening the menu with a pad | View, Share or Create | Menu and View together |
-| High score | kept until the program closes, as on the console | saved to a file |
+| High score | the best score from Statistics is put back at the start | saved to a file |
 | Achievements | 27; "Second Helping" takes the place of "Pellet Popper" | 27 |
 | Platforms | Windows only | Windows; the core also builds and tests on Linux |
 | Repository and licence | private; no licence chosen | public; MIT |
@@ -137,7 +137,7 @@ The two cartridges share the maze size, 260 dots and pellets to clear a board, t
 | Sound options | volume, mute, output filter | none |
 | Game settings | the cartridge's own | the arcade's switches, a text file for rule mods, invincibility |
 | Achievements | 27 of its own | the RetroAchievements list for the game |
-| High score | until the program closes | saved |
+| High score | the best of earlier runs is put back | saved |
 | Files are kept in | the program's folder | `%APPDATA%` |
 | Original processor | a 6502 core runs beside the game, for timing only | no processor emulation |
 | You supply | `Pac-Man.a52` and `5200.rom` | `pacman.zip` |

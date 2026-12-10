@@ -27,7 +27,7 @@
 
 ## 2. Rules
 - `*` Score and level achievements do not count in a game started above level 1 (`#` on the title menu).
-- New Record works within one run of the program: the game does not keep its high score.
+- The game does not keep its high score; the program puts the saved best score back after each start (the one feature that writes to the game's memory: the six cells of the high score), so New Record is measured against the best of all runs. A headless run does this only with `--achievements`.
 - Nothing is watched in a run started with `--intermission` (it forces a board clear).
 - A game is finished when the game-over message appears. A game left by START or RESET is not counted.
 - Second Helping replaces the reference's "Pellet Popper" (all 4 pellets of a board): here a board is cleared only with all 256 dots and all 4 pellets, so clearing any board would have earned it.

@@ -190,6 +190,21 @@ inline AchievementSnapshot snapshot_of(const pm::Ram &ram, bool settled) {
     return s;
 }
 
+// G10: the best score of earlier runs, put back as the game's high score. The one place the program writes to the
+// game's memory for a feature; called once after each power-on, when the game's own start-up (which clears the six
+// cells) is over. The cells are as the game writes them: `$10` + digit, blank for a leading zero.
+template <class Machine> void restore_high_score(Machine &machine, std::uint32_t best) {
+    if (best == 0 || best <= score_at(machine.ram(), 0x39)) {
+        return;
+    }
+    std::uint32_t rest = best % 1000000u;
+    for (std::size_t i = pm::kScoreDigits; i-- > 0;) {
+        machine.poke(static_cast<std::uint16_t>(0x2000 + 0x39 + i),
+                     static_cast<std::uint8_t>(rest != 0 ? 0x10 + rest % 10 : 0));
+        rest /= 10;
+    }
+}
+
 class Achievements {
   public:
     // One frame of the game has run. `now` (seconds since 1970) is the time given to what is earned. Not to be called

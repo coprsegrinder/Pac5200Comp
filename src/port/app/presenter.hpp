@@ -191,11 +191,12 @@ class Presenter {
 
     // Where a point of the window (as the mouse reports it) is in the picture: the picture's own pixels, as placed by `fit_picture` (the mouse in the menu).
     // False when the point is outside the picture.
+    void set_sharp(bool on) { sharp_ = on; } // Scaling: Sharp (whole-number sizes) or Fill
     bool window_to_picture(int wx, int wy, int &px, int &py) const {
         int ow = 1, oh = 1, ww = 1, wh = 1;
         output_size(ow, oh);
         SDL_GetWindowSize(window_, &ww, &wh);
-        return pm::app::window_to_picture(ow, oh, ww, wh, picture_w_, picture_h_, wx, wy, px, py);
+        return pm::app::window_to_picture(ow, oh, ww, wh, picture_w_, picture_h_, wx, wy, px, py, sharp_);
     }
 
   private:
@@ -288,7 +289,7 @@ class Presenter {
     }
 
     void draw_gl_sharp(const void *pixels, int pitch, GLuint target, int out_w, int out_h) {
-        const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_);
+        const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_, sharp_);
         upload(source_, pixels, pitch);
         if (chain_.loaded() && shade(target, out_h, f)) {
             return;
@@ -308,7 +309,7 @@ class Presenter {
         if (chain_.loaded() && w % picture_w_ == 0 && h % picture_h_ == 0 && w / picture_w_ == h / picture_h_) {
             downsample_canvas(pixels, w, h, w / picture_w_, native_); // the shader works on the game's own pixels
             upload(source_, native_.data(), picture_w_ * static_cast<int>(sizeof(std::uint32_t)));
-            if (shade(target, out_h, fit_picture(out_w, out_h, picture_w_, picture_h_))) {
+            if (shade(target, out_h, fit_picture(out_w, out_h, picture_w_, picture_h_, sharp_))) {
                 return true;
             }
         }
@@ -316,7 +317,7 @@ class Presenter {
             return false;
         }
         upload(smooth_surface_, pixels, w * static_cast<int>(sizeof(std::uint32_t)));
-        place(smooth_surface_, target, out_h, fit_picture(out_w, out_h, picture_w_, picture_h_), GL_LINEAR);
+        place(smooth_surface_, target, out_h, fit_picture(out_w, out_h, picture_w_, picture_h_, sharp_), GL_LINEAR);
         return true;
     }
 
@@ -337,7 +338,7 @@ class Presenter {
 
     void draw_sdl_sharp(const void *pixels, int pitch, SDL_Texture *target, int out_w, int out_h) {
         SDL_UpdateTexture(texture_, nullptr, pixels, pitch);
-        const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_);
+        const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_, sharp_);
         const SDL_Rect to = {f.x, f.y, f.w, f.h};
         SDL_SetRenderTarget(renderer_, target);
         SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
@@ -376,7 +377,7 @@ class Presenter {
             return false;
         }
         SDL_UpdateTexture(canvas_, nullptr, pixels, w * static_cast<int>(sizeof(std::uint32_t)));
-        const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_);
+        const PictureFit f = fit_picture(out_w, out_h, picture_w_, picture_h_, sharp_);
         const SDL_Rect to = {f.x, f.y, f.w, f.h};
         SDL_SetRenderTarget(renderer_, target);
         SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
@@ -386,6 +387,7 @@ class Presenter {
     }
 
     const int picture_w_, picture_h_;
+    bool sharp_ = false;
     SDL_Window *window_ = nullptr;
     // the SDL renderer path
     SDL_Renderer *renderer_ = nullptr;

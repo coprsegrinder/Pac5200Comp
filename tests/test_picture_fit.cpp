@@ -19,6 +19,7 @@ bool is(const PictureFit &f, int x, int y, int w, int h, int by, bool whole) {
 
 PM_TEST(at_a_whole_multiple_it_fills_the_output_with_sharp_pixels) {
     PM_CHECK(is(fit_picture(336, 240, 336, 240), 0, 0, 336, 240, 1, true));
+    PM_CHECK(is(fit_picture(1920, 1080, 336, 240, true), 288, 60, 1344, 960, 4, true)); // sharp: 4 whole sizes, not 4.5
     PM_CHECK(is(fit_picture(1008, 720, 336, 240), 0, 0, 1008, 720, 3, true));
 }
 

@@ -603,11 +603,15 @@ int main(int argc, char **argv) {
     if (settings_on && file_given.frame_counter) {
         menu.set_frame_counter(file_settings.frame_counter);
     }
+    if (settings_on && file_given.sharp) {
+        menu.set_sharp(file_settings.sharp);
+    }
     pm::app::SoundStage sound; // the Sound page's volume and mute, applied to the samples handed to the speaker
     sound.set_volume(menu.volume());
     sound.set_mute(menu.mute());
     sound.snap(); // the saved setting from the first sample
     pm::app::Presenter presenter(kWidth, kHeight);
+    presenter.set_sharp(menu.sharp());
     // (a headless run has no window to speak of: SDL's renderer, without asking for OpenGL, unless a test does)
     const pm::app::Presenter::Choice picture_choice =
         options.headless && options.picture == pm::app::Presenter::Choice::kAuto ? pm::app::Presenter::Choice::kSdl
@@ -792,13 +796,14 @@ int main(int argc, char **argv) {
     int seen_light = menu.light_bar();
     bool seen_focus_pause = menu.focus_pause();
     bool seen_counter = menu.frame_counter();
+    bool seen_sharp = menu.sharp();
     // A setting the player changed (the menu, F11) is written at once, with the other settings as the file has them.
     const auto settings_sync = [&]() {
         if (!settings_on ||
             (menu.borderless() == seen_borderless && menu.unlocked() == seen_unlocked && menu.volume() == seen_volume &&
              menu.mute() == seen_mute && menu.filter() == seen_filter && menu.crt() == seen_crt &&
              menu.vibration() == seen_vibration && menu.light_bar() == seen_light &&
-             menu.focus_pause() == seen_focus_pause && menu.frame_counter() == seen_counter && menu.keys() == seen_keys)) {
+             menu.focus_pause() == seen_focus_pause && menu.frame_counter() == seen_counter && menu.sharp() == seen_sharp && menu.keys() == seen_keys)) {
             return;
         }
         if (menu.filter() != seen_filter) {
@@ -829,6 +834,11 @@ int main(int argc, char **argv) {
             file_settings.frame_counter = menu.frame_counter();
         }
         seen_counter = menu.frame_counter();
+        if (menu.sharp() != seen_sharp) {
+            file_settings.sharp = menu.sharp();
+            presenter.set_sharp(menu.sharp());
+        }
+        seen_sharp = menu.sharp();
         if (menu.focus_pause() != seen_focus_pause) {
             file_settings.pause_on_focus_loss = menu.focus_pause();
         }

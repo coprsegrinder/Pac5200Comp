@@ -198,6 +198,12 @@ PM_TEST(the_first_graphics_option_switches_between_borderless_fullscreen_and_win
     PM_CHECK(out.resolution_changed && menu.resolution() == pm::app::kResolutionCount - 1);
     menu.handle(Command::kSelect);
     PM_CHECK(menu.resolution() == 0);
+    menu.handle(Command::kDown); // Scaling (P3)
+    PM_CHECK(!menu.sharp());
+    menu.handle(Command::kRight);
+    PM_CHECK(menu.sharp());
+    menu.handle(Command::kSelect);
+    PM_CHECK(!menu.sharp());
     menu.handle(Command::kDown); // the CRT shader
     PM_CHECK(menu.crt() == 0);   // the default: off
     menu.handle(Command::kSelect);
@@ -223,7 +229,8 @@ PM_TEST(the_crt_shader_cannot_be_chosen_without_opengl) {
     menu.handle(Command::kDown);
     menu.handle(Command::kSelect);
     menu.handle(Command::kDown);
-    menu.handle(Command::kDown); // the CRT shader
+    menu.handle(Command::kDown);
+    menu.handle(Command::kDown); // the CRT shader (under Scaling)
     menu.handle(Command::kSelect);
     menu.handle(Command::kRight);
     PM_CHECK(menu.crt() == 0);
@@ -606,7 +613,7 @@ PM_TEST(pause_when_the_window_is_left_is_on_the_graphics_page_and_on_by_default)
     menu.show(Menu::Page::kGraphics);
     menu.handle(Command::kUp); // Back
     menu.handle(Command::kUp);
-    PM_CHECK(menu.selected() == 5);
+    PM_CHECK(menu.selected() == 6);
     menu.handle(Command::kSelect);
     PM_CHECK(!menu.focus_pause() && menu.page() == Menu::Page::kGraphics);
     menu.handle(Command::kLeft);
@@ -638,8 +645,14 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     PM_CHECK(menu.pointer_click(w, 100, 77).display_changed && menu.borderless() == borderless);
     // the pause switch (item 4) and Back (item 5, big letters)
     const bool pause = menu.focus_pause();
-    menu.pointer_click(w, 100, 119);
-    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 5);
+    menu.pointer_click(w, 100, 133);
+    PM_CHECK(menu.focus_pause() != pause && menu.selected() == 6);
+    // the Scaling row (item 4): a click flips Fill and Sharp
+    PM_CHECK(!menu.sharp());
+    menu.pointer_click(w, 100, 105);
+    PM_CHECK(menu.sharp() && menu.selected() == 4);
+    menu.pointer_click(w, 200, 105);
+    PM_CHECK(!menu.sharp());
     // the Resolution row (P2, item 3): a click steps the list and asks for a window of that size
     {
         const pm::app::Outcome o = menu.pointer_click(w, 200, 91);
@@ -657,7 +670,7 @@ PM_TEST(the_mouse_marks_the_row_under_the_pointer_and_a_click_does_what_enter_do
     PM_CHECK(menu.unlocked() != unlocked && menu.selected() == 0);
     menu.pointer_click(w, 100, 63);
     PM_CHECK(menu.frame_counter() != counter && menu.selected() == 1 && !menu.unlocked() == unlocked);
-    menu.pointer_click(w, 160, 142);
+    menu.pointer_click(w, 160, 156);
     PM_CHECK(menu.page() == Menu::Page::kMain && menu.selected() == 2);
     // the sound page: the volume steps by the half
     menu.pointer_click(w, 160, 44 + 3 * 15 + 4);

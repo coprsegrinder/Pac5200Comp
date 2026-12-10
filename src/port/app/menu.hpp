@@ -145,6 +145,8 @@ class Menu {
     int resolution() const { return res_; }
     void set_window_size(int w, int h) { res_ = resolution_index(w, h); window_w_ = w; window_h_ = h; }
     void set_desktop_size(int w, int h) { desktop_w_ = w; desktop_h_ = h; }
+    bool sharp() const { return sharp_; }   // Scaling: Sharp or Fill (P3)
+    void set_sharp(bool on) { sharp_ = on; }
     bool frame_counter() const { return frame_counter_; }   // P11
     void set_frame_counter(bool on) { frame_counter_ = on; }
     bool focus_pause() const { return focus_pause_; }
@@ -253,15 +255,18 @@ class Menu {
                 window_w_ = kResolutions[res_].w;
                 window_h_ = kResolutions[res_].h;
                 out.resolution_changed = true;
-            } else if (selected_ == 4 && crt_available_ &&
+            } else if (selected_ == 4 &&
+                       (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
+                sharp_ = !sharp_;
+            } else if (selected_ == 5 && crt_available_ &&
                        (command == Command::kSelect || command == Command::kRight)) {
                 crt_ = (crt_ + 1) % 4;
-            } else if (selected_ == 4 && crt_available_ && command == Command::kLeft) {
+            } else if (selected_ == 5 && crt_available_ && command == Command::kLeft) {
                 crt_ = (crt_ + 3) % 4;
-            } else if (selected_ == 5 &&
+            } else if (selected_ == 6 &&
                        (command == Command::kSelect || command == Command::kLeft || command == Command::kRight)) {
                 focus_pause_ = !focus_pause_;
-            } else if (selected_ == 6 && command == Command::kSelect) {
+            } else if (selected_ == 7 && command == Command::kSelect) {
                 page_ = Page::kMain;
                 selected_ = 2;
             }
@@ -418,9 +423,9 @@ class Menu {
             }
             return -1;
         case Page::kGraphics: {
-            static constexpr int tops[7] = {46, 60, 74, 88, 102, 116, 136};
-            for (int i = 0; i < 7; ++i) {
-                if (band(tops[i], i == 6 ? 2 : 1)) {
+            static constexpr int tops[8] = {46, 60, 74, 88, 102, 116, 130, 150};
+            for (int i = 0; i < 8; ++i) {
+                if (band(tops[i], i == 7 ? 2 : 1)) {
                     return i;
                 }
             }
@@ -505,7 +510,7 @@ class Menu {
         if (page_ == Page::kKeys && selected_ < kKeyActions) {
             slot_ = x >= 138 + 84 - 6 ? 1 : 0;
         }
-        const bool holds_value = (page_ == Page::kGraphics && item <= 3) || (page_ == Page::kSound && item <= 2) ||
+        const bool holds_value = (page_ == Page::kGraphics && item <= 4) || (page_ == Page::kSound && item <= 2) ||
                                  (page_ == Page::kControls && (item == 0 || item == static_cast<int>(kVibrationItem) || item == static_cast<int>(kLightItem)));
         return handle(holds_value ? (right_half ? Command::kRight : Command::kLeft) : Command::kSelect);
     }
@@ -564,17 +569,18 @@ class Menu {
                                      : "WINDOW";
             }
             centred(88, "RESOLUTION: < " + size + " >", 1, selected_ == 3 ? kSelected : kText);
+            centred(102, std::string("SCALING: ") + (sharp_ ? "< SHARP >" : "< FILL >"), 1, selected_ == 4 ? kSelected : kText);
             static const char *crt_names[4] = {"OFF", "APERTURE", "ZFAST", "GUEST ADVANCED"};
             static const char *crt_notes[4] = {
                 "THE PICTURE AS THE MACHINE MAKES IT", "SCANLINES AND A SHARP PHOSPHOR MASK",
                 "LIGHT: CURVED GLASS AND SCANLINES", "FULL: NTSC COLOUR, GLOW, AFTERGLOW"};
-            centred(102,
+            centred(116,
                     std::string("CRT FILTER: ") + (crt_available_ ? "< " : "") + crt_names[crt_] +
                         (crt_available_ ? " >" : ""),
-                    1, selected_ == 4 ? kSelected : kText);
-            centred(116, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
-                    selected_ == 5 ? kSelected : kText);
-            centred(136, "BACK", 2, selected_ == 6 ? kSelected : kText);
+                    1, selected_ == 5 ? kSelected : kText);
+            centred(130, std::string("PAUSE WHEN LEFT: ") + (focus_pause_ ? "< ON >" : "< OFF >"), 1,
+                    selected_ == 6 ? kSelected : kText);
+            centred(150, "BACK", 2, selected_ == 7 ? kSelected : kText);
             // what the row under the cursor does
             const char *note = "";
             switch (selected_) {
@@ -592,9 +598,12 @@ class Menu {
                 note = "THE SIZE OF THE WINDOW (A CHOICE LEAVES FULLSCREEN)";
                 break;
             case 4:
-                note = crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS";
+                note = sharp_ ? "WHOLE-NUMBER SIZES: EVERY PIXEL THE SAME SIZE" : "AS LARGE AS THE WINDOW ALLOWS";
                 break;
             case 5:
+                note = crt_available_ ? crt_notes[crt_] : "NEEDS OPENGL 4.5, WHICH THIS MACHINE LACKS";
+                break;
+            case 6:
                 note = "THE MENU OPENS WHEN ANOTHER PROGRAM COMES FRONT";
                 break;
             default:
@@ -855,6 +864,7 @@ class Menu {
         light_bar_ = standard.light_bar_;
         focus_pause_ = standard.focus_pause_;
         frame_counter_ = standard.frame_counter_;
+        sharp_ = standard.sharp_;
     }
     static constexpr std::size_t achievement_pages() {
         return (kAchievementCount + kAchievementsPerPage - 1) / kAchievementsPerPage;
@@ -872,7 +882,7 @@ class Menu {
                                                                       : achievements_.games;
         return std::to_string(count < def.target ? count : def.target) + " OF " + std::to_string(def.target);
     }
-    static constexpr std::size_t kGraphicsItems = 7;
+    static constexpr std::size_t kGraphicsItems = 8;
     static constexpr std::size_t kSoundItems = 4;
     static constexpr std::size_t kControlsItems = 6, kKeysItem = 1, kVibrationItem = 2, kLightItem = 3, kSwapItem = 4, kBackItem = 5;
     static constexpr std::size_t kKeysItems = kKeyActions + 2;
@@ -904,6 +914,7 @@ class Menu {
     bool light_ = false;                // a connected pad has a light bar
     int light_bar_ = 2;                 // on
     bool frame_counter_ = false;
+    bool sharp_ = false; // Scaling: the default is Fill
     int res_ = -1, window_w_ = 0, window_h_ = 0, desktop_w_ = 0, desktop_h_ = 0;
     bool focus_pause_ = true;
     KeyTable keys_ = default_keys();

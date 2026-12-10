@@ -24,6 +24,7 @@ The game's rules, speed and sounds are the original's. The additions only read t
 
 ### Picture
 - **Borderless fullscreen** (default) or a resizable **window** (F11). The picture keeps its 336 x 240 shape, centred, as large as fits.
+- **Scaling** (Graphics Options; Fill by default): Fill draws the picture as large as fits; Sharp keeps to whole-number sizes, so that every pixel is the same size.
 - **Frame Counter** (Graphics Options, under Frame Rate; off by default): a small readout of the pictures shown each second, top left.
 - **Statistics** (main menu, under Achievements; G9): nine lifetime totals (games, play time, high score seen in play, wafers, power pills, ghosts eaten, deaths, most lives held, longest game), kept in the same sealed file as the achievements. A file from before the statistics is still read.
 - **Resolution** (Graphics Options, under Display Mode): the same 20 window sizes in every port (4:3, 16:9, 16:10, 21:9). Choosing one makes the window that size; in fullscreen the row shows the desktop size.

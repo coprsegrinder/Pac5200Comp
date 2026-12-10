@@ -73,7 +73,7 @@ Pause menu, **Achievements**, between Controls and Help.
 ## 6. The announcement (Step 71)
 When something is earned, as in your 8-bit port:
 
-- **Notice** (`toast.hpp`): a dark box with a gold rim and a cup, **ACHIEVEMENT UNLOCKED**, the name and the description, drawn into the game's picture at its **top left** for 4.5 seconds, faded in and out; several wait their turn. It **covers the 1UP score and the top left of the maze** while it shows. Its time is the game's frames: the menu hides it and it goes on afterwards.
+- **Notice** (`toast.hpp`): a dark box with a gold rim and a cup, **ACHIEVEMENT UNLOCKED**, the name and the description, drawn into the game's picture at its **top left** for 3 seconds, faded in and out; several wait their turn. It **covers the 1UP score and the top left of the maze** while it shows. Its time is the game's frames: the menu hides it and it goes on afterwards.
 - **Chime** (`sound.hpp`): C6, E6, G6, C7, 0.44 s, added to the game's sound before the volume and the mute, so both apply. One chime for achievements earned in the same frame.
 - **Pads** (`haptics.hpp`): one short pulse (the Vibration setting applies, and with two pads only the player in turn); on a DualShock 4 or DualSense 1.5 s of gold and a lighter gold (the Light Bar setting applies; a death's red goes first).
 - There is no setting to switch the announcement off.

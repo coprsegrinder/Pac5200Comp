@@ -46,9 +46,9 @@ PM_TEST(a_notice_fades_in_and_out) {
         alpha.push_back(t.alpha());
         t.tick();
     }
-    PM_CHECK(alpha.size() == 270);
+    PM_CHECK(alpha.size() == 180);
     PM_CHECK(alpha.front() > 0 && alpha.front() < 40 && alpha[8] == 240 && alpha[100] == 240);
-    PM_CHECK(alpha[270 - 36] == 240 && alpha[270 - 18] == 120 && alpha.back() > 0 && alpha.back() < 10);
+    PM_CHECK(alpha[180 - 36] == 240 && alpha[180 - 18] == 120 && alpha.back() > 0 && alpha.back() < 10);
     for (std::size_t i = 1; i < 9; ++i) {
         PM_CHECK(alpha[i] > alpha[i - 1]);
     }

@@ -1,6 +1,6 @@
 #pragma once
 // The notice of an achievement earned (Step 71, docs/achievements.md section 6): a box drawn into the game's own
-// picture, at its top left, for 4.5 seconds (faded in and out); several at once wait their turn. It is part of the
+// picture, at its top left, for 3 seconds (faded in and out); several at once wait their turn. It is part of the
 // picture, not a window of its own: the reference port found that a window over a fullscreen picture was never seen.
 // Its time is counted in frames of the game, so it stands still while the menu is open. Nothing here knows SDL.
 #include <cstddef>
@@ -16,7 +16,7 @@ namespace pm::app {
 
 class Toasts {
   public:
-    static constexpr int kFrames = 270; // 4.5 seconds
+    static constexpr int kFrames = 180; // 3 seconds
     static constexpr int kFadeIn = 9, kFadeOut = 36;
     static constexpr int kLeft = 8, kTop = 8, kBoxHeight = 35; // in pixels of the machine's picture
     static constexpr int kOpacity = 240;                       // of 255, when not fading

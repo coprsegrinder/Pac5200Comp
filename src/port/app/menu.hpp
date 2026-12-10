@@ -769,8 +769,8 @@ class Menu {
             };
             const std::pair<const char *, std::string> rows[9] = {
                 {"GAMES", std::to_string(a.started)},          {"PLAY TIME", time(a.play_frames)},
-                {"HIGH SCORE", std::to_string(a.best)},        {"WAFERS EATEN", std::to_string(a.dots)},
-                {"POWER PILLS EATEN", std::to_string(a.pills)}, {"GHOSTS EATEN", std::to_string(a.ghosts)},
+                {"HIGH SCORE", std::to_string(a.best)},        {"WAFERS EATEN", std::to_string(a.stat_dots)},
+                {"POWER PILLS EATEN", std::to_string(a.pills)}, {"GHOSTS EATEN", std::to_string(a.stat_ghosts)},
                 {"DEATHS", std::to_string(a.deaths)},          {"MOST LIVES HELD", std::to_string(a.most_lives)},
                 {"LONGEST GAME", time(a.longest)}};
             for (int i = 0; i < 9; ++i) {

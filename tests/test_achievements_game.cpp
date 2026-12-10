@@ -258,6 +258,8 @@ void report(const char *name, const Seen &seen, const Achievements &achievements
                 "games %u, over %d\n",
                 name, seen.boards, seen.boards_with_all_dots, seen.ghosts, p.ghosts, seen.fruits, seen.fruits_paid,
                 seen.deaths, seen.round_resets, p.dots, p.games, seen.over ? 1 : 0);
+    std::printf("  statistics: started %u, play frames %u, pills %u, deaths %u, most lives %u, longest %u, best %u\n", p.started,
+                p.play_frames, p.pills, p.deaths, p.most_lives, p.longest, p.best);
     for (std::size_t i = 0; i < pm::app::kAchievementCount; ++i) {
         if (achievements.has(static_cast<Achievement>(i))) {
             std::printf("  %s\n", pm::app::kAchievements[i].name);
@@ -282,6 +284,9 @@ PM_TEST(a_long_one_player_game) {
     PM_CHECK(seen.fruits > 0 && seen.fruits_paid == seen.fruits);
     PM_CHECK(a.has(Achievement::kFirstBite) && a.has(Achievement::kPowerUp) && a.has(Achievement::kGhostBuster));
     PM_CHECK(a.has(Achievement::kWarmingUp) && !a.has(Achievement::kTwosCompany));
+    const auto &p = a.progress();   // G9: the statistics of a whole real game
+    PM_CHECK(p.started == 1 && p.play_frames > 1000 && p.play_frames == p.longest && p.pills > 0 && p.deaths >= 1);
+    PM_CHECK(p.most_lives >= 2 && p.best > 1000 && p.stat_dots == p.dots && p.stat_ghosts == p.ghosts && p.stat_dots > 0);
 }
 
 PM_TEST(a_two_player_game) {

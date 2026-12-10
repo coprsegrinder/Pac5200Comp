@@ -43,7 +43,7 @@ inline Seal hmac_sha256(const std::uint8_t *key, std::size_t key_size, const std
 // The file: "PMAC", the version, 0, the number of achievements, 0; then 32-bit little-endian numbers: the bits of what
 // is earned, the dots, the ghosts, the games, the time of each achievement; then the seal over all of that.
 constexpr std::size_t kAchievementBodyV1 = 8 + 4 * (4 + kAchievementCount);   // version 1: the achievements and their counts
-constexpr std::size_t kStatisticsFields = 7;                                  // version 2 adds the statistics (G9): seven more numbers
+constexpr std::size_t kStatisticsFields = 9;                                  // version 2 adds the statistics (G9): seven more numbers
 constexpr std::size_t kAchievementBody = kAchievementBodyV1 + 4 * kStatisticsFields;
 constexpr std::size_t kAchievementFile = kAchievementBody + 32;
 constexpr std::uint8_t kAchievementVersion = 2;
@@ -75,6 +75,8 @@ inline std::vector<std::uint8_t> encode_achievements(const AchievementProgress &
     put(progress.most_lives);
     put(progress.longest);
     put(progress.best);
+    put(progress.stat_dots);
+    put(progress.stat_ghosts);
     const Seal seal = achievement_seal(out.data());
     out.insert(out.end(), seal.begin(), seal.end());
     return out;
@@ -121,6 +123,8 @@ inline bool decode_achievements(const std::vector<std::uint8_t> &file, Achieveme
         read.most_lives = take();
         read.longest = take();
         read.best = take();
+        read.stat_dots = take();
+        read.stat_ghosts = take();
     }
     if (read.unlocked >> kAchievementCount != 0) {
         return false;
@@ -196,7 +200,8 @@ class AchievementStore {
         return p.unlocked == saved_.unlocked && p.dots == saved_.dots && p.ghosts == saved_.ghosts &&
                p.games == saved_.games && p.when == saved_.when && p.started == saved_.started &&
                p.play_frames == saved_.play_frames && p.pills == saved_.pills && p.deaths == saved_.deaths &&
-               p.most_lives == saved_.most_lives && p.longest == saved_.longest && p.best == saved_.best;
+               p.most_lives == saved_.most_lives && p.longest == saved_.longest && p.best == saved_.best &&
+               p.stat_dots == saved_.stat_dots && p.stat_ghosts == saved_.stat_ghosts;
     }
 
     bool read(std::vector<std::uint8_t> &file) const {

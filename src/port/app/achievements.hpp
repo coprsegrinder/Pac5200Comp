@@ -102,7 +102,10 @@ struct AchievementProgress {
     std::uint32_t dots = 0;     // eaten in all games (power pellets are not dots)
     std::uint32_t ghosts = 0;
     std::uint32_t games = 0;                             // finished
-    // The statistics page (G9): lifetime totals, kept in the same sealed file. `dots` and `ghosts` above are the wafers and ghosts eaten.
+    // The statistics page (G9): lifetime totals, kept in the same sealed file, counted from the day the page began (the achievements
+    // keep their own `dots` and `ghosts` above, which an older file already held).
+    std::uint32_t stat_dots = 0;
+    std::uint32_t stat_ghosts = 0;
     std::uint32_t started = 0;     // games started
     std::uint32_t play_frames = 0; // frames of play (not paused)
     std::uint32_t pills = 0;       // power pellets eaten
@@ -330,6 +333,7 @@ class Achievements {
             const std::uint32_t dots = s.dots - was.dots - (pellet ? 1u : 0u);
             if (dots > 0) {
                 progress_.dots += dots;
+                progress_.stat_dots += dots;
                 unlock(Achievement::kFirstBite);
                 reached(Counter::kDots, progress_.dots);
             }
@@ -360,6 +364,7 @@ class Achievements {
             if ((s.ghost_mode[i] & kGhostEyesBit) == 0 || (was.ghost_mode[i] & kGhostEyesBit) != 0) {
                 continue;
             }
+            ++progress_.stat_ghosts;
             reached(Counter::kGhosts, ++progress_.ghosts);
             unlock(Achievement::kGhostBuster);
             if (s.combo >= 2 && s.combo <= 4) {

@@ -188,7 +188,9 @@ std::vector<Picture> all_pictures() {
             pm::app::AchievementProgress progress;
             progress.unlocked = earned != 0 ? 0x0555555u : 0u;
             progress.dots = 1234;
+            progress.stat_dots = 1234;
             progress.ghosts = 17;
+            progress.stat_ghosts = 17;
             progress.games = 3;
             m.set_achievements(progress);
             m.show(Menu::Page::kAchievementList);
@@ -216,8 +218,10 @@ std::vector<Picture> all_pictures() {
         progress.started = 12;
         progress.play_frames = 215000;
         progress.dots = 4321;
+        progress.stat_dots = 4321;
         progress.pills = 87;
         progress.ghosts = 345;
+        progress.stat_ghosts = 345;
         progress.deaths = 29;
         progress.most_lives = 4;
         progress.longest = 61000;
